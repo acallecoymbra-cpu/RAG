@@ -165,6 +165,21 @@ const ChunkingSchema = z.strictObject({
     .meta({ description: 'Contextualizar cada fragmento con el LLM (tiene coste).' }),
 });
 
+const ContextualizationSchema = z
+  .strictObject({
+    maxCallsPerRun: z.int().min(0).max(100_000).default(500).meta({
+      description:
+        'Máximo de llamadas al LLM por ejecución. Al agotarse, el resto de fragmentos sigue sin contexto (se informa).',
+    }),
+    concurrency: z.int().min(1).max(32).default(4),
+    cacheDir: z
+      .string()
+      .min(1)
+      .default('.qakb-cache')
+      .meta({ description: 'Carpeta de la caché persistente (relativa al directorio actual).' }),
+  })
+  .meta({ description: 'Contextualización de fragmentos con el LLM (coste y caché).' });
+
 const VoyageEmbedderSchema = z.strictObject({
   provider: z.literal('voyage'),
   model: z
@@ -311,6 +326,11 @@ export const ProjectConfigSchema = z
       .default(['es']),
     sources: z.array(SourceSchema).min(1),
     chunking: z.partialRecord(SourceTypeSchema, ChunkingSchema).default({}),
+    contextualization: ContextualizationSchema.default({
+      maxCallsPerRun: 500,
+      concurrency: 4,
+      cacheDir: '.qakb-cache',
+    }),
     embedder: EmbedderSchema.default({
       provider: 'voyage',
       model: 'voyage-4',
@@ -436,6 +456,15 @@ export function checkProjectRules(config: ProjectConfig, profile: Profile): stri
       ['embedder', 'dimensions'],
       `pgvector indexa con HNSW hasta ${MAX_INDEXABLE_DIMENSIONS} dimensiones con el tipo vector; usa como mucho ${MAX_INDEXABLE_DIMENSIONS} (halfvec se decidirá en la etapa 5)`,
     );
+  }
+
+  for (const [type, chunking] of Object.entries(config.chunking)) {
+    if (chunking.contextualize && !config.llm) {
+      at(['chunking', type, 'contextualize'], 'requiere configurar un llm');
+    }
+    if (chunking.overlapTokens >= chunking.maxTokens) {
+      at(['chunking', type, 'overlapTokens'], 'debe ser menor que maxTokens');
+    }
   }
 
   if (config.retrieval.candidates < config.retrieval.topK) {

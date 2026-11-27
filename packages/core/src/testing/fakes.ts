@@ -9,6 +9,7 @@ import type {
   Contextualizer,
   DraftRef,
   IdGenerator,
+  KeyValueCache,
   LlmClient,
   LlmRequest,
   LlmResponse,
@@ -271,4 +272,23 @@ export function makeDocument(
     metadata: {},
     ...overrides,
   };
+}
+
+/** Caché clave-valor en memoria. Cuenta lecturas y escrituras para probar aciertos de caché. */
+export class InMemoryKeyValueCache implements KeyValueCache {
+  readonly entries = new Map<string, string>();
+  hits = 0;
+  misses = 0;
+
+  get(key: string): Promise<string | undefined> {
+    const value = this.entries.get(key);
+    if (value === undefined) this.misses++;
+    else this.hits++;
+    return Promise.resolve(value);
+  }
+
+  set(key: string, value: string): Promise<void> {
+    this.entries.set(key, value);
+    return Promise.resolve();
+  }
 }

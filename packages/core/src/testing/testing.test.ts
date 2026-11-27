@@ -13,6 +13,7 @@ import {
   FakeReranker,
   FakeSourceConnector,
   FakeTicketTracker,
+  InMemoryKeyValueCache,
   SequentialIdGenerator,
   makeDocument,
 } from './fakes.js';
@@ -250,5 +251,15 @@ describe('fakes de utilidades e integraciones', () => {
     expect(await ci.getRun('r2')).toBeUndefined();
     expect((await ci.requestRun({ pipeline: 'e2e', ref: 'main' })).status).toBe('pending_approval');
     expect(ci.requested).toHaveLength(1);
+  });
+});
+
+describe('InMemoryKeyValueCache', () => {
+  it('guarda valores y cuenta aciertos y fallos', async () => {
+    const cache = new InMemoryKeyValueCache();
+    expect(await cache.get('k')).toBeUndefined();
+    await cache.set('k', 'v');
+    expect(await cache.get('k')).toBe('v');
+    expect({ hits: cache.hits, misses: cache.misses }).toEqual({ hits: 1, misses: 1 });
   });
 });

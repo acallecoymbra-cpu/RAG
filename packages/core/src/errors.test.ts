@@ -5,6 +5,7 @@ import {
   ConfigError,
   DimensionMismatchError,
   ErrorCode,
+  ExternalServiceError,
   IngestError,
   InvalidArgumentError,
   ProjectNotFoundError,
@@ -54,5 +55,25 @@ describe('IngestError', () => {
       location: 'corpus/bugs/x.md',
       message: 'bugs: corpus/bugs/x.md: front-matter inválido',
     });
+  });
+});
+
+describe('ExternalServiceError', () => {
+  it('lleva proveedor, estado y si es reintentable, sin contenido de la petición', () => {
+    const cause = new Error('raíz');
+    const error = new ExternalServiceError('anthropic', 'límite de peticiones (429)', {
+      status: 429,
+      retryable: true,
+      cause,
+    });
+    expect(error).toMatchObject({
+      code: 'EXTERNAL_SERVICE_FAILED',
+      provider: 'anthropic',
+      status: 429,
+      retryable: true,
+      message: 'anthropic: límite de peticiones (429)',
+      cause,
+    });
+    expect(new ExternalServiceError('x', 'red', { retryable: true }).status).toBeUndefined();
   });
 });

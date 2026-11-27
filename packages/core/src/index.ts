@@ -6,6 +6,7 @@ export {
   ConfigError,
   DimensionMismatchError,
   ErrorCode,
+  ExternalServiceError,
   IngestError,
   InvalidArgumentError,
   ProjectNotFoundError,

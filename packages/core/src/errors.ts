@@ -12,6 +12,8 @@ export const ErrorCode = {
   DimensionMismatch: 'DIMENSION_MISMATCH',
   /** Un documento de una fuente no se pudo leer, parsear o validar. */
   IngestDocumentInvalid: 'INGEST_DOCUMENT_INVALID',
+  /** Un servicio externo (LLM, embeddings…) falló tras agotar los reintentos. */
+  ExternalServiceFailed: 'EXTERNAL_SERVICE_FAILED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -80,5 +82,28 @@ export class IngestError extends AppError {
     super(ErrorCode.IngestDocumentInvalid, `${sourceId}: ${location}: ${reason}`, options);
     this.sourceId = sourceId;
     this.location = location;
+  }
+}
+
+/**
+ * Fallo de un servicio externo tras los reintentos del adaptador. El mensaje nunca incluye el
+ * contenido enviado (prompts, documentos): solo el proveedor, el estado y el tipo de error.
+ */
+export class ExternalServiceError extends AppError {
+  readonly provider: string;
+  /** Código HTTP, si lo hubo. */
+  readonly status: number | undefined;
+  /** true si reintentar más tarde podría funcionar (429, 5xx, red, timeout). */
+  readonly retryable: boolean;
+
+  constructor(
+    provider: string,
+    message: string,
+    details: { status?: number; retryable: boolean; cause?: unknown },
+  ) {
+    super(ErrorCode.ExternalServiceFailed, `${provider}: ${message}`, { cause: details.cause });
+    this.provider = provider;
+    this.status = details.status;
+    this.retryable = details.retryable;
   }
 }

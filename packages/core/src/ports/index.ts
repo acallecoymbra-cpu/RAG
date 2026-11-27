@@ -198,19 +198,34 @@ export interface LlmRequest extends CallOptions {
   readonly system?: string;
   readonly messages: readonly LlmMessage[];
   readonly maxTokens: number;
-  readonly temperature?: number;
+  /**
+   * Esfuerzo del modelo (`output_config.effort` en Anthropic). Para tareas cortas y masivas, `low`.
+   * No hay `temperature`: los modelos actuales la rechazan (ADR 0006).
+   */
+  readonly effort?: 'low' | 'medium' | 'high';
 }
 
 export interface LlmResponse {
   readonly text: string;
   readonly model: string;
   readonly usage: { readonly inputTokens: number; readonly outputTokens: number };
-  readonly stopReason: 'end_turn' | 'max_tokens' | 'stop_sequence' | 'other';
+  /** `refusal`: el modelo declinó por seguridad; el texto puede estar vacío. */
+  readonly stopReason: 'end_turn' | 'max_tokens' | 'stop_sequence' | 'refusal' | 'other';
 }
 
 /** Cliente de un modelo de lenguaje. */
 export interface LlmClient {
   complete(request: LlmRequest): Promise<LlmResponse>;
+}
+
+/**
+ * Caché clave-valor persistente para resultados caros y deterministas (por ejemplo, el contexto
+ * generado por el LLM para un fragmento). La clave la calcula quien la usa e incluye todo lo que
+ * invalida el valor (hashes, modelo, versión del prompt).
+ */
+export interface KeyValueCache {
+  get(key: string): Promise<string | undefined>;
+  set(key: string, value: string): Promise<void>;
 }
 
 // ───────────────────────────── Integraciones ─────────────────────────────

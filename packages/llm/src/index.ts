@@ -1,2 +1,8 @@
-/** Nombre del paquete. Sirve de prueba de humo hasta que el paquete tenga contenido real. */
+/** Nombre del paquete. */
 export const packageName = '@qakb/llm' as const;
+
+export {
+  AnthropicLlmClient,
+  createAnthropicLlmClient,
+  type AnthropicLlmClientOptions,
+} from './anthropic.js';

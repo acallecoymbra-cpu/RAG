@@ -14,6 +14,7 @@ export {
   FakeReranker,
   FakeSourceConnector,
   FakeTicketTracker,
+  InMemoryKeyValueCache,
   SequentialIdGenerator,
   makeDocument,
 } from './fakes.js';

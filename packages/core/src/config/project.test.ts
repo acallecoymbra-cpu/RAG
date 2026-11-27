@@ -316,6 +316,33 @@ describe('reglas entre campos y por perfil', () => {
     ).toEqual([expect.stringMatching(/^embedder\.dimensions: pgvector indexa/)]);
   });
 
+  it('contextualizar exige un llm y el solape debe ser menor que maxTokens', () => {
+    expect(
+      problems({
+        ...minimal(),
+        chunking: {
+          bug: { contextualize: true },
+          test_case: { maxTokens: 100, overlapTokens: 100 },
+        },
+      }),
+    ).toEqual([
+      'chunking.bug.contextualize: requiere configurar un llm',
+      'chunking.test_case.overlapTokens: debe ser menor que maxTokens',
+    ]);
+    expect(
+      problems({
+        ...minimal(),
+        llm: { provider: 'fake' },
+        chunking: { bug: { contextualize: true } },
+      }),
+    ).toEqual([]);
+    expect(ProjectConfigSchema.parse(minimal()).contextualization).toEqual({
+      maxCallsPerRun: 500,
+      concurrency: 4,
+      cacheDir: '.qakb-cache',
+    });
+  });
+
   it('candidates >= topK y el origen de e2e.baseUrl en la allowlist', () => {
     expect(
       problems({
