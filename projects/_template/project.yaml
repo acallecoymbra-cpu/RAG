@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=../_schema/project.schema.json
+#
+# Plantilla de project.yaml. Copia esta carpeta a projects/<tu-id>/ y ajústala.
+# Con la extensión YAML de VS Code (Red Hat) tendrás autocompletado y validación por el
+# JSON Schema de la primera línea. Las reglas entre campos (política de datos, perfil prod)
+# solo las comprueba el cargador: `pnpm qakb doctor --project <id>` (etapa 3).
+#
+# Puedes usar ${VARIABLE} en cualquier texto: se sustituye por la variable de entorno al cargar.
+# Para escribir el literal, usa $${VARIABLE}. Los secretos NUNCA van aquí: solo el NOMBRE de la
+# variable que los contiene (campos *Env).
+
+# Debe coincidir con el nombre de la carpeta: minúsculas, dígitos y guiones.
+id: mi-proyecto
+name: Mi proyecto
+# Idiomas del contenido (ISO 639-1). Por defecto: [es].
+languages: [es]
+
+# Fuentes de conocimiento. Tipos: user_story | test_case | bug | business_rule | api_spec | test_code
+sources:
+  - id: historias
+    type: user_story
+    # synthetic: datos inventados. real: datos de un sistema real (nunca salen a APIs externas).
+    classification: synthetic
+    connector:
+      kind: filesystem
+      path: corpus/historias # relativa a esta carpeta
+      include: ['**/*.md'] # por defecto: ['**/*']
+    # enabled: true
+    # Enmascarado de PII antes del chunking. Obligatorio en el perfil prod.
+    # pii:
+    #   enabled: true
+    #   detectors: [email, phone, iban, card, national_id, person_name]
+
+# Troceado por tipo de fuente (opcional). Valores por defecto:
+# strategy: structural, maxTokens: 512, overlapTokens: 64, contextualize: false
+# chunking:
+#   test_code: { maxTokens: 800, overlapTokens: 0 }
+
+# Embeddings. Por defecto: Voyage voyage-4 con 1024 dimensiones (externo).
+# voyage-4 | voyage-4-lite | voyage-4-large admiten 256, 512, 1024 o 2048 dimensiones;
+# pgvector indexa como mucho 2000, así que 2048 se rechaza hasta la etapa 5.
+embedder:
+  provider: voyage
+  model: voyage-4
+  dimensions: 1024
+  # apiKeyEnv: VOYAGE_API_KEY
+# Alternativa local (los datos no salen de la máquina):
+# embedder:
+#   provider: local
+#   baseUrl: http://localhost:8080
+#   model: <modelo>
+#   dimensions: 1024
+
+# store: { kind: pgvector, databaseUrlEnv: DATABASE_URL }
+
+# retrieval:
+#   topK: 10
+#   candidates: 50 # >= topK
+#   rrfK: 60
+#   rerank: { enabled: false, provider: voyage }
+#   budget: { bug: 4 } # máximo de fragmentos por tipo
+
+# LLM para contextualización (opcional; si se omite, no se usa).
+# llm:
+#   provider: anthropic
+#   model: claude-opus-5-5
+#   bulkModel: claude-haiku-5-5
+
+# Tests E2E: el origen de baseUrl debe estar en la allowlist. Nunca producción.
+# e2e:
+#   baseUrl: http://localhost:4173
+#   allowlist: [http://localhost:4173]
+
+# integrations:
+#   tracker: { kind: azure-devops, organizationUrl: https://dev.azure.com/org, project: QA }
+#   ci: { kind: github-actions, repository: owner/repo }
+
+# Qué fuentes pueden enviarse a proveedores externos (Voyage, OpenAI, Anthropic).
+# Si usas uno, TODAS las fuentes habilitadas deben estar aquí, y ninguna puede ser `real`.
+dataPolicy:
+  externalProviders:
+    allowedSources: [historias]

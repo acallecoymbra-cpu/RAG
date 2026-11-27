@@ -23,6 +23,7 @@
     "db:up": "docker compose -f infra/docker-compose.yml up -d --wait",
     "db:down": "docker compose -f infra/docker-compose.yml down",
     "db:migrate": "node scripts/db-migrate.ts",
+    "schema:generate": "pnpm build && node scripts/generate-project-schema.ts",
     "clean": "node scripts/clean.ts",
     "qakb": "node apps/cli/dist/main.js",
     "prepare": "simple-git-hooks"

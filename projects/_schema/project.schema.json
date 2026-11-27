@@ -1,0 +1,688 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "description": "Igual al nombre de la carpeta en projects/."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "languages": {
+      "default": [
+        "es"
+      ],
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z]{2}$"
+      }
+    },
+    "sources": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "ID único de la fuente dentro del proyecto."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "user_story",
+              "test_case",
+              "bug",
+              "business_rule",
+              "api_spec",
+              "test_code"
+            ]
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "synthetic",
+              "real"
+            ],
+            "description": "synthetic: datos inventados. real: datos de un sistema real; nunca se envían a proveedores externos."
+          },
+          "connector": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "filesystem"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Ruta relativa a la carpeta del proyecto."
+                  },
+                  "include": {
+                    "default": [
+                      "**/*"
+                    ],
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "path"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "enabled": {
+            "default": true,
+            "type": "boolean"
+          },
+          "pii": {
+            "default": {
+              "enabled": true,
+              "detectors": [
+                "email",
+                "phone",
+                "iban",
+                "card",
+                "national_id",
+                "person_name"
+              ]
+            },
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "default": true,
+                "description": "Enmascarar PII antes del chunking. Obligatorio (true) en el perfil prod.",
+                "type": "boolean"
+              },
+              "detectors": {
+                "default": [
+                  "email",
+                  "phone",
+                  "iban",
+                  "card",
+                  "national_id",
+                  "person_name"
+                ],
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "phone",
+                    "iban",
+                    "card",
+                    "national_id",
+                    "person_name"
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false,
+            "description": "Enmascarado de datos personales de esta fuente."
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "classification",
+          "connector"
+        ],
+        "additionalProperties": false,
+        "description": "Fuente de conocimiento."
+      }
+    },
+    "chunking": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "user_story",
+          "test_case",
+          "bug",
+          "business_rule",
+          "api_spec",
+          "test_code"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "strategy": {
+            "default": "structural",
+            "type": "string",
+            "enum": [
+              "structural",
+              "fixed"
+            ]
+          },
+          "maxTokens": {
+            "default": 512,
+            "type": "integer",
+            "minimum": 64,
+            "maximum": 8000
+          },
+          "overlapTokens": {
+            "default": 64,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "contextualize": {
+            "default": false,
+            "description": "Contextualizar cada fragmento con el LLM (tiene coste).",
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "embedder": {
+      "default": {
+        "provider": "voyage",
+        "model": "voyage-4",
+        "dimensions": 1024,
+        "apiKeyEnv": "VOYAGE_API_KEY"
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "const": "voyage"
+            },
+            "model": {
+              "default": "voyage-4",
+              "type": "string",
+              "enum": [
+                "voyage-4",
+                "voyage-4-lite",
+                "voyage-4-large"
+              ]
+            },
+            "dimensions": {
+              "default": 1024,
+              "description": "Voyage 4 admite 256, 512, 1024 o 2048; pgvector indexa hasta 2000.",
+              "type": "number",
+              "enum": [
+                256,
+                512,
+                1024,
+                2048
+              ]
+            },
+            "apiKeyEnv": {
+              "default": "VOYAGE_API_KEY",
+              "type": "string",
+              "pattern": "^[A-Z_][A-Z0-9_]*$",
+              "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+            }
+          },
+          "required": [
+            "provider"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "const": "openai"
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dimensions": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "apiKeyEnv": {
+              "default": "OPENAI_API_KEY",
+              "type": "string",
+              "pattern": "^[A-Z_][A-Z0-9_]*$",
+              "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+            }
+          },
+          "required": [
+            "provider",
+            "model",
+            "dimensions"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "const": "local"
+            },
+            "baseUrl": {
+              "type": "string",
+              "format": "uri",
+              "description": "Servidor compatible (TEI u Ollama)."
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dimensions": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "provider",
+            "baseUrl",
+            "model",
+            "dimensions"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "const": "fake"
+            },
+            "dimensions": {
+              "default": 1024,
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "provider"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "description": "Modelo de embeddings. voyage y openai son proveedores externos."
+    },
+    "store": {
+      "default": {
+        "kind": "pgvector",
+        "databaseUrlEnv": "DATABASE_URL"
+      },
+      "type": "object",
+      "properties": {
+        "kind": {
+          "default": "pgvector",
+          "type": "string",
+          "const": "pgvector"
+        },
+        "databaseUrlEnv": {
+          "default": "DATABASE_URL",
+          "type": "string",
+          "pattern": "^[A-Z_][A-Z0-9_]*$",
+          "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+        }
+      },
+      "additionalProperties": false
+    },
+    "retrieval": {
+      "default": {
+        "topK": 10,
+        "candidates": 50,
+        "rrfK": 60,
+        "rerank": {
+          "enabled": false,
+          "provider": "voyage"
+        },
+        "budget": {}
+      },
+      "type": "object",
+      "properties": {
+        "topK": {
+          "default": 10,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "candidates": {
+          "default": 50,
+          "description": "Candidatos por búsqueda (vectorial y léxica) antes de fusionar.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "rrfK": {
+          "default": 60,
+          "description": "Constante k de Reciprocal Rank Fusion.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "rerank": {
+          "default": {
+            "enabled": false,
+            "provider": "voyage"
+          },
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "provider": {
+              "default": "voyage",
+              "type": "string",
+              "enum": [
+                "voyage",
+                "fake"
+              ]
+            },
+            "model": {
+              "description": "Modelo de rerank; el adaptador (etapa 6) verifica y fija el valor por defecto.",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "budget": {
+          "default": {},
+          "description": "Máximo de fragmentos por tipo de fuente en el resultado.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "user_story",
+              "test_case",
+              "bug",
+              "business_rule",
+              "api_spec",
+              "test_code"
+            ]
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "llm": {
+      "description": "LLM para contextualización. Si se omite, no se usa ningún LLM.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "const": "anthropic"
+            },
+            "model": {
+              "default": "claude-opus-5-5",
+              "type": "string",
+              "minLength": 1
+            },
+            "bulkModel": {
+              "default": "claude-haiku-5-5",
+              "description": "Modelo para tareas masivas (contextualización).",
+              "type": "string",
+              "minLength": 1
+            },
+            "apiKeyEnv": {
+              "default": "ANTHROPIC_API_KEY",
+              "type": "string",
+              "pattern": "^[A-Z_][A-Z0-9_]*$",
+              "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+            }
+          },
+          "required": [
+            "provider"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "const": "fake"
+            }
+          },
+          "required": [
+            "provider"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "e2e": {
+      "type": "object",
+      "properties": {
+        "baseUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "allowlist": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "description": "Orígenes permitidos para los tests E2E. Nunca producción."
+        }
+      },
+      "required": [
+        "baseUrl",
+        "allowlist"
+      ],
+      "additionalProperties": false
+    },
+    "integrations": {
+      "type": "object",
+      "properties": {
+        "tracker": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "azure-devops"
+                },
+                "organizationUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "project": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "tokenEnv": {
+                  "default": "AZURE_DEVOPS_TOKEN",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+                }
+              },
+              "required": [
+                "kind",
+                "organizationUrl",
+                "project"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "jira"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "projectKey": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "tokenEnv": {
+                  "default": "JIRA_TOKEN",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+                }
+              },
+              "required": [
+                "kind",
+                "baseUrl",
+                "projectKey"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "ci": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "github-actions"
+                },
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[\\w.-]+\\/[\\w.-]+$"
+                },
+                "tokenEnv": {
+                  "default": "GITHUB_TOKEN",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+                }
+              },
+              "required": [
+                "kind",
+                "repository"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "azure-pipelines"
+                },
+                "organizationUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "project": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "tokenEnv": {
+                  "default": "AZURE_DEVOPS_TOKEN",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+                }
+              },
+              "required": [
+                "kind",
+                "organizationUrl",
+                "project"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "jenkins"
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "tokenEnv": {
+                  "default": "JENKINS_TOKEN",
+                  "type": "string",
+                  "pattern": "^[A-Z_][A-Z0-9_]*$",
+                  "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+                }
+              },
+              "required": [
+                "kind",
+                "baseUrl"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "dataPolicy": {
+      "default": {
+        "externalProviders": {
+          "allowedSources": []
+        }
+      },
+      "type": "object",
+      "properties": {
+        "externalProviders": {
+          "default": {
+            "allowedSources": []
+          },
+          "type": "object",
+          "properties": {
+            "allowedSources": {
+              "default": [],
+              "description": "IDs de las fuentes cuyo contenido puede enviarse a APIs externas (Voyage, OpenAI, Anthropic). Solo fuentes synthetic.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "title": "QA Knowledge Agent: project.yaml",
+  "$id": "https://github.com/acallecoymbra-cpu/RAG/projects/_schema/project.schema.json"
+}

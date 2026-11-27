@@ -9,7 +9,14 @@ export {
   InvalidArgumentError,
   ProjectNotFoundError,
 } from './errors.js';
-export { BaseEnvSchema, LogLevelSchema, ProfileSchema, loadEnv, type BaseEnv } from './env.js';
+export {
+  BaseEnvSchema,
+  LogLevelSchema,
+  ProfileSchema,
+  loadEnv,
+  type BaseEnv,
+  type Profile,
+} from './env.js';
 export { formatIssuePath, parseOrThrow } from './validation.js';
 export {
   REDACTED,
@@ -23,3 +30,29 @@ export {
 export * from './domain/types.js';
 export { chunkId, contentHash, documentId, parseDocumentId, sha256Hex } from './domain/ids.js';
 export type * from './ports/index.js';
+
+export {
+  KNOWN_EMBEDDING_MODELS,
+  MAX_INDEXABLE_DIMENSIONS,
+  type EmbeddingModelSpec,
+  type VoyageModel,
+} from './config/embedding-models.js';
+export {
+  PiiKindSchema,
+  ProjectConfigSchema,
+  checkProjectRules,
+  externalProviders,
+  type ProjectConfig,
+  type ProjectConfigInput,
+} from './config/project.js';
+export {
+  interpolateEnv,
+  loadProjectConfig,
+  type LoadProjectOptions,
+  type LoadedProject,
+} from './config/load-project.js';
+export {
+  PROJECT_JSON_SCHEMA_PATH,
+  projectJsonSchema,
+  projectJsonSchemaText,
+} from './config/json-schema.js';

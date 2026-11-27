@@ -15,6 +15,7 @@ export const LogLevelSchema = z.enum([
 
 /** Perfil de ejecución. `prod` endurece reglas (por ejemplo, PII obligatoria) en etapas posteriores. */
 export const ProfileSchema = z.enum(['dev', 'ci', 'prod']);
+export type Profile = z.output<typeof ProfileSchema>;
 
 /**
  * Variables de entorno base de la plataforma. Cada paquete puede extenderlo con `.extend()`

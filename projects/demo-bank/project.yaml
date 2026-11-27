@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../_schema/project.schema.json
+# Proyecto de ejemplo: banca digital ficticia. Todo el corpus es sintético (etapa 3).
+id: demo-bank
+name: Demo Bank (banca digital de ejemplo)
+languages: [es, en]
+
+sources:
+  - id: stories
+    type: user_story
+    classification: synthetic
+    connector: { kind: filesystem, path: corpus/user-stories, include: ['**/*.md'] }
+  - id: test-cases
+    type: test_case
+    classification: synthetic
+    connector: { kind: filesystem, path: corpus/test-cases, include: ['**/*.md'] }
+  - id: bugs
+    type: bug
+    classification: synthetic
+    connector: { kind: filesystem, path: corpus/bugs, include: ['**/*.md'] }
+  - id: rules
+    type: business_rule
+    classification: synthetic
+    connector: { kind: filesystem, path: corpus/business-rules, include: ['**/*.md'] }
+  - id: api
+    type: api_spec
+    classification: synthetic
+    connector: { kind: filesystem, path: corpus/api, include: ['**/*.yaml', '**/*.json'] }
+  - id: e2e-tests
+    type: test_code
+    classification: synthetic
+    connector: { kind: filesystem, path: ../../apps/e2e/tests, include: ['**/*.spec.ts'] }
+
+chunking:
+  test_code: { strategy: structural, maxTokens: 800, overlapTokens: 0 }
+  api_spec: { strategy: structural, maxTokens: 600 }
+
+embedder:
+  provider: voyage
+  model: voyage-4
+  dimensions: 1024
+
+retrieval:
+  topK: 10
+  candidates: 50
+  budget: { bug: 4, test_case: 4 }
+
+e2e:
+  baseUrl: http://localhost:4173
+  allowlist: [http://localhost:4173]
+
+# El corpus es sintético y enmascarado: puede enviarse a Voyage (ADR 0001, decisión 2).
+dataPolicy:
+  externalProviders:
+    allowedSources: [stories, test-cases, bugs, rules, api, e2e-tests]
