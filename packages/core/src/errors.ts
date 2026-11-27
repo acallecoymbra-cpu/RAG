@@ -2,7 +2,14 @@
  * Códigos de error estables. Se amplían en etapas posteriores; nunca se reutiliza ni renombra uno existente.
  */
 export const ErrorCode = {
+  /** Configuración (entorno o project.yaml) ausente o inválida. */
   ConfigInvalid: 'CONFIG_INVALID',
+  /** No existe `projects/<id>/project.yaml`. */
+  ProjectNotFound: 'PROJECT_NOT_FOUND',
+  /** Un argumento viola el contrato de una función (por ejemplo, un ID mal formado). */
+  InvalidArgument: 'INVALID_ARGUMENT',
+  /** Un vector no tiene la dimensión que espera el embedder o el store. */
+  DimensionMismatch: 'DIMENSION_MISMATCH',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -20,11 +27,43 @@ export class AppError extends Error {
 
 /** Configuración (entorno o project.yaml) ausente o inválida. Se lanza al arrancar. */
 export class ConfigError extends AppError {
-  /** Lista legible de problemas, uno por campo. */
+  /** Lista legible de problemas, uno por campo (`ruta: mensaje`). */
   readonly issues: readonly string[];
 
   constructor(message: string, issues: readonly string[], options?: { cause?: unknown }) {
     super(ErrorCode.ConfigInvalid, message, options);
     this.issues = issues;
+  }
+}
+
+/** `projects/<id>/project.yaml` no existe. */
+export class ProjectNotFoundError extends AppError {
+  readonly projectId: string;
+
+  constructor(projectId: string, path: string) {
+    super(ErrorCode.ProjectNotFound, `No existe el proyecto '${projectId}': falta ${path}`);
+    this.projectId = projectId;
+  }
+}
+
+/** Un argumento no cumple el contrato de la función. */
+export class InvalidArgumentError extends AppError {
+  constructor(message: string) {
+    super(ErrorCode.InvalidArgument, message);
+  }
+}
+
+/** Un vector tiene una dimensión distinta de la esperada. */
+export class DimensionMismatchError extends AppError {
+  readonly expected: number;
+  readonly actual: number;
+
+  constructor(expected: number, actual: number, context: string) {
+    super(
+      ErrorCode.DimensionMismatch,
+      `${context}: se esperaban ${expected} dimensiones y llegaron ${actual}`,
+    );
+    this.expected = expected;
+    this.actual = actual;
   }
 }

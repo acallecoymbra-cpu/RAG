@@ -1,20 +1,29 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { defineConfig } from 'vitest/config';
 
 /**
- * Los tests importan `@qakb/<x>` desde el código fuente TS (no hace falta compilar antes).
- * Se usa un alias exacto por paquete y no `resolve.conditions`, porque sustituir las condiciones
- * de Vite rompe la resolución de dependencias CommonJS como `pg` (ADR 0003).
+ * Los tests importan `@qakb/<x>` (y sus subrutas publicadas, como `@qakb/core/testing`) desde el
+ * código fuente TS, sin compilar antes. Cada entrada de `exports` con la condición `@qakb/source`
+ * genera un alias exacto. No se usa `resolve.conditions`, porque sustituir las condiciones de Vite
+ * rompe la resolución de dependencias CommonJS como `pg` (ADR 0003).
  */
+type Exports = Record<string, { '@qakb/source'?: string } | string>;
+
 const workspaceAliases = ['packages', 'apps'].flatMap((group) =>
-  readdirSync(join(import.meta.dirname, group))
-    .filter((name) => existsSync(join(import.meta.dirname, group, name, 'src', 'index.ts')))
-    .map((name) => ({
-      find: new RegExp(`^@qakb/${name}$`),
-      replacement: join(import.meta.dirname, group, name, 'src', 'index.ts'),
-    })),
+  readdirSync(join(import.meta.dirname, group)).flatMap((name) => {
+    const dir = join(import.meta.dirname, group, name);
+    const manifest = join(dir, 'package.json');
+    if (!existsSync(manifest)) return [];
+    const pkg = JSON.parse(readFileSync(manifest, 'utf8')) as { name: string; exports?: Exports };
+    return Object.entries(pkg.exports ?? {}).flatMap(([subpath, target]) => {
+      const source = typeof target === 'object' ? target['@qakb/source'] : undefined;
+      if (!source) return [];
+      const specifier = subpath === '.' ? pkg.name : `${pkg.name}/${subpath.slice(2)}`;
+      return [{ find: new RegExp(`^${specifier}$`), replacement: join(dir, source) }];
+    });
+  }),
 );
 
 const SRC = ['packages/*/src/**', 'apps/*/src/**', 'tools/**'];

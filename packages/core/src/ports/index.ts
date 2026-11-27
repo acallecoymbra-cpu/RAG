@@ -1,0 +1,261 @@
+/**
+ * Puertos del núcleo (arquitectura hexagonal). El núcleo depende solo de estas interfaces;
+ * cada dependencia externa vive en un adaptador de otro paquete y tiene un fake determinista
+ * en `@qakb/core/testing`.
+ *
+ * Reglas comunes a todos los adaptadores (CLAUDE.md §5):
+ * - toda llamada de red tiene timeout, reintentos con backoff exponencial y jitter (solo para
+ *   errores reintentables) y límite de concurrencia;
+ * - las respuestas externas se validan con zod antes de devolverse;
+ * - los errores se lanzan como subclases de `AppError` con código estable.
+ */
+import type {
+  Chunk,
+  EmbeddedChunk,
+  QueryFilters,
+  RetrievedChunk,
+  SourceDocument,
+  SourceType,
+} from '../domain/types.js';
+
+/** Opciones de cancelación comunes. */
+export interface CallOptions {
+  /** Cancela la operación (por ejemplo, al cerrar el servidor MCP). */
+  readonly signal?: AbortSignal;
+}
+
+// ───────────────────────────── Ingesta ─────────────────────────────
+
+/** Documento tal como sale de la fuente, antes de normalizar y enmascarar. */
+export interface RawSourceDocument {
+  readonly externalId: string;
+  readonly title: string;
+  readonly text: string;
+  readonly metadata?: Readonly<Record<string, string | number | boolean | readonly string[]>>;
+  readonly uri?: string;
+  readonly updatedAt?: string;
+}
+
+/**
+ * Lee documentos de una fuente (carpeta del corpus, Azure DevOps, Jira…).
+ * Es de solo lectura: nunca modifica la fuente.
+ */
+export interface SourceConnector {
+  /** ID de la fuente en `project.yaml` (`sources[].id`). */
+  readonly sourceId: string;
+  readonly sourceType: SourceType;
+  /**
+   * Recorre todos los documentos de la fuente. El orden debe ser estable entre ejecuciones
+   * para que la ingesta sea determinista.
+   */
+  list(options?: CallOptions): AsyncIterable<RawSourceDocument>;
+}
+
+/** Tipo de dato personal detectado. */
+export type PiiKind = 'email' | 'phone' | 'iban' | 'card' | 'national_id' | 'person_name';
+
+/** Resultado del enmascarado: nunca incluye los valores originales. */
+export interface PiiMaskResult {
+  readonly text: string;
+  /** Cuántas ocurrencias de cada tipo se enmascararon. */
+  readonly findings: Readonly<Partial<Record<PiiKind, number>>>;
+}
+
+/**
+ * Enmascara datos personales. Se aplica ANTES del chunking y no se puede desactivar en `prod`
+ * (CLAUDE.md §2.6). Debe ser determinista: el mismo texto produce el mismo resultado, para que
+ * el `contentHash` sea estable.
+ */
+export interface PiiMasker {
+  mask(text: string): Promise<PiiMaskResult>;
+}
+
+// ───────────────────────────── Chunking ─────────────────────────────
+
+/** Trocea un documento en fragmentos. Función pura: mismo documento, mismos fragmentos e IDs. */
+export interface Chunker {
+  chunk(document: SourceDocument): readonly Chunk[];
+}
+
+/**
+ * Añade contexto situacional a cada fragmento (contextual retrieval), normalmente con un LLM.
+ * Debe cachear por `contentHash` para que reingestar sin cambios no tenga coste.
+ */
+export interface Contextualizer {
+  contextualize(
+    document: SourceDocument,
+    chunks: readonly Chunk[],
+    options?: CallOptions,
+  ): Promise<readonly Chunk[]>;
+}
+
+// ───────────────────────────── Embeddings y store ─────────────────────────────
+
+/** Para qué se embebe un texto: algunos modelos (Voyage) optimizan distinto consulta y documento. */
+export type EmbeddingInputType = 'query' | 'document';
+
+/** Convierte textos en vectores. */
+export interface Embedder {
+  /** Identificador estable del modelo (`voyage:voyage-4@1024`). Se guarda junto a cada vector. */
+  readonly modelId: string;
+  /** Dimensión de todos los vectores que devuelve. */
+  readonly dimensions: number;
+  /**
+   * Devuelve un vector por texto, en el mismo orden. El adaptador divide en lotes según los
+   * límites del proveedor. Lanza `DimensionMismatchError` si el proveedor devuelve otra dimensión.
+   */
+  embed(
+    texts: readonly string[],
+    inputType: EmbeddingInputType,
+    options?: CallOptions,
+  ): Promise<number[][]>;
+}
+
+/** Opciones de búsqueda en el store. */
+export interface SearchOptions extends CallOptions {
+  readonly topK: number;
+  readonly filters?: QueryFilters;
+}
+
+/** Estadísticas de un proyecto en el store. */
+export interface StoreStats {
+  readonly documents: number;
+  readonly chunks: number;
+  /** Modelos de embedding presentes (más de uno indica una migración a medias). */
+  readonly embeddingModels: readonly string[];
+}
+
+/**
+ * Almacén de fragmentos y vectores. Todas las operaciones están aisladas por `projectId`:
+ * una consulta nunca devuelve datos de otro proyecto.
+ */
+export interface VectorStore {
+  /** Inserta o reemplaza fragmentos por `chunk.id`. Idempotente. */
+  upsert(projectId: string, chunks: readonly EmbeddedChunk[], options?: CallOptions): Promise<void>;
+  /** Borra todos los fragmentos de un documento. Devuelve cuántos borró. */
+  deleteByDocument(projectId: string, documentId: string, options?: CallOptions): Promise<number>;
+  /** Búsqueda semántica por similitud de vectores; `score` mayor es mejor. */
+  searchVector(
+    projectId: string,
+    embedding: readonly number[],
+    options: SearchOptions,
+  ): Promise<RetrievedChunk[]>;
+  /** Búsqueda léxica (tsvector `simple` + `unaccent`); `score` mayor es mejor. */
+  searchLexical(projectId: string, text: string, options: SearchOptions): Promise<RetrievedChunk[]>;
+  /** `documentId → contentHash` de lo indexado: base de la ingesta incremental. */
+  getDocumentHashes(projectId: string, options?: CallOptions): Promise<Map<string, string>>;
+  stats(projectId: string, options?: CallOptions): Promise<StoreStats>;
+}
+
+/** Reordena candidatos por relevancia respecto a la consulta. */
+export interface Reranker {
+  /** Devuelve como mucho `topK` candidatos, reordenados, con `scores.rerank` y `rank` recalculado. */
+  rerank(
+    query: string,
+    candidates: readonly RetrievedChunk[],
+    topK: number,
+    options?: CallOptions,
+  ): Promise<RetrievedChunk[]>;
+}
+
+// ───────────────────────────── LLM ─────────────────────────────
+
+export interface LlmMessage {
+  readonly role: 'user' | 'assistant';
+  readonly content: string;
+}
+
+export interface LlmRequest extends CallOptions {
+  /** Si se omite, el adaptador usa el modelo por defecto de la configuración. */
+  readonly model?: string;
+  readonly system?: string;
+  readonly messages: readonly LlmMessage[];
+  readonly maxTokens: number;
+  readonly temperature?: number;
+}
+
+export interface LlmResponse {
+  readonly text: string;
+  readonly model: string;
+  readonly usage: { readonly inputTokens: number; readonly outputTokens: number };
+  readonly stopReason: 'end_turn' | 'max_tokens' | 'stop_sequence' | 'other';
+}
+
+/** Cliente de un modelo de lenguaje. */
+export interface LlmClient {
+  complete(request: LlmRequest): Promise<LlmResponse>;
+}
+
+// ───────────────────────────── Integraciones ─────────────────────────────
+
+/** Elemento de trabajo de un tracker (user story, bug, test case). */
+export interface WorkItem {
+  readonly id: string;
+  readonly type: string;
+  readonly title: string;
+  readonly description: string;
+  readonly state: string;
+  readonly url?: string;
+  readonly fields: Readonly<Record<string, string | number | boolean | null>>;
+}
+
+/** Propuesta de elemento de trabajo. Nunca se crea sin aprobación humana. */
+export interface WorkItemDraft {
+  readonly type: string;
+  readonly title: string;
+  readonly description: string;
+  readonly fields?: Readonly<Record<string, string | number | boolean>>;
+}
+
+/** Borrador pendiente de aprobación humana. */
+export interface DraftRef {
+  readonly draftId: string;
+  readonly status: 'pending_approval';
+  /** Enlace o instrucción para que una persona lo revise y apruebe. */
+  readonly reviewUrl?: string;
+}
+
+/**
+ * Gestor de tickets (Azure DevOps, Jira). La lectura es libre; la escritura solo crea borradores
+ * que requieren aprobación humana explícita (CLAUDE.md §2.6).
+ */
+export interface TicketTracker {
+  getWorkItem(id: string, options?: CallOptions): Promise<WorkItem | undefined>;
+  createDraft(draft: WorkItemDraft, options?: CallOptions): Promise<DraftRef>;
+}
+
+export type CiRunStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+
+export interface CiRun {
+  readonly id: string;
+  readonly status: CiRunStatus;
+  readonly url?: string;
+}
+
+/** Petición de ejecución de un pipeline. */
+export interface CiRunRequest {
+  readonly pipeline: string;
+  readonly ref: string;
+  readonly parameters?: Readonly<Record<string, string>>;
+}
+
+/**
+ * Proveedor de CI (GitHub Actions, Azure Pipelines, Jenkins). Lanzar un pipeline solo crea un
+ * borrador pendiente de aprobación; nunca se ejecuta nada contra producción.
+ */
+export interface CiProvider {
+  getRun(runId: string, options?: CallOptions): Promise<CiRun | undefined>;
+  requestRun(request: CiRunRequest, options?: CallOptions): Promise<DraftRef>;
+}
+
+// ───────────────────────────── Utilidades ─────────────────────────────
+
+/** Fuente de tiempo inyectable (los tests usan un reloj fijo). */
+export interface Clock {
+  now(): Date;
+}
+
+/** Generador de IDs no deterministas (correlationId, borradores). Los tests usan uno secuencial. */
+export interface IdGenerator {
+  next(): string;
+}

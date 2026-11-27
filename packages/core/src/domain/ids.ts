@@ -1,0 +1,66 @@
+import { createHash } from 'node:crypto';
+
+import { InvalidArgumentError } from '../errors.js';
+import { ProjectIdSchema, SourceTypeSchema, type SourceType } from './types.js';
+
+/**
+ * IDs estables y deterministas (CLAUDE.md §5):
+ * - `documentId = <projectId>:<sourceType>:<externalId>`
+ * - `contentHash = sha256(textoNormalizado)`
+ * - `chunkId = <documentId>#<index>@<hash8>`
+ */
+
+/** sha256 en hexadecimal de un texto (UTF-8). */
+export function sha256Hex(text: string): string {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+/**
+ * Hash de contenido. Recibe el texto YA normalizado: la normalización (Unicode NFC, saltos de línea,
+ * espacios) es responsabilidad de la ingesta (etapa 3), para que el hash dependa solo del contenido.
+ */
+export function contentHash(normalizedText: string): string {
+  return sha256Hex(normalizedText);
+}
+
+/** `<projectId>:<sourceType>:<externalId>`. El externalId puede contener `:`; los otros dos no. */
+export function documentId(projectId: string, sourceType: SourceType, externalId: string): string {
+  if (!ProjectIdSchema.safeParse(projectId).success) {
+    throw new InvalidArgumentError(`documentId: projectId inválido '${projectId}'`);
+  }
+  if (!SourceTypeSchema.safeParse(sourceType).success) {
+    throw new InvalidArgumentError(`documentId: sourceType inválido '${sourceType}'`);
+  }
+  if (externalId.trim() === '') {
+    throw new InvalidArgumentError('documentId: externalId vacío');
+  }
+  return `${projectId}:${sourceType}:${externalId}`;
+}
+
+/** Descompone un documentId. Lanza si no tiene la forma esperada. */
+export function parseDocumentId(id: string): {
+  projectId: string;
+  sourceType: SourceType;
+  externalId: string;
+} {
+  const [projectId = '', sourceType = '', ...rest] = id.split(':');
+  const externalId = rest.join(':');
+  const type = SourceTypeSchema.safeParse(sourceType);
+  if (!ProjectIdSchema.safeParse(projectId).success || !type.success || externalId === '') {
+    throw new InvalidArgumentError(`documentId mal formado: '${id}'`);
+  }
+  return { projectId, sourceType: type.data, externalId };
+}
+
+/** `<documentId>#<index>@<hash8>`: cambia si cambia el contenido del fragmento o su posición. */
+export function chunkId(docId: string, index: number, chunkContentHash: string): string {
+  if (!Number.isInteger(index) || index < 0) {
+    throw new InvalidArgumentError(`chunkId: índice inválido ${index}`);
+  }
+  if (!/^[0-9a-f]{8,}$/.test(chunkContentHash)) {
+    throw new InvalidArgumentError(
+      'chunkId: el hash debe ser hexadecimal de al menos 8 caracteres',
+    );
+  }
+  return `${docId}#${index}@${chunkContentHash.slice(0, 8)}`;
+}

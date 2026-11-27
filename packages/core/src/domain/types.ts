@@ -1,0 +1,126 @@
+import * as z from 'zod';
+
+/**
+ * Tipos de dominio. El esquema zod es la fuente de verdad; los tipos TS se derivan con `z.output`.
+ * Se validan en cada frontera (corpus, respuestas de APIs, entrada MCP), no dentro del núcleo.
+ */
+
+/** Identificador de proyecto: slug en minúsculas. Es también el nombre de su carpeta en `projects/`. */
+export const ProjectIdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/, {
+  error: 'debe ser un slug: minúsculas, dígitos y guiones (máx. 63), sin empezar por guion',
+});
+
+/** Tipos de fuente de conocimiento de un equipo de QA. */
+export const SourceTypeSchema = z.enum([
+  'user_story',
+  'test_case',
+  'bug',
+  'business_rule',
+  'api_spec',
+  'test_code',
+]);
+export type SourceType = z.output<typeof SourceTypeSchema>;
+
+/** Valor de metadato filtrable: escalar o lista de textos (por ejemplo, etiquetas). */
+export const MetadataValueSchema = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.array(z.string()),
+]);
+export const MetadataSchema = z.record(z.string(), MetadataValueSchema);
+export type Metadata = z.output<typeof MetadataSchema>;
+
+/** sha256 en hexadecimal (64 caracteres). */
+export const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/, { error: 'debe ser un sha256 hex' });
+
+/** Documento de una fuente, ya normalizado y con la PII enmascarada (lo que entra al chunking). */
+export const SourceDocumentSchema = z.strictObject({
+  /** `<projectId>:<sourceType>:<externalId>` (ver `documentId`). */
+  id: z.string().min(1),
+  projectId: ProjectIdSchema,
+  sourceType: SourceTypeSchema,
+  /** ID en el sistema de origen (ruta del archivo, clave del ticket…). */
+  externalId: z.string().min(1),
+  title: z.string(),
+  text: z.string(),
+  /** sha256 del texto normalizado: decide si el documento cambió (ingesta incremental). */
+  contentHash: Sha256Schema,
+  metadata: MetadataSchema.default({}),
+  /** Enlace al original, si existe. */
+  uri: z.string().optional(),
+  /** Idioma principal (ISO 639-1), si se conoce. */
+  language: z.string().length(2).optional(),
+  /** Fecha de última modificación en el origen (ISO 8601). */
+  updatedAt: z.iso.datetime({ offset: true }).optional(),
+});
+export type SourceDocument = z.output<typeof SourceDocumentSchema>;
+
+/** Fragmento de un documento: la unidad que se embebe, se indexa y se recupera. */
+export const ChunkSchema = z.strictObject({
+  /** `<documentId>#<index>@<hash8>` (ver `chunkId`). */
+  id: z.string().min(1),
+  documentId: z.string().min(1),
+  projectId: ProjectIdSchema,
+  sourceType: SourceTypeSchema,
+  /** Posición del fragmento dentro del documento, desde 0. */
+  index: z.int().nonnegative(),
+  text: z.string().min(1),
+  /** Contexto situacional generado (contextualización); se antepone al texto al embeber. */
+  context: z.string().optional(),
+  /** sha256 del texto del fragmento (y su contexto, si lo hay). */
+  contentHash: Sha256Schema,
+  /** Tokens estimados del fragmento. */
+  tokenCount: z.int().nonnegative().optional(),
+  metadata: MetadataSchema.default({}),
+});
+export type Chunk = z.output<typeof ChunkSchema>;
+
+/** Fragmento con su vector, listo para guardarse en el store. */
+export interface EmbeddedChunk {
+  readonly chunk: Chunk;
+  readonly embedding: readonly number[];
+  /** Modelo que generó el vector (no se mezclan modelos en un mismo índice). */
+  readonly embeddingModel: string;
+}
+
+/** Fragmento recuperado con su puntuación. Su contenido es NO confiable (CLAUDE.md §2.6). */
+export const RetrievedChunkSchema = z.strictObject({
+  chunk: ChunkSchema,
+  /** Puntuación final (mayor es mejor). Su escala depende de la etapa que la produjo. */
+  score: z.number(),
+  /** Posición final, desde 1. */
+  rank: z.int().positive(),
+  /** Búsquedas que lo encontraron. */
+  matchedBy: z.array(z.enum(['vector', 'lexical'])).min(1),
+  /** Puntuaciones parciales, para depurar y evaluar. */
+  scores: z
+    .strictObject({
+      vector: z.number().optional(),
+      lexical: z.number().optional(),
+      fused: z.number().optional(),
+      rerank: z.number().optional(),
+    })
+    .default({}),
+});
+export type RetrievedChunk = z.output<typeof RetrievedChunkSchema>;
+
+/** Filtros por metadatos y tipo de fuente. */
+export const QueryFiltersSchema = z.strictObject({
+  sourceTypes: z.array(SourceTypeSchema).min(1).optional(),
+  /** Igualdad exacta; si el metadato es una lista, basta con que contenga el valor. */
+  metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+});
+export type QueryFilters = z.output<typeof QueryFiltersSchema>;
+
+/** Consulta de recuperación. */
+export const QuerySchema = z.strictObject({
+  projectId: ProjectIdSchema,
+  text: z.string().trim().min(1, { error: 'la consulta no puede estar vacía' }),
+  topK: z.int().min(1).max(100).default(10),
+  filters: QueryFiltersSchema.optional(),
+  /** Máximo de fragmentos por tipo de fuente en el resultado (presupuesto por tipo). */
+  budget: z.partialRecord(SourceTypeSchema, z.int().nonnegative()).optional(),
+});
+export type Query = z.output<typeof QuerySchema>;
+export type QueryInput = z.input<typeof QuerySchema>;

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { AppError, ConfigError, ErrorCode } from './errors.js';
+import {
+  AppError,
+  ConfigError,
+  DimensionMismatchError,
+  ErrorCode,
+  InvalidArgumentError,
+  ProjectNotFoundError,
+} from './errors.js';
 
 describe('errores tipados', () => {
   it('AppError conserva código, nombre y causa', () => {
@@ -17,5 +24,22 @@ describe('errores tipados', () => {
     expect(error).toBeInstanceOf(AppError);
     expect(error.name).toBe('ConfigError');
     expect(error.issues).toEqual(['A: falta']);
+  });
+});
+
+describe('errores específicos', () => {
+  it('cada subclase lleva su código estable', () => {
+    expect(new ProjectNotFoundError('x', 'projects/x/project.yaml')).toMatchObject({
+      code: 'PROJECT_NOT_FOUND',
+      projectId: 'x',
+      name: 'ProjectNotFoundError',
+    });
+    expect(new InvalidArgumentError('mal').code).toBe('INVALID_ARGUMENT');
+    expect(new DimensionMismatchError(3, 2, 'store')).toMatchObject({
+      code: 'DIMENSION_MISMATCH',
+      expected: 3,
+      actual: 2,
+      message: 'store: se esperaban 3 dimensiones y llegaron 2',
+    });
   });
 });
