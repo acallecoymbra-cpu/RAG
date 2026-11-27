@@ -3,7 +3,7 @@
 # Plantilla de project.yaml. Copia esta carpeta a projects/<tu-id>/ y ajústala.
 # Con la extensión YAML de VS Code (Red Hat) tendrás autocompletado y validación por el
 # JSON Schema de la primera línea. Las reglas entre campos (política de datos, perfil prod)
-# solo las comprueba el cargador: `pnpm qakb doctor --project <id>` (etapa 3).
+# solo las comprueba el cargador: `pnpm build && pnpm qakb doctor --project <id>`.
 #
 # Puedes usar ${VARIABLE} en cualquier texto: se sustituye por la variable de entorno al cargar.
 # Para escribir el literal, usa $${VARIABLE}. Los secretos NUNCA van aquí: solo el NOMBRE de la
