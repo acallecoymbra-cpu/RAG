@@ -1,4 +1,8 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { FakeLlm } from '@qakb/core/testing';
 
 import { describe, expect, it } from 'vitest';
 
@@ -138,5 +142,77 @@ describe('qakb ingest --dry-run', () => {
       await run(['ingest', '--project', 'no-existe', '--dry-run'], {}, t, { projectsDir }),
     ).toBe(1);
     expect(t.errLines.at(-1)).toContain('PROJECT_NOT_FOUND');
+  });
+});
+
+describe('qakb ingest --dry-run: chunks y contextualización', () => {
+  const realProjects = join(import.meta.dirname, '..', '..', '..', 'projects');
+
+  it('muestra los chunks por tipo sin superar el límite', async () => {
+    const t = io();
+    expect(
+      await run(['ingest', '--project', 'demo-bank', '--dry-run'], {}, t, {
+        projectsDir: realProjects,
+      }),
+    ).toBe(0);
+    const out = t.outLines.join('\n');
+    expect(out).toMatch(/Chunks: \d+ \(con contexto: 0\)/);
+    expect(out).toMatch(/ {2}test_code +7 chunks de {2}7 docs/);
+    expect(out).not.toContain('por encima del límite');
+  });
+
+  it('--contextualize avisa si ningún tipo lo tiene activado', async () => {
+    const t = io();
+    await run(['ingest', '--project', 'demo-bank', '--dry-run', '--contextualize'], {}, t, {
+      projectsDir: realProjects,
+    });
+    expect(t.outLines.at(-1)).toBe(
+      'Contextualización: ningún tipo tiene contextualize: true en project.yaml.',
+    );
+  });
+
+  it('--contextualize usa el LLM y la caché persistente: la segunda vez, cero llamadas', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'qakb-cli-ctx-'));
+    try {
+      mkdirSync(join(dir, 'p', 'corpus'), { recursive: true });
+      writeFileSync(
+        join(dir, 'p', 'corpus', 'BUG-1.md'),
+        '---\nid: BUG-1\ntitle: Fallo\n---\n# Fallo\n\nAl pulsar dos veces se duplica.\n',
+      );
+      writeFileSync(
+        join(dir, 'p', 'project.yaml'),
+        [
+          'id: p',
+          'name: P',
+          'sources:',
+          '  - id: bugs',
+          '    type: bug',
+          '    classification: synthetic',
+          '    connector: { kind: filesystem, path: corpus }',
+          'embedder: { provider: fake }',
+          'llm: { provider: fake }',
+          'chunking: { bug: { contextualize: true } }',
+          `contextualization: { cacheDir: '${join(dir, 'cache').replaceAll(String.fromCharCode(92), '/')}' }`,
+        ].join('\n'),
+      );
+      const llm = new FakeLlm();
+      const ctx = { projectsDir: dir, llmFactory: () => llm };
+      const first = io();
+      expect(
+        await run(['ingest', '--project', 'p', '--dry-run', '--contextualize'], {}, first, ctx),
+      ).toBe(0);
+      expect(first.outLines).toContain('Chunks: 1 (con contexto: 1)');
+      expect(first.outLines.at(-1)).toBe(
+        'Contextualización: 1 llamadas al LLM, 0 desde caché, 0 sin contexto por el límite de llamadas, 0 fallos.',
+      );
+      const second = io();
+      await run(['ingest', '--project', 'p', '--dry-run', '--contextualize'], {}, second, ctx);
+      expect(second.outLines.at(-1)).toBe(
+        'Contextualización: 0 llamadas al LLM, 1 desde caché, 0 sin contexto por el límite de llamadas, 0 fallos.',
+      );
+      expect(llm.requests).toHaveLength(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

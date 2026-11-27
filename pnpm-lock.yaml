@@ -242,12 +242,18 @@ importers:
 
   apps/cli:
     dependencies:
+      '@qakb/chunking':
+        specifier: workspace:*
+        version: link:../../packages/chunking
       '@qakb/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@qakb/ingest':
         specifier: workspace:*
         version: link:../../packages/ingest
+      '@qakb/llm':
+        specifier: workspace:*
+        version: link:../../packages/llm
 
   apps/demo-bank: {}
 

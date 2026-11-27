@@ -15,7 +15,9 @@
     "dist"
   ],
   "dependencies": {
+    "@qakb/chunking": "workspace:*",
     "@qakb/core": "workspace:*",
-    "@qakb/ingest": "workspace:*"
+    "@qakb/ingest": "workspace:*",
+    "@qakb/llm": "workspace:*"
   }
 }
