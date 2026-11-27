@@ -6,7 +6,7 @@ Plataforma multiproyecto que indexa el conocimiento de un equipo de QA (user sto
 - Estado de avance: [`PROGRESS.md`](PROGRESS.md)
 - Decisiones de arquitectura: [`docs/adr/`](docs/adr)
 
-> Estado: **etapa 2**, modelo de dominio, puertos con fakes deterministas y configuración por proyecto (`project.yaml`). Todavía no se indexa ni se busca nada.
+> Estado: **etapa 3**, ingesta (dry-run): conectores de archivos y de tests de Playwright, normalización, enmascarado de PII con identificadores de QA protegidos y detección de inyección de prompts. Todavía no se escribe en la base vectorial.
 
 - Arquitectura (puertos y adaptadores): [`docs/architecture.md`](docs/architecture.md)
 
@@ -77,6 +77,7 @@ Si falta una variable obligatoria o es inválida, el proceso falla al arrancar c
 | `pnpm db:up` / `db:down` / `db:migrate [up\|down] [n]` | infraestructura local y migraciones SQL                                                 |
 | `pnpm doctor:env`                                      | valida las versiones de Node y pnpm                                                     |
 | `pnpm qakb doctor [--project <id>]`                    | valida el entorno y, si se indica, `projects/<id>/project.yaml` (requiere `pnpm build`) |
+| `pnpm qakb ingest --project <id> --dry-run`            | normaliza y enmascara el corpus sin escribir; resumen por tipo, PII, marcados y errores |
 | `pnpm schema:generate`                                 | regenera `projects/_schema/project.schema.json` desde el esquema zod                    |
 | `pnpm clean`                                           | borra `dist/` y `coverage/`                                                             |
 
@@ -87,6 +88,13 @@ Cada proyecto vive en `projects/<id>/project.yaml`. Para crear uno, copia [`proj
 - **Validación en el editor:** la primera línea enlaza el JSON Schema (`projects/_schema/project.schema.json`). Con la extensión YAML de Red Hat tendrás autocompletado y errores al escribir.
 - **Validación completa:** `pnpm build && pnpm qakb doctor --project <id>`. Aplica además las reglas entre campos y las del perfil `QAKB_PROFILE` (`dev | ci | prod`).
 - **Política de datos:** cada fuente declara `classification: synthetic | real`. Solo las fuentes listadas en `dataPolicy.externalProviders.allowedSources` pueden enviarse a Voyage, OpenAI o Anthropic, y nunca una fuente `real`. En `prod`, además, el enmascarado de PII es obligatorio. Más detalle en el ADR 0004.
+
+### Ingesta y PII
+
+- **Corpus de ejemplo:** `projects/demo-bank/corpus/` (todo sintético): user stories, test cases, bugs, reglas de negocio, specs de API y specs de Playwright de ejemplo. Está en LF y excluido de ESLint y Prettier porque su ruido es intencionado.
+- **Enmascarado:** correos, IBAN (mod 97), tarjetas (Luhn), DNI/NIE, teléfonos y nombres tras una etiqueta o de campos de persona, con marcadores consistentes (`<EMAIL_1>`). Los identificadores de QA (`TC-45`, `#231`, montos, fechas, versiones) nunca se enmascaran (`pii.protectedPatterns`, ADR 0005).
+- **Inyección de prompts:** los documentos sospechosos se marcan en `metadata.flags`; no se borran.
+- **Prueba:** `pnpm build && pnpm qakb ingest --project demo-bank --dry-run`.
 
 ## Estructura
 

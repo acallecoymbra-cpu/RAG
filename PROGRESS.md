@@ -1,6 +1,6 @@
 # PROGRESS — QA Knowledge Agent
 
-**Etapa actual:** 3 en planificación (ingesta, normalización y PII). Hechos los ajustes previos (reglas de evidencia y alcance de `.env*`).
+**Etapa actual:** 3 cerrada (ingesta, normalización y PII). A la espera de la instrucción de la etapa 4.
 **Última actualización:** 2026-11-27
 
 ## Hecho
@@ -61,9 +61,31 @@
   - `architecture.test.ts` impide que `core` dependa de SDKs.
 - Documentación: `docs/architecture.md` (diagramas Mermaid), ADR 0004, README y guías de estudio de las etapas 1 y 2 (`docs/etapas/etapa-1-guia-de-estudio.html` y `etapa-2-guia-de-estudio.html`).
 
+### Etapa 3 — Ingesta, normalización y PII
+
+- Ajustes previos: regla de evidencia en `CLAUDE.md` §6.4; `env-example.guard.test.ts`; riesgos resueltos fuera de `PROGRESS.md` y del informe de la etapa 1.
+- `core`:
+  - `SourceDocument.classification`, heredada de la fuente; una fuente sin ella se rechaza;
+  - `documentHash(rulesVersion, texto normalizado y enmascarado)`;
+  - puerto `PiiMasker` con `version` y reemplazo consistente por documento;
+  - `IngestError` (`INGEST_DOCUMENT_INVALID`);
+  - `pii.protectedPatterns` (validado contra regex inválidas y ReDoS), `personFields` y `personLabels`;
+  - conector `typescript-tests`.
+- `@qakb/ingest`:
+  - `normalizeText` (`norm-v1`);
+  - `RuleBasedPiiMasker` (`pii-v1`: email, IBAN mod 97, tarjeta Luhn, DNI/NIE, teléfono, nombres con etiqueta o de campos declarados), con identificadores de QA protegidos;
+  - `FileSystemConnector` (Markdown + front-matter, JSON, YAML, mapeo de campos);
+  - `TestCodeConnector` (AST de TypeScript, un documento por test);
+  - `detectPromptInjection` (marca `metadata.flags`);
+  - `ingestProject` (errores por documento sin detener la ingesta, PII obligatoria en `prod`, idempotente).
+- Corpus sintético de `demo-bank`: **20** stories, **42** test cases, **15** bugs, **11** reglas (RN-001 en dos versiones), **2** specs de API y **3** archivos `.spec.ts` (**7** tests). Incluye **3** documentos con intentos de inyección y PII junto a IDs protegidos en la misma línea (BUG-231). LF en git (`git ls-files --eol`: 93 `i/lf w/lf`).
+- CLI: `qakb ingest --project <id> --dry-run [--projects-dir <ruta>]`.
+- Documentación: ADR 0005, `CLAUDE.md` §5 y §7, README, `docs/architecture.md` y guía de estudio de la etapa 3.
+
 ## Pendiente
 
-- Etapa 3: ingesta, normalización y PII.
+- Etapa 4: chunking estructural y contextualización.
+- **`pnpm verify` completo:** el clasificador de permisos bloquea su ejecución por el agente desde la etapa 3, aunque el humano lo autorizó. Hasta que se añada una regla de permisos, el agente ejecuta los pasos por separado sin `env-example.test.ts` (con la lista de archivos como evidencia) y el humano ejecuta `pnpm verify` al cerrar.
 
 ## Deuda técnica
 
@@ -72,11 +94,14 @@
 - El workflow de CI no tiene lint de sintaxis propio (actionlint). Se valorará en la etapa 10 junto con las demás plantillas.
 - Embeddings de OpenAI y modelo de rerank de Voyage sin verificar (ADR 0004): se verificarán al implementar sus adaptadores.
 - Más de 2000 dimensiones (`halfvec`) pendiente de decidir en la etapa 5.
+- PII: los nombres en texto libre sin etiqueta no se detectan (ADR 0005); candidato a un adaptador tipo Presidio.
+- `TestCodeConnector` solo reconoce títulos literales; un `test(variable, …)` o una plantilla con interpolación se ignora.
 
 ## Riesgos abiertos
 
 - `nvm use` cambia la versión de Node **global** en la máquina: otros proyectos ahora usan la 24.
 - El primer `test:integration` necesita Docker Desktop en marcha y acceso a Docker Hub.
+- La CLI carga el `.env` del directorio actual. Por `CLAUDE.md` §6.4, el agente la ejecuta desde una carpeta sin `.env` y usa `--projects-dir`.
 
 ## Plan de etapas
 
@@ -84,7 +109,7 @@
 | --- | ----------------------------------------- | ------------------------------ | ------------------------------------------------------------------------ |
 | 1   | Monorepo, calidad, infraestructura ✅     | 0                              | —                                                                        |
 | 2   | Dominio, puertos, project.yaml ✅         | 1                              | Un mal diseño de los puertos afecta a todas las etapas siguientes        |
-| 3   | Ingesta, normalización, PII               | 2                              | Falsos positivos o negativos de PII; AST de tests                        |
+| 3   | Ingesta, normalización, PII ✅            | 2                              | Falsos positivos o negativos de PII; AST de tests                        |
 | 4   | Chunking y contextualización              | 3                              | Coste del LLM; determinismo del caché                                    |
 | 5   | Embeddings, pgvector, ingesta incremental | 2, 4                           | Convergencia tras un fallo; bloqueo por advisory lock; mezcla de modelos |
 | 6   | Recuperación híbrida y citas              | 5                              | Calidad léxica con contenido mixto español/inglés; presupuesto por tipo  |

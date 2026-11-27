@@ -87,7 +87,7 @@ Los paquetes solo importan de `core` y de sus propias dependencias. Un paquete n
 - Validación con zod en cada frontera: configuración, entrada de herramientas MCP, respuestas de APIs externas y archivos del corpus.
 - Los IDs son estables y deterministas:
   - `documentId = <projectId>:<sourceType>:<externalId>`
-  - `contentHash = sha256(textoNormalizado)`
+  - `contentHash = sha256(rulesVersion + "\0" + textoNormalizadoYEnmascarado)` (ADR 0005: nunca sobre el texto original; cambiar las reglas de normalización o PII cambia el hash)
   - `chunkId = <documentId>#<index>@<hash8>`
 - No uses `any`. Si es inevitable, añade un comentario `// justificación:`.
 - Cada módulo nuevo incluye tests. Cobertura mínima de líneas: 80 % en `core`, `chunking` y `retrieval`; 70 % en el resto.
@@ -119,6 +119,7 @@ Los paquetes solo importan de `core` y de sus propias dependencias. Un paquete n
 | `pnpm db:up` / `pnpm db:down` / `pnpm db:migrate`        | infraestructura local y migraciones                                                     |
 | `pnpm schema:generate`                                   | regenera el JSON Schema de `project.yaml` (`projects/_schema/`)                         |
 | `pnpm qakb <comando> --project <id>`                     | CLI: `init`, `ingest`, `search`, `eval`, `doctor`                                       |
+| `pnpm qakb ingest --project <id> --dry-run`              | lee, normaliza y enmascara el corpus sin escribir; resumen por tipo, PII, marcados      |
 | `pnpm e2e --project <id>`                                | tests de Playwright del proyecto                                                        |
 
 (Mantén esta tabla actualizada si cambian los scripts.)

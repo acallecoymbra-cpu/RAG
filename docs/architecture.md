@@ -53,20 +53,20 @@ flowchart LR
   FAKES -. implementa .-> ports
 ```
 
-| Puerto            | Adaptadores reales (etapa)                                             | Fake (`@qakb/core/testing`)               |
-| ----------------- | ---------------------------------------------------------------------- | ----------------------------------------- |
-| `SourceConnector` | filesystem (3), Azure DevOps y Jira (10)                               | `FakeSourceConnector`                     |
-| `PiiMasker`       | reglas y detectores (3)                                                | `FakePiiMasker`                           |
-| `Chunker`         | estructural por tipo de fuente (4)                                     | `FakeChunker`                             |
-| `Contextualizer`  | LLM con caché por `contentHash` (4)                                    | `FakeContextualizer`                      |
-| `Embedder`        | Voyage `voyage-4` (por defecto), OpenAI, local TEI/Ollama (5)          | `FakeEmbedder` (hash + PRNG, normalizado) |
-| `VectorStore`     | pgvector (5), Qdrant (opcional)                                        | `InMemoryVectorStore`                     |
-| `Reranker`        | Voyage (6)                                                             | `FakeReranker`                            |
-| `LlmClient`       | Anthropic (4)                                                          | `FakeLlm`                                 |
-| `TicketTracker`   | Azure DevOps (principal), Jira (10). Escritura solo como borrador      | `FakeTicketTracker`                       |
-| `CiProvider`      | GitHub Actions y Azure Pipelines (principales), Jenkins (10). Borrador | `FakeCiProvider`                          |
-| `Clock`           | reloj del sistema                                                      | `FakeClock`                               |
-| `IdGenerator`     | `crypto.randomUUID`                                                    | `SequentialIdGenerator`                   |
+| Puerto            | Adaptadores reales (etapa)                                                | Fake (`@qakb/core/testing`)               |
+| ----------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
+| `SourceConnector` | `FileSystemConnector` y `TestCodeConnector` (3); Azure DevOps y Jira (10) | `FakeSourceConnector`                     |
+| `PiiMasker`       | `RuleBasedPiiMasker` (3): regex + validadores, IDs protegidos             | `FakePiiMasker`                           |
+| `Chunker`         | estructural por tipo de fuente (4)                                        | `FakeChunker`                             |
+| `Contextualizer`  | LLM con caché por `contentHash` (4)                                       | `FakeContextualizer`                      |
+| `Embedder`        | Voyage `voyage-4` (por defecto), OpenAI, local TEI/Ollama (5)             | `FakeEmbedder` (hash + PRNG, normalizado) |
+| `VectorStore`     | pgvector (5), Qdrant (opcional)                                           | `InMemoryVectorStore`                     |
+| `Reranker`        | Voyage (6)                                                                | `FakeReranker`                            |
+| `LlmClient`       | Anthropic (4)                                                             | `FakeLlm`                                 |
+| `TicketTracker`   | Azure DevOps (principal), Jira (10). Escritura solo como borrador         | `FakeTicketTracker`                       |
+| `CiProvider`      | GitHub Actions y Azure Pipelines (principales), Jenkins (10). Borrador    | `FakeCiProvider`                          |
+| `Clock`           | reloj del sistema                                                         | `FakeClock`                               |
+| `IdGenerator`     | `crypto.randomUUID`                                                       | `SequentialIdGenerator`                   |
 
 ## Flujo de datos
 
@@ -74,7 +74,7 @@ flowchart LR
 flowchart LR
   SRC["Fuente"] -->|SourceConnector| RAW["RawSourceDocument"]
   RAW -->|normalizar| NORM["texto normalizado"]
-  NORM -->|PiiMasker<br/>antes del chunking| DOC["SourceDocument<br/>id + contentHash"]
+  NORM -->|PiiMasker<br/>antes del chunking| DOC["SourceDocument<br/>id + contentHash(rulesVersion)<br/>flags de inyección"]
   DOC -->|¿hash cambió?<br/>VectorStore.getDocumentHashes| CH["Chunker → Contextualizer"]
   CH --> EMB["Embedder (input document)"]
   EMB --> ST["VectorStore.upsert"]
