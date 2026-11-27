@@ -17,7 +17,15 @@
   "dependencies": {
     "@qakb/chunking": "workspace:*",
     "@qakb/core": "workspace:*",
+    "@qakb/embeddings": "workspace:*",
     "@qakb/ingest": "workspace:*",
-    "@qakb/llm": "workspace:*"
+    "@qakb/llm": "workspace:*",
+    "@qakb/store": "workspace:*"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/pg": "8.23.1",
+    "node-pg-migrate": "9.0.0",
+    "pg": "8.23.1"
   }
 }

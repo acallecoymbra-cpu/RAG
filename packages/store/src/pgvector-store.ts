@@ -117,6 +117,11 @@ export class PgVectorStore implements VectorStore {
     await this.pool.end();
   }
 
+  /** Conexión, extensiones y tablas (para `qakb doctor`). */
+  health(): Promise<DatabaseHealth> {
+    return checkDatabase(this.pool);
+  }
+
   private async tx<T>(work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
     const client = await this.pool.connect();
     try {
@@ -458,4 +463,30 @@ export class PgVectorStore implements VectorStore {
       byType,
     };
   }
+}
+
+/** Estado de la base de datos para `qakb doctor`. */
+export interface DatabaseHealth {
+  /** Versión instalada de cada extensión necesaria (undefined si falta). */
+  readonly extensions: Readonly<Record<'vector' | 'unaccent', string | undefined>>;
+  /** Tablas del esquema del índice que faltan (migraciones sin aplicar). */
+  readonly missingTables: readonly string[];
+}
+
+export const INDEX_TABLES = ['documents', 'chunks', 'index_runs', 'project_index_meta'] as const;
+
+/** Comprueba conexión, extensiones y tablas. Lanza si no puede conectar. */
+export async function checkDatabase(pool: pg.Pool): Promise<DatabaseHealth> {
+  const ext = await pool.query<{ extname: 'vector' | 'unaccent'; extversion: string }>(
+    "SELECT extname, extversion FROM pg_extension WHERE extname IN ('vector', 'unaccent')",
+  );
+  const versions = Object.fromEntries(ext.rows.map((r) => [r.extname, r.extversion]));
+  const tables = await pool.query<{ name: string; exists: boolean }>(
+    `SELECT t AS name, to_regclass('public.' || t) IS NOT NULL AS exists FROM unnest($1::text[]) AS t`,
+    [INDEX_TABLES],
+  );
+  return {
+    extensions: { vector: versions['vector'], unaccent: versions['unaccent'] },
+    missingTables: tables.rows.filter((r) => !r.exists).map((r) => r.name),
+  };
 }

@@ -20,6 +20,12 @@
     },
     {
       "path": "../../packages/llm"
+    },
+    {
+      "path": "../../packages/embeddings"
+    },
+    {
+      "path": "../../packages/store"
     }
   ]
 }

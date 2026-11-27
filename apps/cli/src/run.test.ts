@@ -2,11 +2,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { FakeLlm } from '@qakb/core/testing';
+import { FakeEmbedder, FakeLlm, InMemoryVectorStore } from '@qakb/core/testing';
+import type { DatabaseHealth } from '@qakb/store';
 
 import { describe, expect, it } from 'vitest';
 
-import { run, type CliIO } from './run.js';
+import { run, type CliIO, type StoreHandle } from './run.js';
 
 function io(): CliIO & { outLines: string[]; errLines: string[] } {
   const outLines: string[] = [];
@@ -66,23 +67,103 @@ describe('qakb (otros casos)', () => {
   });
 });
 
+/** Almacén en memoria con un estado de base de datos configurable (sin Postgres). */
+function memoryStore(health: Partial<DatabaseHealth> = {}, store = new InMemoryVectorStore()) {
+  let closed = false;
+  const handle: StoreHandle = {
+    store,
+    health: () =>
+      Promise.resolve({
+        extensions: { vector: '0.8.7', unaccent: '1.1' },
+        missingTables: [],
+        ...health,
+      }),
+    close: () => {
+      closed = true;
+      return Promise.resolve();
+    },
+  };
+  return { handle, store, isClosed: () => closed };
+}
+
 describe('qakb doctor --project', () => {
   const projectsDir = join(import.meta.dirname, '..', '..', '..', 'projects');
   const env = { DATABASE_URL: 'postgres://u:p@h:5432/d' };
 
   it.each(['dev', 'ci', 'prod'])('valida projects/demo-bank en el perfil %s', async (profile) => {
     const t = io();
+    const mem = memoryStore();
     const code = await run(
       ['doctor', '--project', 'demo-bank'],
       { ...env, QAKB_PROFILE: profile },
       t,
-      { projectsDir },
+      { projectsDir, openStore: () => mem.handle },
     );
     expect(t.errLines).toEqual([]);
     expect(code).toBe(0);
     expect(t.outLines[1]).toBe(
       `✓ Proyecto 'demo-bank' válido en el perfil ${profile}: 6 fuentes, embedder voyage (1024 dimensiones), proveedores externos: embedder voyage.`,
     );
+    expect(t.outLines.slice(2)).toEqual([
+      '✓ Base de datos: conectada; vector 0.8.7, unaccent 1.1; esquema del índice presente.',
+      '⚠ Índice: el proyecto aún no se ha indexado (modelo configurado voyage:voyage-4@1024).',
+      '  Documentos 0 · chunks 0',
+      '⚠ Última indexación: ninguna.',
+    ]);
+    expect(mem.isClosed()).toBe(true);
+  });
+
+  it('falla si faltan extensiones o tablas, o si no conecta', async () => {
+    const t = io();
+    const missing = memoryStore({
+      extensions: { vector: undefined, unaccent: '1.1' },
+      missingTables: ['chunks'],
+    });
+    expect(
+      await run(['doctor', '--project', 'demo-bank'], env, t, {
+        projectsDir,
+        openStore: () => missing.handle,
+      }),
+    ).toBe(1);
+    expect(t.errLines.at(-1)).toBe(
+      '✗ Base de datos: falta la extensión vector; faltan tablas (chunks): ejecuta pnpm db:migrate',
+    );
+
+    const down: StoreHandle = {
+      store: new InMemoryVectorStore(),
+      health: () => Promise.reject(new Error('ECONNREFUSED 127.0.0.1:5432 con contraseña secreta')),
+      close: () => Promise.resolve(),
+    };
+    expect(
+      await run(['doctor', '--project', 'demo-bank'], env, t, {
+        projectsDir,
+        openStore: () => down,
+      }),
+    ).toBe(1);
+    expect(t.errLines.at(-1)).toBe('✗ Base de datos: no se puede conectar (Error).');
+  });
+
+  it('detecta un índice creado con otro modelo y una última ejecución fallida', async () => {
+    const t = io();
+    const mem = memoryStore();
+    await mem.store.initIndex('demo-bank', { embeddingModel: 'local:bge@768', dimensions: 768 });
+    const run1 = await mem.store.startRun('demo-bank', {
+      embeddingModel: 'local:bge@768',
+      reindex: false,
+    });
+    await mem.store.finishRun(run1, {
+      status: 'failed',
+      counters: { added: 1, updated: 0, deleted: 0, unchanged: 0, failed: 0 },
+      errors: [],
+    });
+    const code = await run(['doctor', '--project', 'demo-bank'], env, t, {
+      projectsDir,
+      openStore: () => mem.handle,
+      now: () => new Date(Date.now() + 3 * 3600_000),
+    });
+    expect(code).toBe(1);
+    expect(t.errLines[0]).toContain('✗ Índice: creado con local:bge@768 (768 dimensiones)');
+    expect(t.errLines[1]).toMatch(/^✗ Última indexación: failed hace 3 h \(añadidos 1,/);
   });
 
   it('un proyecto inexistente sale con 1 y su código de error', async () => {
@@ -129,8 +210,16 @@ describe('qakb ingest --dry-run', () => {
     const t = io();
     expect(await run(['ingest', '--dry-run'], {}, t)).toBe(1);
     expect(t.errLines[0]).toContain('Falta --project');
-    expect(await run(['ingest', '--project', 'demo-bank'], {}, t, { projectsDir })).toBe(1);
-    expect(t.errLines[1]).toContain('etapa 5');
+    expect(
+      await run(['ingest', '--project', 'demo-bank', '--dry-run', '--reindex'], {}, t, {
+        projectsDir,
+      }),
+    ).toBe(1);
+    expect(t.errLines[1]).toContain('--reindex y --since no tienen sentido con --dry-run');
+    expect(
+      await run(['ingest', '--project', 'demo-bank', '--since', 'ayer'], {}, t, { projectsDir }),
+    ).toBe(1);
+    expect(t.errLines[2]).toContain("Fecha inválida en --since: 'ayer'");
     expect(await run(['ingest', '--nope'], {}, t)).toBe(1);
     expect(
       await run(['ingest', '--project', 'demo-bank', '--dry-run'], { QAKB_PROFILE: 'qa' }, t, {
@@ -214,5 +303,53 @@ describe('qakb ingest --dry-run: chunks y contextualización', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('qakb ingest (escritura, almacén en memoria)', () => {
+  const projectsDir = join(import.meta.dirname, '..', '..', '..', 'projects');
+  const env = { DATABASE_URL: 'postgres://u:p@h:5432/d' };
+
+  it('indexa demo-bank y la segunda ejecución no hace nada', async () => {
+    const mem = memoryStore();
+    const ctx = {
+      projectsDir,
+      openStore: () => mem.handle,
+      embedderFactory: () =>
+        new FakeEmbedder({ dimensions: 1024, modelId: 'voyage:voyage-4@1024' }),
+    };
+    const first = io();
+    expect(await run(['ingest', '--project', 'demo-bank'], env, first, ctx)).toBe(0);
+    expect(first.outLines[0]).toBe(
+      "Indexación del proyecto 'demo-bank' (perfil dev, voyage:voyage-4@1024):",
+    );
+    expect(first.outLines[1]).toBe(
+      '  añadidos 97 · actualizados 0 · borrados 0 · sin cambios 0 · fallidos 0',
+    );
+    const second = io();
+    await run(['ingest', '--project', 'demo-bank'], env, second, ctx);
+    expect(second.outLines[1]).toBe(
+      '  añadidos 0 · actualizados 0 · borrados 0 · sin cambios 97 · fallidos 0',
+    );
+    const doctor = io();
+    expect(await run(['doctor', '--project', 'demo-bank'], env, doctor, ctx)).toBe(0);
+    expect(doctor.outLines).toContain(
+      '✓ Índice: voyage:voyage-4@1024 (1024 dimensiones), coincide con la configuración.',
+    );
+    expect(doctor.outLines).toContain('  Documentos 97 · chunks 102');
+    expect(doctor.outLines.at(-1)).toMatch(
+      /^✓ Última indexación: succeeded hace 0 min \(añadidos 0, actualizados 0, borrados 0, sin cambios 97, fallidos 0\)\.$/,
+    );
+  });
+
+  it('sin la clave del embedder falla nombrando la variable', async () => {
+    const t = io();
+    expect(
+      await run(['ingest', '--project', 'demo-bank'], env, t, {
+        projectsDir,
+        openStore: () => memoryStore().handle,
+      }),
+    ).toBe(1);
+    expect(t.errLines[0]).toContain('VOYAGE_API_KEY: es obligatoria');
   });
 });

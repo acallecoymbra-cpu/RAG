@@ -64,3 +64,18 @@ export function createEmbedder(
       return new FakeEmbedder({ dimensions: config.dimensions });
   }
 }
+
+/**
+ * Identificador del modelo configurado sin crear el embedder (no necesita claves). Coincide con
+ * el `modelId` del embedder que construye `createEmbedder`.
+ */
+export function embedderModelId(config: ProjectConfig['embedder']): string {
+  switch (config.provider) {
+    case 'voyage':
+    case 'openai':
+    case 'local':
+      return `${config.provider}:${config.model}@${config.dimensions}`;
+    case 'fake':
+      return `fake:hash@${config.dimensions}`;
+  }
+}

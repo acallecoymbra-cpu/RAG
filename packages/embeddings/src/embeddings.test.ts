@@ -400,3 +400,31 @@ describe('createEmbedder', () => {
     );
   });
 });
+
+describe('embedderModelId', () => {
+  it('coincide con el modelId del embedder creado, sin necesitar claves', async () => {
+    const { embedderModelId } = await import('./factory.js');
+    const base = {
+      id: 'p',
+      name: 'P',
+      sources: [
+        {
+          id: 's',
+          type: 'bug',
+          classification: 'synthetic',
+          connector: { kind: 'filesystem', path: 'c' },
+        },
+      ],
+    };
+    const env = { VOYAGE_API_KEY: 'k', OPENAI_API_KEY: 'k' };
+    for (const embedder of [
+      { provider: 'voyage' },
+      { provider: 'openai', model: 'text-embedding-3-small', dimensions: 512 },
+      { provider: 'local', baseUrl: 'http://x', model: 'bge', dimensions: 768 },
+      { provider: 'fake', dimensions: 64 },
+    ]) {
+      const config = ProjectConfigSchema.parse({ ...base, embedder }).embedder;
+      expect(embedderModelId(config)).toBe(createEmbedder(config, env).modelId);
+    }
+  });
+});

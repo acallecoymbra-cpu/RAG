@@ -18,4 +18,4 @@ export {
   type OpenAiCompatibleEmbedderOptions,
   type VoyageEmbedderOptions,
 } from './embedders.js';
-export { createEmbedder } from './factory.js';
+export { createEmbedder, embedderModelId } from './factory.js';
