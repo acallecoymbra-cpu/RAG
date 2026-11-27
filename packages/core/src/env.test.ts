@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
+import * as z from 'zod';
 
 import { BaseEnvSchema, loadEnv } from './env.js';
 import { ConfigError, ErrorCode } from './errors.js';
@@ -42,7 +42,7 @@ describe('loadEnv', () => {
       expect.objectContaining({
         issues: [
           'DATABASE_URL: debe ser una URL postgres:// o postgresql://',
-          expect.stringMatching(/^LOG_LEVEL: /),
+          'LOG_LEVEL: Opción inválida: se esperaba una de "fatal"|"error"|"warn"|"info"|"debug"|"trace"|"silent"',
           expect.stringMatching(/^QAKB_PROFILE: /),
         ],
       }),

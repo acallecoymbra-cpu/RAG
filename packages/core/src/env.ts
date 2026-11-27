@@ -1,6 +1,6 @@
-import { z } from 'zod';
+import * as z from 'zod';
 
-import { ConfigError } from './errors.js';
+import { parseOrThrow } from './validation.js';
 
 /** Niveles de log admitidos (los de pino). */
 export const LogLevelSchema = z.enum([
@@ -31,7 +31,7 @@ export const BaseEnvSchema = z.object({
   QAKB_PROFILE: ProfileSchema.default('dev'),
 });
 
-export type BaseEnv = z.infer<typeof BaseEnvSchema>;
+export type BaseEnv = z.output<typeof BaseEnvSchema>;
 
 /**
  * Valida variables de entorno contra un esquema zod.
@@ -42,17 +42,10 @@ export type BaseEnv = z.infer<typeof BaseEnvSchema>;
 export function loadEnv<S extends z.ZodType>(
   schema: S,
   source: Readonly<Record<string, string | undefined>> = process.env,
-): z.infer<S> {
-  const result = schema.safeParse(source);
-  if (result.success) return result.data;
-
-  const issues = result.error.issues.map((issue) => {
-    const key = issue.path.map(String).join('.') || '(raíz)';
-    return `${key}: ${issue.message}`;
-  });
-  const message = [
+): z.output<S> {
+  return parseOrThrow(
+    schema,
+    source,
     'Configuración de entorno inválida. Revisa tu .env (ver .env.example):',
-    ...issues.map((i) => `  - ${i}`),
-  ].join('\n');
-  throw new ConfigError(message, issues);
+  );
 }

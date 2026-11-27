@@ -57,20 +57,12 @@ pnpm build && pnpm qakb doctor   # valida la configuración de entorno
 
 ## Variables de entorno
 
-Los secretos y la configuración se leen **solo** del entorno o de un archivo `.env` en la raíz, que está en `.gitignore`. La plantilla documentada es `.env.example`:
+Los secretos y la configuración se leen **solo** del entorno o de un archivo `.env` en la raíz, que está en `.gitignore`.
 
-```dotenv
-# Obligatoria. Cadena de conexión a Postgres + pgvector (la de docker compose por defecto).
-DATABASE_URL=postgres://qakb:qakb@localhost:5432/qakb
+- La plantilla documentada de cada variable es [`.env.example`](.env.example): cópiala a `.env` y ajústala.
+- El esquema que las valida es `BaseEnvSchema` en `packages/core/src/env.ts`. El test `packages/core/src/env-example.test.ts` comprueba que ambos declaran exactamente las mismas variables.
 
-# Opcional. Nivel de log de pino: fatal | error | warn | info | debug | trace | silent. Por defecto: info.
-LOG_LEVEL=info
-
-# Opcional. Perfil de ejecución: dev | ci | prod. Por defecto: dev.
-QAKB_PROFILE=dev
-```
-
-Si falta una variable obligatoria o es inválida, el proceso falla al arrancar con un mensaje que nombra cada variable afectada, sin mostrar su valor.
+Si falta una variable obligatoria o es inválida, el proceso falla al arrancar con un mensaje en español que nombra cada variable afectada, sin mostrar su valor.
 
 ## Comandos
 
