@@ -35,13 +35,13 @@
   - job `verify`;
   - job `integration` con servicio pgvector, migraciones up/down/up y testcontainers.
   - `ci/README.md` anuncia Azure Pipelines y Jenkins para la etapa 10.
+  - Repo público `acallecoymbra-cpu/RAG`. Primera ejecución en verde (run `46053209870`, 2026-11-27): `verify` con **51** tests e `integración` con migraciones up/down/up y **4** tests.
 - `tools/infra-consistency.test.ts` comprueba que la imagen sea la misma en compose y CI, que todas las dependencias tengan versión exacta y que `.nvmrc`, `engines` y `packageManager` sean coherentes.
 - Documentación: `README.md` (requisitos de Docker para testcontainers en Windows), `ci/README.md` y ADR 0002 y 0003.
 
 ## Pendiente
 
-- **`.env.example`:** la configuración de permisos impide que el agente escriba archivos `.env*`. Su contenido está en el README, en la sección "Variables de entorno". El humano debe crearlo copiando ese bloque.
-- **CI en GitHub:** el repo no tiene remoto, así que el workflow no se ha ejecutado nunca en GitHub. Solo se validó localmente lo que ejecuta (`verify`, `db:migrate` y `test:integration`).
+- **`.env.example`:** lo creó el humano (los permisos impiden al agente leer o escribir `.env*`). En la etapa 2, un test comprobará que coincide con el esquema de entorno.
 - Etapa 2: modelo de dominio, puertos y `project.yaml`.
 
 ## Deuda técnica
