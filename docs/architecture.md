@@ -57,12 +57,13 @@ flowchart LR
 | ----------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
 | `SourceConnector` | `FileSystemConnector` y `TestCodeConnector` (3); Azure DevOps y Jira (10) | `FakeSourceConnector`                     |
 | `PiiMasker`       | `RuleBasedPiiMasker` (3): regex + validadores, IDs protegidos             | `FakePiiMasker`                           |
-| `Chunker`         | estructural por tipo de fuente (4)                                        | `FakeChunker`                             |
-| `Contextualizer`  | LLM con caché por `contentHash` (4)                                       | `FakeContextualizer`                      |
+| `Chunker`         | `StructuralChunker` (4): por tipo, con fallback por secciones             | `FakeChunker`                             |
+| `Contextualizer`  | `LlmContextualizer` (4): caché `KeyValueCache` en disco, límite de coste  | `FakeContextualizer`                      |
 | `Embedder`        | Voyage `voyage-4` (por defecto), OpenAI, local TEI/Ollama (5)             | `FakeEmbedder` (hash + PRNG, normalizado) |
 | `VectorStore`     | pgvector (5), Qdrant (opcional)                                           | `InMemoryVectorStore`                     |
 | `Reranker`        | Voyage (6)                                                                | `FakeReranker`                            |
-| `LlmClient`       | Anthropic (4)                                                             | `FakeLlm`                                 |
+| `LlmClient`       | `AnthropicLlmClient` (4), `@anthropic-ai/sdk` 1.14.0                      | `FakeLlm`                                 |
+| `KeyValueCache`   | `FileKeyValueCache` (4)                                                   | `InMemoryKeyValueCache`                   |
 | `TicketTracker`   | Azure DevOps (principal), Jira (10). Escritura solo como borrador         | `FakeTicketTracker`                       |
 | `CiProvider`      | GitHub Actions y Azure Pipelines (principales), Jenkins (10). Borrador    | `FakeCiProvider`                          |
 | `Clock`           | reloj del sistema                                                         | `FakeClock`                               |

@@ -1,6 +1,6 @@
 # PROGRESS — QA Knowledge Agent
 
-**Etapa actual:** 3 cerrada (ingesta, normalización y PII). A la espera de la instrucción de la etapa 4.
+**Etapa actual:** 4 cerrada (chunking estructural y contextualización). A la espera de la instrucción de la etapa 5.
 **Última actualización:** 2026-11-27
 
 ## Hecho
@@ -82,9 +82,27 @@
 - CLI: `qakb ingest --project <id> --dry-run [--projects-dir <ruta>]`.
 - Documentación: ADR 0005, `CLAUDE.md` §5 y §7, README, `docs/architecture.md` y guía de estudio de la etapa 3.
 
+### Etapa 4 — Chunking estructural y contextualización
+
+- `@qakb/chunking`:
+  - `StructuralChunker` (`chunk-v1`): story completa o un chunk por criterio; test case, bug y test completos o por secciones con título; regla con estado, versión y vigencia; un chunk por endpoint de OpenAPI; estrategia `fixed` por secciones con solape;
+  - tokens estimados (1 cada 3 caracteres) con margen del 10 %;
+  - `LlmContextualizer` (`ctx-v1`): prefijo de 80 tokens como máximo en `chunk.context`, caché por (documento, chunk, modelo, prompt), `maxCallsPerRun` y concurrencia limitada;
+  - `FileKeyValueCache` (persistente, claves hash, escritura atómica).
+- `@qakb/llm`: `AnthropicLlmClient` con `@anthropic-ai/sdk` **1.14.0** (timeout, reintentos con backoff y jitter del SDK, `effort`, respuesta validada, `ExternalServiceError` sin contenido) y test `live` opcional.
+- `core`:
+  - puerto `KeyValueCache`;
+  - `LlmRequest.effort` (sin `temperature`) y `stopReason: refusal`;
+  - `ExternalServiceError`;
+  - `project.yaml` con `contextualization` y reglas (`contextualize` exige `llm`; `overlapTokens < maxTokens`).
+- CLI: `qakb ingest --dry-run` muestra los chunks por tipo; `--contextualize` usa el LLM y la caché.
+- Corpus de `demo-bank`: **102** chunks, ninguno por encima del límite.
+- Documentación: ADR 0006, README, `CLAUDE.md` §7, `docs/architecture.md`, informe y guía de estudio de la etapa 4.
+
 ## Pendiente
 
-- Etapa 4: chunking estructural y contextualización.
+- Etapa 5: embeddings, pgvector e ingesta incremental.
+- **`.env.example` y `ANTHROPIC_API_KEY`:** el LLM de Anthropic lee su clave de `llm.apiKeyEnv` (por defecto `ANTHROPIC_API_KEY`). Esa variable no está en `BaseEnvSchema` ni en `.env.example`. Decisión pendiente del humano: documentarla en `.env.example` (el agente no puede editarlo) y añadirla al esquema como opcional.
 - **`pnpm verify` completo:** el clasificador de permisos bloquea su ejecución por el agente desde la etapa 3, aunque el humano lo autorizó. Hasta que se añada una regla de permisos, el agente ejecuta los pasos por separado sin `env-example.test.ts` (con la lista de archivos como evidencia) y el humano ejecuta `pnpm verify` al cerrar.
 
 ## Deuda técnica
@@ -96,6 +114,8 @@
 - Más de 2000 dimensiones (`halfvec`) pendiente de decidir en la etapa 5.
 - PII: los nombres en texto libre sin etiqueta no se detectan (ADR 0005); candidato a un adaptador tipo Presidio.
 - `TestCodeConnector` solo reconoce títulos literales; un `test(variable, …)` o una plantilla con interpolación se ignora.
+- Tokens estimados sin verificar contra el tokenizador de Voyage (ADR 0006); comprobarlo en la etapa 5 con un test `live`.
+- El prompt de contextualización repite el documento en cada chunk; prompt caching pendiente si se usa a escala.
 
 ## Riesgos abiertos
 
@@ -110,7 +130,7 @@
 | 1   | Monorepo, calidad, infraestructura ✅     | 0                              | —                                                                        |
 | 2   | Dominio, puertos, project.yaml ✅         | 1                              | Un mal diseño de los puertos afecta a todas las etapas siguientes        |
 | 3   | Ingesta, normalización, PII ✅            | 2                              | Falsos positivos o negativos de PII; AST de tests                        |
-| 4   | Chunking y contextualización              | 3                              | Coste del LLM; determinismo del caché                                    |
+| 4   | Chunking y contextualización ✅           | 3                              | Coste del LLM; determinismo del caché                                    |
 | 5   | Embeddings, pgvector, ingesta incremental | 2, 4                           | Convergencia tras un fallo; bloqueo por advisory lock; mezcla de modelos |
 | 6   | Recuperación híbrida y citas              | 5                              | Calidad léxica con contenido mixto español/inglés; presupuesto por tipo  |
 | 7   | Servidor MCP `team-knowledge`             | 6                              | Cambios del SDK v2 y de la especificación 2026-07-28                     |

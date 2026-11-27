@@ -6,7 +6,7 @@ Plataforma multiproyecto que indexa el conocimiento de un equipo de QA (user sto
 - Estado de avance: [`PROGRESS.md`](PROGRESS.md)
 - Decisiones de arquitectura: [`docs/adr/`](docs/adr)
 
-> Estado: **etapa 3**, ingesta (dry-run): conectores de archivos y de tests de Playwright, normalización, enmascarado de PII con identificadores de QA protegidos y detección de inyección de prompts. Todavía no se escribe en la base vectorial.
+> Estado: **etapa 4**, ingesta y chunking (dry-run): conectores, normalización, PII con identificadores de QA protegidos, detección de inyección, chunking estructural por tipo y contextualización opcional con Claude y caché persistente. Todavía no se escribe en la base vectorial.
 
 - Arquitectura (puertos y adaptadores): [`docs/architecture.md`](docs/architecture.md)
 
@@ -68,18 +68,18 @@ Si falta una variable obligatoria o es inválida, el proceso falla al arrancar c
 
 ## Comandos
 
-| Comando                                                | Qué hace                                                                                |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `pnpm verify`                                          | doctor:env + lint + formato + typecheck + tests unitarios con cobertura + build         |
-| `pnpm test` / `test:integration` / `test:live`         | unitarios / con contenedores / contra APIs reales (opcional, fuera de CI)               |
-| `pnpm lint` / `format` / `format:check`                | ESLint (incluye la regla de límites de importación) / Prettier                          |
-| `pnpm typecheck` / `build`                             | `tsc -b` con project references; los tests se tipan con `tsconfig.test.json`            |
-| `pnpm db:up` / `db:down` / `db:migrate [up\|down] [n]` | infraestructura local y migraciones SQL                                                 |
-| `pnpm doctor:env`                                      | valida las versiones de Node y pnpm                                                     |
-| `pnpm qakb doctor [--project <id>]`                    | valida el entorno y, si se indica, `projects/<id>/project.yaml` (requiere `pnpm build`) |
-| `pnpm qakb ingest --project <id> --dry-run`            | normaliza y enmascara el corpus sin escribir; resumen por tipo, PII, marcados y errores |
-| `pnpm schema:generate`                                 | regenera `projects/_schema/project.schema.json` desde el esquema zod                    |
-| `pnpm clean`                                           | borra `dist/` y `coverage/`                                                             |
+| Comando                                                       | Qué hace                                                                                                                           |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm verify`                                                 | doctor:env + lint + formato + typecheck + tests unitarios con cobertura + build                                                    |
+| `pnpm test` / `test:integration` / `test:live`                | unitarios / con contenedores / contra APIs reales (opcional, fuera de CI)                                                          |
+| `pnpm lint` / `format` / `format:check`                       | ESLint (incluye la regla de límites de importación) / Prettier                                                                     |
+| `pnpm typecheck` / `build`                                    | `tsc -b` con project references; los tests se tipan con `tsconfig.test.json`                                                       |
+| `pnpm db:up` / `db:down` / `db:migrate [up\|down] [n]`        | infraestructura local y migraciones SQL                                                                                            |
+| `pnpm doctor:env`                                             | valida las versiones de Node y pnpm                                                                                                |
+| `pnpm qakb doctor [--project <id>]`                           | valida el entorno y, si se indica, `projects/<id>/project.yaml` (requiere `pnpm build`)                                            |
+| `pnpm qakb ingest --project <id> --dry-run [--contextualize]` | normaliza, enmascara y trocea sin escribir; resumen de documentos, PII, marcados, errores y chunks; `--contextualize` llama al LLM |
+| `pnpm schema:generate`                                        | regenera `projects/_schema/project.schema.json` desde el esquema zod                                                               |
+| `pnpm clean`                                                  | borra `dist/` y `coverage/`                                                                                                        |
 
 ## Proyectos (`project.yaml`)
 
@@ -95,6 +95,13 @@ Cada proyecto vive en `projects/<id>/project.yaml`. Para crear uno, copia [`proj
 - **Enmascarado:** correos, IBAN (mod 97), tarjetas (Luhn), DNI/NIE, teléfonos y nombres tras una etiqueta o de campos de persona, con marcadores consistentes (`<EMAIL_1>`). Los identificadores de QA (`TC-45`, `#231`, montos, fechas, versiones) nunca se enmascaran (`pii.protectedPatterns`, ADR 0005).
 - **Inyección de prompts:** los documentos sospechosos se marcan en `metadata.flags`; no se borran.
 - **Prueba:** `pnpm build && pnpm qakb ingest --project demo-bank --dry-run`.
+
+### Chunking y contextualización
+
+- Un chunk por unidad natural: story (o un chunk por criterio si no cabe), test case, bug, regla con su vigencia, endpoint de API y test. Configurable por tipo en `project.yaml` → `chunking` (`maxTokens`, `overlapTokens`, `strategy`).
+- Los tokens se estiman (1 cada 3 caracteres, con un margen del 10 %; ADR 0006).
+- **Contextualización (opcional, con coste):** `chunking.<tipo>.contextualize: true` y un bloque `llm`. El prefijo generado por Claude (`llm.bulkModel`, por defecto `claude-haiku-5-5`) se guarda aparte del texto. Una caché persistente en `.qakb-cache/` evita repetir llamadas, y `contextualization.maxCallsPerRun` limita el gasto por ejecución.
+- La clave de Anthropic se lee de la variable indicada en `llm.apiKeyEnv` (por defecto `ANTHROPIC_API_KEY`).
 
 ## Estructura
 
