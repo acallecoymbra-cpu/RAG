@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Etapa 4 · QA Knowledge Agent</title>
+    <style>
+      :root {
+        --bg: #f7f7f5;
+        --surface: #ffffff;
+        --text: #1d1d1f;
+        --muted: #5b5b60;
+        --line: #e3e3e0;
+        --accent: #2f5fd0;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --todo: #6b4fbb;
+        --code-bg: #f0f0ec;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #141416;
+          --surface: #1d1d21;
+          --text: #ececef;
+          --muted: #a2a2aa;
+          --line: #303036;
+          --accent: #8eaaff;
+          --ok: #6fd3a0;
+          --warn: #f0b860;
+          --todo: #b9a4ff;
+          --code-bg: #26262b;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #141416;
+        --surface: #1d1d21;
+        --text: #ececef;
+        --muted: #a2a2aa;
+        --line: #303036;
+        --accent: #8eaaff;
+        --ok: #6fd3a0;
+        --warn: #f0b860;
+        --todo: #b9a4ff;
+        --code-bg: #26262b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 40px 16px 80px;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 20px;
+        margin-bottom: 28px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+        margin: 6px 0 10px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 40px 0 12px;
+      }
+      h3 {
+        font-size: 17px;
+        margin: 22px 0 8px;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .lead {
+        color: var(--muted);
+        font-size: 17px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 12px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin: 24px 0 8px;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .stat b {
+        display: block;
+        font-size: 24px;
+        line-height: 1.2;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin: 12px 0;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        margin: 12px 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 13px;
+        background: var(--code-bg);
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      code {
+        font:
+          13.5px/1.4 ui-monospace,
+          'Cascadia Code',
+          Consolas,
+          monospace;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        background: var(--code-bg);
+        border-radius: 8px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-size: 13.5px;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .todo {
+        color: var(--todo);
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 4px 0;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 12px;
+      }
+      figure {
+        margin: 16px 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      svg text {
+        font-family: system-ui, sans-serif;
+      }
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 48px;
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+      .theme-toggle {
+        float: right;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 10px;
+        cursor: pointer;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <button class="theme-toggle" type="button" id="theme">Cambiar tema</button>
+        <div class="eyebrow">QA Knowledge Agent · Etapa 4</div>
+        <h1>Chunking estructural y contextualización</h1>
+        <p class="lead">
+          Cada artefacto de QA se trocea por su unidad natural (story, criterio, caso, bug, regla,
+          endpoint, test) y, opcionalmente, cada fragmento recibe un prefijo de contexto generado
+          por Claude, guardado aparte del texto y cacheado en disco para no pagar dos veces.
+        </p>
+        <div class="meta">
+          <span>Cerrada el <b>2026-11-27</b></span>
+          <span>Repositorio: <code>acallecoymbra-cpu/RAG</code></span>
+          <span>Rama <code>main</code></span>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>4 / 4</b><span>criterios de aceptación</span></div>
+          <div class="stat"><b>102</b><span>chunks del corpus, 0 por encima del límite</span></div>
+          <div class="stat"><b>0</b><span>llamadas al LLM en la segunda ejecución</span></div>
+          <div class="stat">
+            <b>99,6 %</b><span>cobertura de <code>chunking</code></span>
+          </div>
+        </div>
+      </header>
+
+      <h2>1. Criterios de aceptación</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Estado</th>
+              <th>Criterio</th>
+              <th>Evidencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Tests por estrategia con documentos del corpus y casos límite</td>
+              <td>
+                <code>chunking.test.ts</code>: US-8 (completa y por criterios), TC-45, BUG-213/231,
+                RN-001 y RN-001-V1, API-TRANSFERS (YAML) y API-BENEFICIARIES (JSON), specs; vacío,
+                enorme, story sin criterios, API que no es OpenAPI
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Determinismo: misma entrada, mismos chunks e IDs</td>
+              <td>
+                Dos ejecuciones sobre los 97 documentos dan chunks idénticos; IDs únicos con formato
+                <code>&lt;documentId&gt;#&lt;índice&gt;@&lt;hash8&gt;</code>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Prueba de caché: la segunda ejecución hace cero llamadas al LLM</td>
+              <td>
+                En memoria (<code>calls: 0, cacheHits: 3</code>), en disco con
+                <code>FileKeyValueCache</code> y desde la CLI (1 llamada y luego 0)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Cobertura de <code>chunking</code> ≥ 80 %</td>
+              <td><b>99,6 %</b> de líneas (249/250)</td>
+            </tr>
+            <tr>
+              <td><span class="badge warn">▲ Parcial</span></td>
+              <td><code>pnpm verify</code> completo ejecutado por el agente</td>
+              <td>
+                Sigue bloqueado por el clasificador; pasos equivalentes en verde y CI con
+                <code>verify</code> completo (sección 6)
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. Decisiones del plan</h2>
+      <div class="grid2">
+        <div class="card">
+          <b>1. Caché persistente en archivos</b>
+          <p>
+            <code>.qakb-cache/&lt;proyecto&gt;/context/</code>, en <code>.gitignore</code>, claves
+            hash y escritura atómica.
+          </p>
+        </div>
+        <div class="card">
+          <b>2. <code>AnthropicLlmClient</code> ya</b>
+          <p>
+            <code>@anthropic-ai/sdk</code> 1.14.0 con timeout, reintentos con backoff y jitter,
+            errores tipados y test <code>live</code> opcional.
+          </p>
+        </div>
+        <div class="card">
+          <b>3. Límite de llamadas</b>
+          <p>Al agotarse <code>maxCallsPerRun</code>, el resto sigue sin contexto y se informa.</p>
+        </div>
+        <div class="card">
+          <b>4. Plan aprobado</b>
+          <p>Estrategias por tipo, tokens estimados y contexto aparte del texto.</p>
+        </div>
+      </div>
+
+      <h2>3. Chunks del corpus de demo-bank</h2>
+      <figure class="card">
+        <pre><code>Chunks: 102 (con contexto: 0)
+  api_spec         5 chunks de  2 docs · tokens mín/media/máx 35/148/474
+  bug             17 chunks de 15 docs · tokens mín/media/máx 44/123/445
+  business_rule   11 chunks de 11 docs · tokens mín/media/máx 101/156/266
+  test_case       42 chunks de 42 docs · tokens mín/media/máx 55/75/122
+  test_code        7 chunks de  7 docs · tokens mín/media/máx 48/133/173
+  user_story      20 chunks de 20 docs · tokens mín/media/máx 66/88/123</code></pre>
+        <p>
+          Salida real de <code>qakb ingest --project demo-bank --dry-run</code>, ejecutada desde una
+          carpeta sin <code>.env</code>.
+        </p>
+      </figure>
+
+      <h2>4. Qué se construyó</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pieza</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>StructuralChunker</code> (<code>chunk-v1</code>)</td>
+              <td>
+                Estrategia por tipo; fallback <code>fixed</code> por secciones con solape; IDs y
+                metadatos deterministas
+              </td>
+            </tr>
+            <tr>
+              <td>Tokens</td>
+              <td>Estimación conservadora (1 cada 3 caracteres) con margen del 10 %</td>
+            </tr>
+            <tr>
+              <td><code>LlmContextualizer</code> (<code>ctx-v1</code>)</td>
+              <td>
+                Prefijo de 80 tokens como máximo, datos delimitados como no confiables, caché,
+                límite y concurrencia
+              </td>
+            </tr>
+            <tr>
+              <td><code>FileKeyValueCache</code></td>
+              <td>Caché en disco persistente entre ejecuciones</td>
+            </tr>
+            <tr>
+              <td><code>AnthropicLlmClient</code></td>
+              <td>
+                SDK 1.14.0; <code>Authorization: Bearer</code> y
+                <code>anthropic-version: 2026-10-21</code> comprobados
+              </td>
+            </tr>
+            <tr>
+              <td>Núcleo</td>
+              <td>
+                Puerto <code>KeyValueCache</code>, <code>ExternalServiceError</code>,
+                <code>effort</code> sin <code>temperature</code>, <code>contextualization</code> en
+                <code>project.yaml</code>
+              </td>
+            </tr>
+            <tr>
+              <td>CLI</td>
+              <td>Resumen de chunks y <code>--contextualize</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>5. Problemas encontrados</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Problema</th>
+              <th>Solución</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                Las piezas de continuación de una sección grande perdían su sección en los metadatos
+              </td>
+              <td><code>packLabeled</code> arrastra la etiqueta del primer bloque de cada pieza</td>
+            </tr>
+            <tr>
+              <td>Un test suponía que el SDK envía <code>x-api-key</code></td>
+              <td>
+                Se comprobó ejecutando el SDK: envía <code>Authorization: Bearer</code>; test
+                corregido y documentado
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Expectativas de tests incorrectas (fixture que cabía entero, título del primer
+                chunk, endpoint de 512 tokens)
+              </td>
+              <td>Tests corregidos con explicación; el código era correcto</td>
+            </tr>
+            <tr>
+              <td>Saltos de línea literales en plantillas (de una edición anterior)</td>
+              <td>Restaurados como escapes y barrido de todo el código</td>
+            </tr>
+            <tr>
+              <td>Un <code>grep</code> sobre <code>.env.example</code> lanzado por error</td>
+              <td>Bloqueado por los permisos; no se leyó nada</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>6. Verificación</h2>
+      <p>
+        Ver la salida en el informe del terminal de cierre: pasos de <code>pnpm verify</code> en
+        local (sin <code>env-example.test.ts</code>, con la lista de archivos) y run de CI con
+        <code>verify</code> completo.
+      </p>
+
+      <h2>7. Riesgos, deuda y pendientes</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge warn">▲ Riesgo</span></td>
+              <td>
+                Cambiar las reglas de PII o el prompt vuelve a llamar al LLM para todo lo afectado
+                (acotado por <code>maxCallsPerRun</code>)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Pendiente</span></td>
+              <td>
+                <code>ANTHROPIC_API_KEY</code> no está documentada en <code>.env.example</code> ni
+                en <code>BaseEnvSchema</code> (decisión del humano)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Deuda</span></td>
+              <td>
+                Tokens estimados sin verificar contra Voyage (etapa 5); prompt caching del documento
+                en la contextualización
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>8. Siguiente etapa</h2>
+      <div class="card">
+        <b>Etapa 5: embeddings, pgvector e ingesta incremental</b>
+        <p>
+          Adaptador de Voyage, almacén pgvector con búsqueda vectorial y léxica, e ingesta que solo
+          procesa lo que cambió.
+        </p>
+      </div>
+
+      <footer>
+        Generado al cierre de la etapa 4 (2026-11-27). Fuentes: <code>PROGRESS.md</code>,
+        <code>docs/adr/0006</code> y las salidas reales de tests y CLI.
+      </footer>
+    </main>
+    <script>
+      (function () {
+        var root = document.documentElement,
+          btn = document.getElementById('theme');
+        try {
+          var saved = localStorage.getItem('qakb-theme');
+          if (saved) root.setAttribute('data-theme', saved);
+        } catch (e) {}
+        btn.addEventListener('click', function () {
+          var dark =
+            root.getAttribute('data-theme') === 'dark' ||
+            (!root.getAttribute('data-theme') &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var next = dark ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try {
+            localStorage.setItem('qakb-theme', next);
+          } catch (e) {}
+        });
+      })();
+    </script>
+  </body>
+</html>
