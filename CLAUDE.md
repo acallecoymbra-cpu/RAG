@@ -115,6 +115,7 @@ Los paquetes solo importan de `core` y de sus propias dependencias. Un paquete n
 | `pnpm test` / `pnpm test:integration` / `pnpm test:live` | unitarios / con contenedores / contra APIs reales (opcional)                            |
 | `pnpm doctor:env`                                        | valida que Node y pnpm coinciden con lo fijado                                          |
 | `pnpm db:up` / `pnpm db:down` / `pnpm db:migrate`        | infraestructura local y migraciones                                                     |
+| `pnpm schema:generate`                                   | regenera el JSON Schema de `project.yaml` (`projects/_schema/`)                         |
 | `pnpm qakb <comando> --project <id>`                     | CLI: `init`, `ingest`, `search`, `eval`, `doctor`                                       |
 | `pnpm e2e --project <id>`                                | tests de Playwright del proyecto                                                        |
 

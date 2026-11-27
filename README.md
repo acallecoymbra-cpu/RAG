@@ -6,7 +6,9 @@ Plataforma multiproyecto que indexa el conocimiento de un equipo de QA (user sto
 - Estado de avance: [`PROGRESS.md`](PROGRESS.md)
 - Decisiones de arquitectura: [`docs/adr/`](docs/adr)
 
-> Estado: **etapa 1**, esqueleto del monorepo, puertas de calidad e infraestructura local. Todavía no hay lógica de negocio.
+> Estado: **etapa 2**, modelo de dominio, puertos con fakes deterministas y configuración por proyecto (`project.yaml`). Todavía no se indexa ni se busca nada.
+
+- Arquitectura (puertos y adaptadores): [`docs/architecture.md`](docs/architecture.md)
 
 ## Requisitos
 
@@ -66,16 +68,25 @@ Si falta una variable obligatoria o es inválida, el proceso falla al arrancar c
 
 ## Comandos
 
-| Comando                                                | Qué hace                                                                        |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `pnpm verify`                                          | doctor:env + lint + formato + typecheck + tests unitarios con cobertura + build |
-| `pnpm test` / `test:integration` / `test:live`         | unitarios / con contenedores / contra APIs reales (opcional, fuera de CI)       |
-| `pnpm lint` / `format` / `format:check`                | ESLint (incluye la regla de límites de importación) / Prettier                  |
-| `pnpm typecheck` / `build`                             | `tsc -b` con project references; los tests se tipan con `tsconfig.test.json`    |
-| `pnpm db:up` / `db:down` / `db:migrate [up\|down] [n]` | infraestructura local y migraciones SQL                                         |
-| `pnpm doctor:env`                                      | valida las versiones de Node y pnpm                                             |
-| `pnpm qakb <comando>`                                  | CLI (en la etapa 1, solo `doctor`)                                              |
-| `pnpm clean`                                           | borra `dist/` y `coverage/`                                                     |
+| Comando                                                | Qué hace                                                                                |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `pnpm verify`                                          | doctor:env + lint + formato + typecheck + tests unitarios con cobertura + build         |
+| `pnpm test` / `test:integration` / `test:live`         | unitarios / con contenedores / contra APIs reales (opcional, fuera de CI)               |
+| `pnpm lint` / `format` / `format:check`                | ESLint (incluye la regla de límites de importación) / Prettier                          |
+| `pnpm typecheck` / `build`                             | `tsc -b` con project references; los tests se tipan con `tsconfig.test.json`            |
+| `pnpm db:up` / `db:down` / `db:migrate [up\|down] [n]` | infraestructura local y migraciones SQL                                                 |
+| `pnpm doctor:env`                                      | valida las versiones de Node y pnpm                                                     |
+| `pnpm qakb doctor [--project <id>]`                    | valida el entorno y, si se indica, `projects/<id>/project.yaml` (requiere `pnpm build`) |
+| `pnpm schema:generate`                                 | regenera `projects/_schema/project.schema.json` desde el esquema zod                    |
+| `pnpm clean`                                           | borra `dist/` y `coverage/`                                                             |
+
+## Proyectos (`project.yaml`)
+
+Cada proyecto vive en `projects/<id>/project.yaml`. Para crear uno, copia [`projects/_template`](projects/_template/project.yaml): está comentado campo a campo.
+
+- **Validación en el editor:** la primera línea enlaza el JSON Schema (`projects/_schema/project.schema.json`). Con la extensión YAML de Red Hat tendrás autocompletado y errores al escribir.
+- **Validación completa:** `pnpm build && pnpm qakb doctor --project <id>`. Aplica además las reglas entre campos y las del perfil `QAKB_PROFILE` (`dev | ci | prod`).
+- **Política de datos:** cada fuente declara `classification: synthetic | real`. Solo las fuentes listadas en `dataPolicy.externalProviders.allowedSources` pueden enviarse a Voyage, OpenAI o Anthropic, y nunca una fuente `real`. En `prod`, además, el enmascarado de PII es obligatorio. Más detalle en el ADR 0004.
 
 ## Estructura
 

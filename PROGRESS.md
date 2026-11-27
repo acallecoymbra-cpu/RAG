@@ -1,6 +1,6 @@
 # PROGRESS — QA Knowledge Agent
 
-**Etapa actual:** 1 cerrada (monorepo, puertas de calidad e infraestructura local). A la espera de la instrucción de la etapa 2.
+**Etapa actual:** 2 cerrada (dominio, puertos y `project.yaml`). A la espera de la instrucción de la etapa 3.
 **Última actualización:** 2026-11-27
 
 ## Hecho
@@ -39,16 +39,40 @@
 - `tools/infra-consistency.test.ts` comprueba que la imagen sea la misma en compose y CI, que todas las dependencias tengan versión exacta y que `.nvmrc`, `engines` y `packageManager` sean coherentes.
 - Documentación: `README.md` (requisitos de Docker para testcontainers en Windows), `ci/README.md` y ADR 0002 y 0003.
 
+### Etapa 2 — Dominio, puertos y project.yaml
+
+- Dominio en `@qakb/core` con zod 4 como fuente de verdad: `SourceDocument`, `Chunk`, `RetrievedChunk`, `Query` y `EmbeddedChunk`. Los IDs `documentId`, `chunkId` y `contentHash` son deterministas (`CLAUDE.md` §5).
+- **12** puertos con TSDoc en `packages/core/src/ports/`. Sus fakes deterministas se publican en `@qakb/core/testing`; `FakeEmbedder` genera vectores por hash, normalizados.
+- Errores con código estable: `CONFIG_INVALID`, `PROJECT_NOT_FOUND`, `INVALID_ARGUMENT`, `DIMENSION_MISMATCH`.
+- `parseOrThrow` valida con el locale `es` de zod 4 por llamada e indica rutas exactas (`sources[2].pii.enabled`). Los mensajes de entorno ya salen en español.
+- `ProjectConfigSchema` y `checkProjectRules`:
+  - perfiles `dev | ci | prod`; en `prod` la PII es obligatoria y no se permiten fakes;
+  - política de datos con `classification` y `dataPolicy.externalProviders.allowedSources`; una fuente `real` nunca va a un proveedor externo, en ningún perfil;
+  - embedder Voyage `voyage-4`/**1024** por defecto, validado contra el catálogo verificado; máximo **2000** dimensiones (límite HNSW de pgvector).
+- `loadProjectConfig`:
+  - impide rutas como `../x`;
+  - indica línea y columna en los errores de YAML;
+  - interpola `${VAR}`;
+  - devuelve la configuración congelada.
+- `pnpm schema:generate` escribe `projects/_schema/project.schema.json` con `z.toJSONSchema` (`io: input`). Un test falla si el archivo está desactualizado. `_template` y `demo-bank` lo enlazan con `yaml-language-server`.
+- CLI: `qakb doctor --project <id>`.
+- Tests:
+  - `env-example.test.ts` compara los nombres de `.env.example` con `BaseEnvSchema`;
+  - `architecture.test.ts` impide que `core` dependa de SDKs.
+- Documentación: `docs/architecture.md` (diagramas Mermaid), ADR 0004, guía de estudio de la etapa 1 (`docs/etapas/etapa-1-guia-de-estudio.html`) y README.
+
 ## Pendiente
 
-- **`.env.example`:** lo creó el humano (los permisos impiden al agente leer o escribir `.env*`). En la etapa 2, un test comprobará que coincide con el esquema de entorno.
-- Etapa 2: modelo de dominio, puertos y `project.yaml`.
+- **`.env.example` sin versionar:** el agente no puede leerlo ni hacer `git add` (permisos). El humano debe commitearlo; si no, `env-example.test.ts` fallará en el CI.
+- Etapa 3: ingesta, normalización y PII.
 
 ## Deuda técnica
 
 - `minimumReleaseAgeExclude: eslint-config-prettier@10.1.9` en `pnpm-workspace.yaml`. Se puede quitar cuando la versión supere la antigüedad mínima de pnpm.
 - `typescript` fijado en 6.0.3 hasta que typescript-eslint soporte TS ≥ 6.1 o 7.
 - El workflow de CI no tiene lint de sintaxis propio (actionlint). Se valorará en la etapa 10 junto con las demás plantillas.
+- Embeddings de OpenAI y modelo de rerank de Voyage sin verificar (ADR 0004): se verificarán al implementar sus adaptadores.
+- Más de 2000 dimensiones (`halfvec`) pendiente de decidir en la etapa 5.
 
 ## Riesgos abiertos
 
@@ -60,7 +84,7 @@
 | #   | Etapa                                     | Depende de                     | Riesgo principal                                                         |
 | --- | ----------------------------------------- | ------------------------------ | ------------------------------------------------------------------------ |
 | 1   | Monorepo, calidad, infraestructura ✅     | 0                              | —                                                                        |
-| 2   | Dominio, puertos, project.yaml            | 1                              | Un mal diseño de los puertos afecta a todas las etapas siguientes        |
+| 2   | Dominio, puertos, project.yaml ✅         | 1                              | Un mal diseño de los puertos afecta a todas las etapas siguientes        |
 | 3   | Ingesta, normalización, PII               | 2                              | Falsos positivos o negativos de PII; AST de tests                        |
 | 4   | Chunking y contextualización              | 3                              | Coste del LLM; determinismo del caché                                    |
 | 5   | Embeddings, pgvector, ingesta incremental | 2, 4                           | Convergencia tras un fallo; bloqueo por advisory lock; mezcla de modelos |
