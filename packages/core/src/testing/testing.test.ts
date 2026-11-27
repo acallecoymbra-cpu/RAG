@@ -127,6 +127,7 @@ describe('InMemoryVectorStore', () => {
       documents: 2,
       chunks: 3,
       embeddingModels: ['fake'],
+      byType: { user_story: { documents: 0, chunks: 2 }, bug: { documents: 0, chunks: 1 } },
     });
     expect((await store.getDocumentHashes('demo-bank')).get(doc.id)).toBe(doc.contentHash);
     expect(await store.deleteByDocument('demo-bank', doc.id)).toBe(2);
@@ -261,5 +262,77 @@ describe('InMemoryKeyValueCache', () => {
     await cache.set('k', 'v');
     expect(await cache.get('k')).toBe('v');
     expect({ hits: cache.hits, misses: cache.misses }).toEqual({ hits: 1, misses: 1 });
+  });
+});
+
+describe('InMemoryVectorStore: documentos, índice, ejecuciones y bloqueo', () => {
+  const doc = makeDocument({ externalId: 'BUG-9', sourceType: 'bug', text: 'Uno.\n\nDos.' });
+  const embedded = (dims: number): EmbeddedChunk[] =>
+    new FakeChunker().chunk(doc).map((chunk) => ({
+      chunk,
+      embedding: Array.from({ length: dims }, () => 1),
+      embeddingModel: 'fake',
+    }));
+
+  it('replaceDocument sustituye los chunks y registra el hash; removeDocument borra o marca', async () => {
+    const store = new InMemoryVectorStore();
+    await store.initIndex('p', { embeddingModel: 'fake', dimensions: 3 });
+    await store.replaceDocument('p', doc, embedded(3));
+    await store.replaceDocument('p', doc, embedded(3).slice(0, 1));
+    expect((await store.stats('p')).chunks).toBe(1);
+    expect((await store.getDocumentHashes('p')).get(doc.id)).toBe(doc.contentHash);
+    expect((await store.stats('p')).byType).toEqual({ bug: { documents: 1, chunks: 1 } });
+
+    await store.removeDocument('p', doc.id, 'tombstone');
+    expect(await store.getDocumentHashes('p')).toEqual(new Map());
+    expect((await store.stats('p')).chunks).toBe(0);
+    await store.replaceDocument('p', doc, embedded(3));
+    await store.removeDocument('p', doc.id, 'delete');
+    await store.removeDocument('p', 'no-existe', 'delete');
+    expect((await store.stats('p')).documents).toBe(0);
+  });
+
+  it('replaceDocument rechaza otra dimensión sin tocar nada', async () => {
+    const store = new InMemoryVectorStore();
+    await store.initIndex('p', { embeddingModel: 'fake', dimensions: 3 });
+    await store.replaceDocument('p', doc, embedded(3));
+    await expect(store.replaceDocument('p', doc, embedded(4))).rejects.toMatchObject({
+      code: 'DIMENSION_MISMATCH',
+    });
+    expect((await store.stats('p')).chunks).toBe(2);
+  });
+
+  it('metadatos del índice, reset y ejecuciones', async () => {
+    const store = new InMemoryVectorStore();
+    expect(await store.getIndexMeta('p')).toBeUndefined();
+    await store.initIndex('p', { embeddingModel: 'a', dimensions: 3 });
+    await store.replaceDocument('p', doc, embedded(3));
+    await store.resetIndex('p', { embeddingModel: 'b', dimensions: 4 });
+    expect(await store.getIndexMeta('p')).toEqual({ embeddingModel: 'b', dimensions: 4 });
+    expect((await store.stats('p')).chunks).toBe(0);
+
+    const id = await store.startRun('p', { embeddingModel: 'b', reindex: true });
+    expect((await store.lastRun('p'))?.status).toBe('running');
+    await store.finishRun(id, {
+      status: 'succeeded',
+      counters: { added: 1, updated: 0, deleted: 0, unchanged: 0, failed: 0 },
+      errors: [],
+    });
+    expect(await store.lastRun('p')).toMatchObject({ status: 'succeeded', reindex: true });
+    expect(store.allRuns()).toHaveLength(1);
+    expect(await store.lastRun('otro')).toBeUndefined();
+  });
+
+  it('withProjectLock: una segunda indexación simultánea falla con INDEX_LOCKED', async () => {
+    const store = new InMemoryVectorStore();
+    let release: () => void = () => undefined;
+    const first = store.withProjectLock('p', () => new Promise<void>((r) => (release = r)));
+    await expect(store.withProjectLock('p', () => Promise.resolve())).rejects.toMatchObject({
+      code: 'INDEX_LOCKED',
+    });
+    expect(await store.withProjectLock('otro', () => Promise.resolve(7))).toBe(7);
+    release();
+    await first;
+    expect(await store.withProjectLock('p', () => Promise.resolve('libre'))).toBe('libre');
   });
 });

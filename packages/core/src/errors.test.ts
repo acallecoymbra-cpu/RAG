@@ -6,6 +6,8 @@ import {
   DimensionMismatchError,
   ErrorCode,
   ExternalServiceError,
+  IndexLockedError,
+  IndexModelMismatchError,
   IngestError,
   InvalidArgumentError,
   ProjectNotFoundError,
@@ -75,5 +77,22 @@ describe('ExternalServiceError', () => {
       cause,
     });
     expect(new ExternalServiceError('x', 'red', { retryable: true }).status).toBeUndefined();
+  });
+});
+
+describe('errores de indexación', () => {
+  it('IndexLockedError e IndexModelMismatchError explican qué hacer', () => {
+    expect(new IndexLockedError('demo-bank')).toMatchObject({
+      code: 'INDEX_LOCKED',
+      projectId: 'demo-bank',
+    });
+    const e = new IndexModelMismatchError(
+      'demo-bank',
+      { embeddingModel: 'voyage:voyage-4@1024', dimensions: 1024 },
+      { embeddingModel: 'local:bge@768', dimensions: 768 },
+    );
+    expect(e.code).toBe('INDEX_MODEL_MISMATCH');
+    expect(e.message).toContain('--reindex');
+    expect(e.message).toContain('voyage:voyage-4@1024 (1024 dimensiones)');
   });
 });

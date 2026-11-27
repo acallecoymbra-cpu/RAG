@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ErrorCode } from '../errors.js';
+import { estimateTokens, textForIndexing } from './tokens.js';
 import {
   chunkId,
   contentHash,
@@ -123,5 +124,16 @@ describe('documentHash (ADR 0005)', () => {
   it('rechaza una versión vacía o con caracteres nulos', () => {
     expect(() => documentHash(' ', 'x')).toThrowError(/rulesVersion/);
     expect(() => documentHash('a\0b', 'x')).toThrowError(/rulesVersion/);
+  });
+});
+
+describe('tokens y texto para indexar', () => {
+  it('estimateTokens y textForIndexing', () => {
+    expect(estimateTokens('')).toBe(0);
+    expect(estimateTokens('abcd')).toBe(2);
+    expect(textForIndexing({ text: 'T' })).toBe('T');
+    expect(textForIndexing({ text: 'T', context: 'C' })).toBe(
+      'C' + String.fromCharCode(10, 10) + 'T',
+    );
   });
 });
