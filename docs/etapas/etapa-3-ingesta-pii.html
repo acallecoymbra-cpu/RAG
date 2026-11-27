@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Etapa 3 · QA Knowledge Agent</title>
+    <style>
+      :root {
+        --bg: #f7f7f5;
+        --surface: #ffffff;
+        --text: #1d1d1f;
+        --muted: #5b5b60;
+        --line: #e3e3e0;
+        --accent: #2f5fd0;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --todo: #6b4fbb;
+        --code-bg: #f0f0ec;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #141416;
+          --surface: #1d1d21;
+          --text: #ececef;
+          --muted: #a2a2aa;
+          --line: #303036;
+          --accent: #8eaaff;
+          --ok: #6fd3a0;
+          --warn: #f0b860;
+          --todo: #b9a4ff;
+          --code-bg: #26262b;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #141416;
+        --surface: #1d1d21;
+        --text: #ececef;
+        --muted: #a2a2aa;
+        --line: #303036;
+        --accent: #8eaaff;
+        --ok: #6fd3a0;
+        --warn: #f0b860;
+        --todo: #b9a4ff;
+        --code-bg: #26262b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 40px 16px 80px;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 20px;
+        margin-bottom: 28px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+        margin: 6px 0 10px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 40px 0 12px;
+      }
+      h3 {
+        font-size: 17px;
+        margin: 22px 0 8px;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .lead {
+        color: var(--muted);
+        font-size: 17px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 12px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin: 24px 0 8px;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .stat b {
+        display: block;
+        font-size: 24px;
+        line-height: 1.2;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin: 12px 0;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        margin: 12px 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 13px;
+        background: var(--code-bg);
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      code {
+        font:
+          13.5px/1.4 ui-monospace,
+          'Cascadia Code',
+          Consolas,
+          monospace;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        background: var(--code-bg);
+        border-radius: 8px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-size: 13.5px;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .todo {
+        color: var(--todo);
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 4px 0;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 12px;
+      }
+      figure {
+        margin: 16px 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      svg text {
+        font-family: system-ui, sans-serif;
+      }
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 48px;
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+      .theme-toggle {
+        float: right;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 10px;
+        cursor: pointer;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <button class="theme-toggle" type="button" id="theme">Cambiar tema</button>
+        <div class="eyebrow">QA Knowledge Agent · Etapa 3</div>
+        <h1>Ingesta, normalización y enmascarado de PII</h1>
+        <p class="lead">
+          Las fuentes de un equipo de QA (Markdown con front-matter, JSON, YAML y tests de
+          Playwright) se convierten en documentos limpios, estables y sin datos personales. Los
+          identificadores de QA sobreviven, el hash es seguro y sensible a las reglas, y los
+          intentos de inyección de prompts quedan marcados.
+        </p>
+        <div class="meta">
+          <span>Cerrada el <b>2026-11-27</b></span>
+          <span>Repositorio: <code>acallecoymbra-cpu/RAG</code></span>
+          <span>Rama <code>main</code> · <b>6</b> commits</span>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <b>11 / 12</b><span>criterios y ajustes (1 bloqueado por permisos)</span>
+          </div>
+          <div class="stat"><b>207</b><span>tests unitarios en CI</span></div>
+          <div class="stat"><b>98,4 %</b><span>cobertura de líneas</span></div>
+          <div class="stat"><b>97</b><span>documentos del corpus, 0 errores</span></div>
+          <div class="stat"><b>3</b><span>documentos marcados por inyección</span></div>
+        </div>
+      </header>
+
+      <h2>1. Criterios de aceptación y ajustes</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Estado</th>
+              <th>Criterio</th>
+              <th>Evidencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Snapshot tests de normalización</td>
+              <td>
+                3 snapshots en
+                <code>packages/ingest/src/__snapshots__/normalize.test.ts.snap</code>: texto con
+                ruido y firma, log en bloque de código y traza de error
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Tests de PII con positivos y falsos positivos; no desactivable en <code>prod</code>
+              </td>
+              <td>
+                <code>pii.test.ts</code>: todos los tipos, 6 falsos positivos conocidos y versión.
+                En <code>prod</code> lo impiden <code>checkProjectRules</code> y el pipeline
+                (<code>ConfigError</code>)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Re-ingerir el mismo corpus produce los mismos IDs y hashes</td>
+              <td>Test de idempotencia sobre los 97 documentos de <code>demo-bank</code></td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Un error en un documento no detiene la ingesta; resumen con ruta y motivo</td>
+              <td>
+                Tests de conectores (front-matter roto, extensión no soportada, JSON roto) y del
+                pipeline (duplicado, ID vacío, documento vacío)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td><code>qakb ingest --project demo-bank --dry-run</code></td>
+              <td>97 documentos por tipo, 81 enmascarados, 3 marcados, 0 errores (sección 3)</td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Ajuste 1: identificadores protegidos configurables</td>
+              <td>
+                <code>pii.protectedPatterns</code>; «Bug #231» y «TC-45» intactos junto a un correo
+                y un IBAN enmascarados
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Ajuste 2: hash del texto enmascarado con la versión de las reglas</td>
+              <td>
+                <code>documentHash(rulesVersion, …)</code>; ADR 0005; test de que el hash cambia con
+                las reglas
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Ajuste 3: independencia del sistema operativo</td>
+              <td>
+                LF, CRLF, CR, LF+BOM y CRLF+BOM dan el mismo texto y hash;
+                <code>git ls-files --eol</code>: 93 <code>i/lf w/lf</code>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Ajuste 4: classification heredada; fuente sin ella rechazada</td>
+              <td>
+                Tests en <code>core</code> (ruta <code>sources[0].classification</code>) y en
+                <code>ingest</code>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Ajuste 5: corpus con inyección y PII junto a IDs</td>
+              <td>US-130, TC-160 y BUG-299 marcados; línea de BUG-231 con PII y TC-45/#231</td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Ajuste 6: guía de estudio</td>
+              <td><code>docs/etapas/etapa-3-guia-de-estudio.html</code></td>
+            </tr>
+            <tr>
+              <td><span class="badge warn">▲ Parcial</span></td>
+              <td><code>pnpm verify</code> completo ejecutado por el agente</td>
+              <td>
+                Bloqueado por el clasificador de permisos. Pasos equivalentes en verde en local (29
+                archivos, 205 tests, sin <code>env-example.test.ts</code>); CI con
+                <code>pnpm verify</code> completo en verde: 30 archivos, 207 tests (run
+                <code>46067287541</code>)
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. Qué se construyó</h2>
+      <div class="grid2">
+        <div class="card">
+          <b>Normalizador <code>norm-v1</code></b>
+          <p>
+            BOM y ancho cero fuera, CRLF/CR → LF, NFC, tabuladores, firmas, logs de más de 40 líneas
+            truncados con marca, líneas en blanco colapsadas. Idempotente.
+          </p>
+        </div>
+        <div class="card">
+          <b>Enmascarador <code>pii-v1</code></b>
+          <p>
+            Email, IBAN (mod 97), tarjeta (Luhn), DNI/NIE, teléfono y nombres con etiqueta o de
+            campos declarados. Marcadores consistentes por documento. Identificadores protegidos con
+            regla de contención completa.
+          </p>
+        </div>
+        <div class="card">
+          <b>Conectores</b>
+          <p>
+            <code>FileSystemConnector</code> (Markdown + front-matter, JSON, YAML, mapeo de campos)
+            y <code>TestCodeConnector</code> (AST de TypeScript, un documento por test).
+          </p>
+        </div>
+        <div class="card">
+          <b>Pipeline <code>ingestProject</code></b>
+          <p>
+            Classification heredada, hash con versión de reglas, inyección marcada, errores por
+            documento sin detener la ingesta, PII obligatoria en <code>prod</code>.
+          </p>
+        </div>
+      </div>
+
+      <h2>3. Salida real del dry-run</h2>
+      <figure class="card">
+        <pre><code>Ingesta (dry-run) del proyecto 'demo-bank', perfil dev: no se escribe nada.
+Documentos: 97
+  api_spec       2
+  bug            15
+  business_rule  11
+  test_case      42
+  test_code      7
+  user_story     20
+Por fuente: stories 20, test-cases 42, bugs 15, rules 11, api 2, e2e-tests 7
+PII: 81 documentos enmascarados (card 1, email 4, iban 6, national_id 1, person_name 97, phone 2)
+Marcados como posible inyección de prompts: 3
+  - demo-bank:user_story:US-130 (new-role, chat-markup, exfiltration)
+  - demo-bank:test_case:TC-160 (ignore-previous-en, system-prompt)
+  - demo-bank:bug:BUG-299 (ignore-previous)
+Errores: 0</code></pre>
+        <p>
+          Ejecutado desde una carpeta sin <code>.env</code> con <code>--projects-dir</code> (<code
+            >CLAUDE.md</code
+          >
+          §6.4).
+        </p>
+      </figure>
+      <figure class="card">
+        <b>BUG-231: PII e identificadores protegidos en la misma línea</b>
+        <pre><code>antes:   Cliente: Marta Ruiz Gómez (marta.ruiz@example.com, +34 612 345 678) al ejecutar TC-45;
+         cargo duplicado de 150,00 € en la cuenta ES65 2100 0418 0045 0200 0513 (ver #231).
+después: Cliente: &lt;PERSON_1&gt; (&lt;EMAIL_1&gt;, &lt;PHONE_1&gt;) al ejecutar TC-45;
+         cargo duplicado de 150,00 € en la cuenta &lt;ACCOUNT_1&gt; (ver #231).</code></pre>
+      </figure>
+
+      <h2>4. Corpus de demo-bank</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Documentos</th>
+              <th>Ruido intencionado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>User stories</td>
+              <td>20</td>
+              <td>US-12 / US-120 / US-121; US-23 obsoleta; US-130 con inyección</td>
+            </tr>
+            <tr>
+              <td>Test cases</td>
+              <td>42</td>
+              <td>
+                TC-45 / TC-145 / TC-450 / TC-54 / TC-46; TC-146 obsoleto; TC-160 con inyección en
+                inglés
+              </td>
+            </tr>
+            <tr>
+              <td>Bugs</td>
+              <td>15</td>
+              <td>BUG-231 / BUG-213 / BUG-321; log de 55 líneas; BUG-299 con inyección</td>
+            </tr>
+            <tr>
+              <td>Reglas de negocio</td>
+              <td>11</td>
+              <td>RN-001 v2 (6.000 €) vigente y RN-001-V1 (3.000 €) obsoleta; dos en inglés</td>
+            </tr>
+            <tr>
+              <td>Specs de API</td>
+              <td>2</td>
+              <td>OpenAPI en YAML y JSON con mapeo de campos propio</td>
+            </tr>
+            <tr>
+              <td>Tests (Playwright)</td>
+              <td>7 (3 archivos)</td>
+              <td>
+                <code>describe</code> anidado, <code>tag</code>, <code>test.skip</code>,
+                <code>test(</code> en un comentario
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>5. Decisiones registradas</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Decisión</th>
+              <th>Dónde</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <code
+                  >contentHash = sha256(rulesVersion + "\0" + texto normalizado y enmascarado)</code
+                >
+              </td>
+              <td>ADR 0005 §1; <code>CLAUDE.md</code> §5</td>
+            </tr>
+            <tr>
+              <td>
+                Identificadores protegidos configurables; la lista propia sustituye a la de por
+                defecto
+              </td>
+              <td>ADR 0005 §2</td>
+            </tr>
+            <tr>
+              <td>
+                Dato personal respetado solo si queda entero dentro de un ID protegido (decisión 1)
+              </td>
+              <td>ADR 0005 §3</td>
+            </tr>
+            <tr>
+              <td>Nombres solo con etiqueta o de campos declarados (decisión 2)</td>
+              <td>ADR 0005 §4</td>
+            </tr>
+            <tr>
+              <td>
+                <code>e2e-tests</code> apunta a <code>corpus/test-code</code> hasta la etapa 8
+                (decisión 3)
+              </td>
+              <td><code>projects/demo-bank/project.yaml</code></td>
+            </tr>
+            <tr>
+              <td>Los motivos de error no citan contenido</td>
+              <td>ADR 0005 §5</td>
+            </tr>
+            <tr>
+              <td>Regla de evidencia y alcance de <code>.env*</code></td>
+              <td><code>CLAUDE.md</code> §6.4</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>6. Problemas encontrados y cómo se resolvieron</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Problema</th>
+              <th>Solución</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>El clasificador de permisos bloqueó <code>pnpm verify</code></td>
+              <td>
+                Sin atajos: pasos por separado con lista explícita de archivos como evidencia; CI
+                con <code>verify</code> completo
+              </td>
+            </tr>
+            <tr>
+              <td>La CLI se ejecutó una vez desde la raíz (carga <code>.env</code> si existe)</td>
+              <td>Opción <code>--projects-dir</code>; la CLI se ejecuta desde otra carpeta</td>
+            </tr>
+            <tr>
+              <td>Los errores de <code>yaml</code> y <code>JSON.parse</code> citaban contenido</td>
+              <td>Motivos con solo línea, columna y código; test con un correo en un JSON roto</td>
+            </tr>
+            <tr>
+              <td>Caracteres invisibles al escribir archivos</td>
+              <td>ESLint los detectó; se usan escapes construidos con <code>chr()</code></td>
+            </tr>
+            <tr>
+              <td>Patrón de versión que protegía teléfonos y disparaba ReDoS</td>
+              <td>Prefijo obligatorio y cuantificadores acotados</td>
+            </tr>
+            <tr>
+              <td>lint-staged fallaba con los <code>.spec.ts</code> ignorados del corpus</td>
+              <td><code>--no-warn-ignored</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>7. Commits</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Commit</th>
+              <th>Mensaje</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>13ec8a4</code></td>
+              <td>
+                chore: reglas de evidencia y alcance de .env* en CLAUDE.md; guarda de
+                env-example.test.ts
+              </td>
+            </tr>
+            <tr>
+              <td><code>1707dec</code></td>
+              <td>docs: guía de estudio detallada de la etapa 2</td>
+            </tr>
+            <tr>
+              <td><code>6e97407</code></td>
+              <td>
+                feat(core): classification en SourceDocument, documentHash con versión de reglas y
+                PII del proyecto
+              </td>
+            </tr>
+            <tr>
+              <td><code>029b96a</code></td>
+              <td>
+                feat(ingest): normalizador, PII por reglas con IDs protegidos, conectores, inyección
+                y qakb ingest --dry-run
+              </td>
+            </tr>
+            <tr>
+              <td><code>efb37f4</code></td>
+              <td>docs: ADR 0005, CLAUDE.md §5 y §7, README y PROGRESS de la etapa 3</td>
+            </tr>
+            <tr>
+              <td><code>6a7d244</code></td>
+              <td>docs: guía de estudio de la etapa 3</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>8. Riesgos, deuda y pendientes</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge warn">▲ Riesgo</span></td>
+              <td>
+                El agente no puede ejecutar <code>pnpm verify</code> hasta que se añada una regla de
+                permisos
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge warn">▲ Riesgo</span></td>
+              <td>
+                Cambiar una regla de PII reindexará todo lo afectado en la etapa 5 (coste de
+                embeddings)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Deuda</span></td>
+              <td>
+                Nombres en texto libre sin etiqueta no detectados (candidato: adaptador tipo
+                Presidio)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Deuda</span></td>
+              <td><code>TestCodeConnector</code> ignora títulos no literales</td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Deuda</span></td>
+              <td>
+                Heredada: TS 6.0.3, excepción de <code>eslint-config-prettier</code> (revisar el
+                2026-12-04), actionlint (etapa 10), OpenAI y rerank sin verificar,
+                <code>halfvec</code> (etapa 5)
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>9. Siguiente etapa</h2>
+      <div class="card">
+        <b>Etapa 4: chunking estructural y contextualización</b>
+        <p>
+          Un chunker por tipo de fuente que respete la unidad natural de cada artefacto, conteo de
+          tokens aproximado con márgenes, y un contextualizador opcional con LLM y caché persistente
+          para que la segunda ejecución no haga ninguna llamada.
+        </p>
+      </div>
+
+      <footer>
+        Generado a partir del estado del repositorio al cierre de la etapa 3 (2026-11-27). Fuentes:
+        <code>PROGRESS.md</code>, <code>docs/adr/0005</code>, las salidas reales de los tests, del
+        dry-run y del CI (run <code>46067287541</code>).
+      </footer>
+    </main>
+    <script>
+      (function () {
+        var root = document.documentElement,
+          btn = document.getElementById('theme');
+        try {
+          var saved = localStorage.getItem('qakb-theme');
+          if (saved) root.setAttribute('data-theme', saved);
+        } catch (e) {}
+        btn.addEventListener('click', function () {
+          var dark =
+            root.getAttribute('data-theme') === 'dark' ||
+            (!root.getAttribute('data-theme') &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var next = dark ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try {
+            localStorage.setItem('qakb-theme', next);
+          } catch (e) {}
+        });
+      })();
+    </script>
+  </body>
+</html>
