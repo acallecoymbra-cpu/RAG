@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Etapa 1 · QA Knowledge Agent</title>
+    <style>
+      :root {
+        --bg: #f7f7f5;
+        --surface: #ffffff;
+        --text: #1d1d1f;
+        --muted: #5b5b60;
+        --line: #e3e3e0;
+        --accent: #2f5fd0;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --todo: #6b4fbb;
+        --code-bg: #f0f0ec;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #141416;
+          --surface: #1d1d21;
+          --text: #ececef;
+          --muted: #a2a2aa;
+          --line: #303036;
+          --accent: #8eaaff;
+          --ok: #6fd3a0;
+          --warn: #f0b860;
+          --todo: #b9a4ff;
+          --code-bg: #26262b;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #141416;
+        --surface: #1d1d21;
+        --text: #ececef;
+        --muted: #a2a2aa;
+        --line: #303036;
+        --accent: #8eaaff;
+        --ok: #6fd3a0;
+        --warn: #f0b860;
+        --todo: #b9a4ff;
+        --code-bg: #26262b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 40px 16px 80px;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 20px;
+        margin-bottom: 28px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+        margin: 6px 0 10px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 40px 0 12px;
+      }
+      h3 {
+        font-size: 17px;
+        margin: 22px 0 8px;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .lead {
+        color: var(--muted);
+        font-size: 17px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 12px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin: 24px 0 8px;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .stat b {
+        display: block;
+        font-size: 24px;
+        line-height: 1.2;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin: 12px 0;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        margin: 12px 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 13px;
+        background: var(--code-bg);
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      code {
+        font:
+          13.5px/1.4 ui-monospace,
+          'Cascadia Code',
+          Consolas,
+          monospace;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        background: var(--code-bg);
+        border-radius: 8px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-size: 13.5px;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .todo {
+        color: var(--todo);
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 4px 0;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 12px;
+      }
+      figure {
+        margin: 16px 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      svg text {
+        font-family: system-ui, sans-serif;
+      }
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 48px;
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+      .theme-toggle {
+        float: right;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 10px;
+        cursor: pointer;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <button class="theme-toggle" type="button" id="theme">Cambiar tema</button>
+        <div class="eyebrow">QA Knowledge Agent · Etapa 1</div>
+        <h1>Monorepo, puertas de calidad e infraestructura local</h1>
+        <p class="lead">
+          Esqueleto del monorepo pensado para que nadie lo pueda romper sin enterarse. Cada etapa se
+          cierra con <code>pnpm verify</code> en verde, Postgres + pgvector disponible en local y en
+          CI, y reglas automáticas que vigilan los límites entre paquetes, las versiones fijadas y
+          los secretos.
+        </p>
+        <div class="meta">
+          <span>Cerrada el <b>2026-11-27</b></span>
+          <span>Repositorio: <code>C:\Users\aliva\Downloads\RAG</code></span>
+          <span>Rama <code>main</code> · <b>4</b> commits</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>5 / 5</b><span>criterios de aceptación</span></div>
+          <div class="stat"><b>51</b><span>tests unitarios en verde</span></div>
+          <div class="stat"><b>4</b><span>tests de integración (Postgres real)</span></div>
+          <div class="stat"><b>97.36 %</b><span>cobertura de líneas</span></div>
+          <div class="stat"><b>13</b><span>paquetes y apps del workspace</span></div>
+        </div>
+      </header>
+
+      <h2>1. Criterios de aceptación</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Estado</th>
+              <th>Criterio</th>
+              <th>Evidencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                <code>pnpm install &amp;&amp; pnpm verify</code> en verde desde un clon limpio
+              </td>
+              <td>
+                Clon en una carpeta temporal y <code>install --frozen-lockfile</code> +
+                <code>verify</code>: doctor:env, lint, formato, typecheck, <b>51/51</b> tests,
+                cobertura de <b>97.36 %</b> y build
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                <code>pnpm db:up &amp;&amp; pnpm db:migrate</code> crea las extensiones
+                <code>vector</code> y <code>unaccent</code>
+              </td>
+              <td>
+                <code>pg_extension</code> muestra <code>vector 0.8.7</code> y
+                <code>unaccent 1.1</code>. El test de integración pasa <b>4/4</b>: crea las
+                extensiones, comprueba que funcionan, que repetir la migración no cambia nada y que
+                se puede revertir
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Un import prohibido entre paquetes hace fallar el lint</td>
+              <td>
+                Con un import temporal en <code>packages/retrieval</code>,
+                <code>qakb/import-boundaries</code> reportó <b>2</b> errores: un paquete no
+                declarado y un import relativo que salía del paquete. Se revirtió y el lint quedó
+                limpio. La regla tiene <b>15</b> tests propios
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Que falte una variable obligatoria produce un error legible</td>
+              <td>
+                <code>pnpm qakb doctor</code> sin <code>DATABASE_URL</code> muestra
+                <code>✗ Configuración de entorno inválida… - DATABASE_URL: es obligatoria</code> y
+                sale con código <b>1</b>. Hay tests que comprueban que el mensaje nunca incluye el
+                valor
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Ningún secreto aparece en los logs</td>
+              <td>
+                Un test registra <code>apiKey</code>, <code>token</code>, <code>password</code> y
+                <code>authorization</code> anidados hasta <b>4</b> niveles y verifica que no
+                aparecen en el JSON y que se sustituyen por <code>[REDACTED]</code>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. Toolchain fijado</h2>
+      <p>
+        Todas las dependencias tienen versión exacta. Un test
+        (<code>tools/infra-consistency.test.ts</code>) falla si alguna usa <code>^</code> o
+        <code>~</code>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Componente</th>
+              <th>Versión</th>
+              <th>Dónde se fija</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Node.js</td>
+              <td><b>24.22.3</b> LTS</td>
+              <td><code>.nvmrc</code>, <code>engines</code></td>
+            </tr>
+            <tr>
+              <td>pnpm</td>
+              <td><b>12.23.0</b></td>
+              <td><code>packageManager</code> + corepack</td>
+            </tr>
+            <tr>
+              <td>TypeScript</td>
+              <td><b>6.0.3</b></td>
+              <td>No se usa 7.0: typescript-eslint solo soporta TS &lt;6.1</td>
+            </tr>
+            <tr>
+              <td>ESLint / typescript-eslint / Prettier</td>
+              <td>10.15.0 / 8.74.0 / 3.10.1</td>
+              <td><code>eslint.config.js</code>, <code>.prettierrc.json</code></td>
+            </tr>
+            <tr>
+              <td>vitest + coverage-v8</td>
+              <td>5.1.2</td>
+              <td><code>vitest.config.ts</code></td>
+            </tr>
+            <tr>
+              <td>zod / pino</td>
+              <td>4.6.7 / 10.4.0</td>
+              <td><code>@qakb/core</code></td>
+            </tr>
+            <tr>
+              <td>Postgres + pgvector</td>
+              <td><code>pgvector/pgvector:0.8.7-pg18-trixie</code></td>
+              <td>
+                <code>infra/docker-compose.yml</code>, la única fuente; un test exige que CI use el
+                mismo tag
+              </td>
+            </tr>
+            <tr>
+              <td>Migraciones</td>
+              <td>node-pg-migrate 9.0.0 + pg 8.23.1</td>
+              <td><code>infra/migrations/*.sql</code></td>
+            </tr>
+            <tr>
+              <td>testcontainers</td>
+              <td>12.2.2</td>
+              <td>tests <code>*.int.test.ts</code></td>
+            </tr>
+            <tr>
+              <td>GitHub Actions</td>
+              <td>
+                checkout v7.0.1 · setup-node v7.1.0 · pnpm/action-setup v6.1.1 · upload-artifact
+                v7.0.2
+              </td>
+              <td><code>.github/workflows/ci.yml</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>3. Arquitectura del monorepo</h2>
+      <p>
+        Hay <b>10</b> paquetes y <b>3</b> apps con el nombre <code>@qakb/&lt;x&gt;</code>. Cada uno
+        compila con <code>tsc -b</code> (project references) y tiene una prueba de humo. La regla
+        <code>qakb/import-boundaries</code> impide importar un <code>@qakb/*</code> que el paquete
+        no haya declarado en su <code>package.json</code>, entrar en las rutas internas de otro
+        paquete o salir del propio con un import relativo.
+      </p>
+      <figure class="card">
+        <svg
+          viewBox="0 0 900 300"
+          width="100%"
+          role="img"
+          aria-label="Diagrama de dependencias: todos los paquetes dependen solo de core"
+        >
+          <defs>
+            <marker
+              id="arr"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto-start-reverse"
+            >
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+            </marker>
+          </defs>
+          <g
+            style="color: var(--muted)"
+            stroke="currentColor"
+            stroke-width="1.4"
+            fill="none"
+            marker-end="url(#arr)"
+          >
+            <path d="M70 70 L405 215" />
+            <path d="M180 70 L415 215" />
+            <path d="M290 70 L425 215" />
+            <path d="M400 70 L440 215" />
+            <path d="M510 70 L455 215" />
+            <path d="M620 70 L470 215" />
+            <path d="M730 70 L480 215" />
+            <path d="M840 70 L495 215" />
+            <path d="M140 150 L400 225" />
+            <path d="M760 150 L500 225" />
+          </g>
+          <g font-size="13" text-anchor="middle">
+            <g fill="var(--surface)" stroke="var(--line)">
+              <rect x="20" y="40" width="100" height="30" rx="6" />
+              <rect x="130" y="40" width="100" height="30" rx="6" />
+              <rect x="240" y="40" width="100" height="30" rx="6" />
+              <rect x="350" y="40" width="100" height="30" rx="6" />
+              <rect x="460" y="40" width="100" height="30" rx="6" />
+              <rect x="570" y="40" width="100" height="30" rx="6" />
+              <rect x="680" y="40" width="100" height="30" rx="6" />
+              <rect x="790" y="40" width="100" height="30" rx="6" />
+              <rect x="80" y="120" width="120" height="30" rx="6" />
+              <rect x="700" y="120" width="120" height="30" rx="6" />
+            </g>
+            <g fill="var(--text)">
+              <text x="70" y="60">ingest</text>
+              <text x="180" y="60">chunking</text>
+              <text x="290" y="60">embeddings</text>
+              <text x="400" y="60">store</text>
+              <text x="510" y="60">retrieval</text>
+              <text x="620" y="60">llm</text>
+              <text x="730" y="60">mcp-knowledge</text>
+              <text x="840" y="60">integrations</text>
+              <text x="140" y="140">eval</text>
+              <text x="760" y="140">apps/cli</text>
+            </g>
+            <rect x="380" y="215" width="140" height="40" rx="8" fill="var(--accent)" />
+            <text x="450" y="240" fill="#fff" font-weight="700">@qakb/core</text>
+            <text x="450" y="285" fill="var(--muted)" font-size="12">
+              tipos, puertos, errores, env (zod), logger (pino)
+            </text>
+            <text x="110" y="250" fill="var(--muted)" font-size="12">
+              apps/demo-bank y apps/e2e:
+            </text>
+            <text x="110" y="266" fill="var(--muted)" font-size="12">
+              sin dependencias internas
+            </text>
+          </g>
+        </svg>
+        <figcaption>
+          Estado al cierre de la etapa 1: todos los paquetes dependen solo de
+          <code>@qakb/core</code>. Cualquier otra arista tendría que declararse explícitamente y
+          pasar la regla de lint.
+        </figcaption>
+      </figure>
+
+      <h3>Qué contiene ya <code>@qakb/core</code></h3>
+      <div class="grid2">
+        <div class="card">
+          <b>Errores tipados</b>
+          <p>
+            <code>AppError</code> (con un código estable y la causa original) y
+            <code>ConfigError</code> (con una lista legible de problemas).
+          </p>
+        </div>
+        <div class="card">
+          <b>Entorno validado</b>
+          <p>
+            <code>loadEnv(schema)</code> con zod: enumera todas las variables inválidas a la vez y
+            nunca muestra sus valores. Cada paquete lo extiende con
+            <code>BaseEnvSchema.extend()</code>.
+          </p>
+        </div>
+        <div class="card">
+          <b>Logger</b>
+          <p>
+            <code>createLogger()</code> con pino: JSON, <code>correlationId</code> (se genera si no
+            se indica) y redacción de <b>12</b> claves sensibles hasta <b>4</b> niveles de
+            anidamiento.
+          </p>
+        </div>
+      </div>
+
+      <h2>4. Puertas de calidad</h2>
+      <pre><code>pnpm verify = doctor:env → lint → format:check → typecheck → test (con cobertura) → build</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Puerta</th>
+              <th>Qué protege</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>doctor:env</code></td>
+              <td>
+                Que Node y pnpm coincidan con <code>.nvmrc</code> y <code>packageManager</code>, con
+                instrucciones de cómo corregirlo
+              </td>
+            </tr>
+            <tr>
+              <td>ESLint strict + <code>qakb/import-boundaries</code></td>
+              <td>
+                Sin <code>any</code>, sin <code>@ts-ignore</code>, imports de tipos coherentes y
+                límites entre paquetes
+              </td>
+            </tr>
+            <tr>
+              <td>Prettier (<code>endOfLine: lf</code>) + <code>.gitattributes</code></td>
+              <td>Mismo formato y saltos de línea LF en Windows y Linux</td>
+            </tr>
+            <tr>
+              <td>Typecheck</td>
+              <td>
+                El código con <code>tsc -b</code> y los tests y scripts con
+                <code>tsconfig.test.json</code>. El tsconfig no usa ninguna opción deprecada en TS
+                6.0
+              </td>
+            </tr>
+            <tr>
+              <td>Cobertura</td>
+              <td>
+                Mínimo de líneas: <b>80 %</b> en core, chunking y retrieval; <b>70 %</b> en el resto
+              </td>
+            </tr>
+            <tr>
+              <td>Coherencia de versiones</td>
+              <td>
+                Misma imagen de pgvector en compose y CI, versiones exactas, <code>.nvmrc</code>,
+                <code>engines</code> y <code>packageManager</code> alineados
+              </td>
+            </tr>
+            <tr>
+              <td>pre-commit</td>
+              <td>lint-staged ejecuta ESLint y Prettier sobre los archivos en stage</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Suites de tests</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sufijo</th>
+              <th>Suite</th>
+              <th>Notas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>*.test.ts</code></td>
+              <td>unit</td>
+              <td>Sin red ni contenedores; forma parte de <code>pnpm verify</code></td>
+            </tr>
+            <tr>
+              <td><code>*.int.test.ts</code></td>
+              <td>integration</td>
+              <td>testcontainers con Postgres + pgvector reales; requiere Docker</td>
+            </tr>
+            <tr>
+              <td><code>*.live.test.ts</code></td>
+              <td>live</td>
+              <td>APIs reales; opcional y fuera de CI</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>5. Infraestructura y CI</h2>
+      <div class="grid2">
+        <div class="card">
+          <b>Local (Windows + Docker Desktop)</b>
+          <pre><code>pnpm db:up          # compose + healthcheck
+pnpm db:migrate     # vector + unaccent
+pnpm db:migrate down 1
+pnpm db:down</code></pre>
+          <p>
+            Puerto configurable con <code>QAKB_DB_PORT</code>. Desde PG 18 el volumen se monta en
+            <code>/var/lib/postgresql</code>.
+          </p>
+        </div>
+        <div class="card">
+          <b>GitHub Actions (<code>ubuntu-24.04</code>)</b>
+          <ul>
+            <li>
+              <b>verify:</b> install con lockfile congelado y <code>pnpm verify</code>; la cobertura
+              se publica como artefacto.
+            </li>
+            <li>
+              <b>integración:</b> servicio pgvector, migraciones up → down → up y
+              <code>test:integration</code>.
+            </li>
+            <li>Azure Pipelines y Jenkins llegan en la etapa 10 (<code>ci/README.md</code>).</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>6. Decisiones registradas (ADR)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ADR</th>
+              <th>Decisión</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>0001</b> Stack y arquitectura</td>
+              <td>
+                Node 24, TS 6.0, zod 4, SDK de MCP v2, pgvector, Voyage <code>voyage-4</code> y
+                arquitectura hexagonal
+              </td>
+            </tr>
+            <tr>
+              <td><b>0002</b> Compatibilidad del toolchain</td>
+              <td>
+                typescript-eslint soporta TS 6.0, así que no hacen falta Biome ni TS 5.x. Lista de
+                las opciones que TS 6.0 depreca. Entorno: Windows nativo con nvm-windows, sin Volta
+              </td>
+            </tr>
+            <tr>
+              <td><b>0003</b> Migraciones, tests y lint</td>
+              <td>
+                <code>node-pg-migrate</code> con SQL plano. En Vitest se usa un alias por paquete en
+                lugar de <code>resolve.conditions</code>, que rompía <code>pg</code>. Regla de lint
+                propia. Scripts ejecutados con el type stripping nativo de Node. Scripts de
+                instalación de dependencias denegados
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>7. Problemas encontrados y cómo se resolvieron</h2>
+      <ul>
+        <li>
+          <b>pnpm 12 bloqueó los scripts de instalación</b> (<code>ERR_PNPM_IGNORED_BUILDS</code>):
+          ninguno hace falta, así que se denegaron explícitamente en <code>allowBuilds</code>.
+        </li>
+        <li>
+          <b>Vitest no podía cargar <code>pg</code></b> (<code
+            >Class extends value [object Module] is not a constructor</code
+          >): lo causaba sustituir las condiciones de Vite. Se cambió por un alias exacto por
+          paquete.
+        </li>
+        <li>
+          <b>Docker Desktop estaba apagado</b> al empezar: se inició y quedó documentado en el
+          README, junto con el mensaje de error que aparece en ese caso.
+        </li>
+      </ul>
+
+      <h2>8. Commits</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Hash</th>
+              <th>Mensaje</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>b3961a2</code></td>
+              <td>docs: etapa 0 — ADR de stack, PROGRESS y CLAUDE.md actualizado</td>
+            </tr>
+            <tr>
+              <td><code>b36a030</code></td>
+              <td>
+                build: monorepo pnpm con TS 6.0 estricto, vitest, ESLint y regla de límites de
+                importación
+              </td>
+            </tr>
+            <tr>
+              <td><code>8e86530</code></td>
+              <td>
+                feat(infra): Postgres + pgvector con docker compose, migraciones SQL y CLI qakb
+                doctor
+              </td>
+            </tr>
+            <tr>
+              <td><code>15b40f7</code></td>
+              <td>ci: GitHub Actions con verify e integración pgvector; docs de la etapa 1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>9. Riesgos, deuda y pendientes</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge warn">▲ Riesgo</span></td>
+              <td>
+                El workflow de GitHub nunca se ha ejecutado allí porque el repo no tiene remoto. Lo
+                que ejecuta sí se validó en local.
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge warn">▲ Riesgo</span></td>
+              <td>
+                <code>nvm use 24.22.3</code> cambió el Node <b>global</b>: los demás proyectos de la
+                máquina ahora usan Node 24.
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Pendiente</span></td>
+              <td>
+                Falta <code>.env.example</code>: los permisos impiden que el agente escriba archivos
+                <code>.env*</code>. Su contenido está en el README, en "Variables de entorno".
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Deuda</span></td>
+              <td>
+                Excepción <code>minimumReleaseAgeExclude</code> para
+                <code>eslint-config-prettier@10.1.9</code>: se puede quitar cuando la versión supere
+                la antigüedad mínima.
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Deuda</span></td>
+              <td>TypeScript queda en 6.0.3 hasta que typescript-eslint soporte ≥ 6.1 o 7.</td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Deuda</span></td>
+              <td>El workflow no tiene lint propio (actionlint); se revisará en la etapa 10.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>10. Siguiente etapa</h2>
+      <div class="card">
+        <b>Etapa 2: modelo de dominio, puertos y <code>project.yaml</code></b>
+        <p>
+          Tipos de dominio con zod como fuente de verdad (SourceDocument, Chunk, RetrievedChunk,
+          Query), puertos documentados con TSDoc y sus fakes deterministas, el esquema y el cargador
+          de <code>project.yaml</code> con perfiles <code>dev</code>, <code>ci</code> y
+          <code>prod</code>, y <code>docs/architecture.md</code> con el diagrama de puertos y
+          adaptadores.
+        </p>
+      </div>
+
+      <footer>
+        Generado a partir del estado del repositorio al cierre de la etapa 1 (2026-11-27). Fuentes:
+        <code>PROGRESS.md</code>, <code>docs/adr/0001–0003</code>, <code>README.md</code> y las
+        salidas reales de <code>pnpm verify</code> y <code>pnpm test:integration</code>.
+      </footer>
+    </main>
+    <script>
+      (function () {
+        var root = document.documentElement,
+          btn = document.getElementById('theme');
+        try {
+          var saved = localStorage.getItem('qakb-theme');
+          if (saved) root.setAttribute('data-theme', saved);
+        } catch (e) {}
+        btn.addEventListener('click', function () {
+          var dark =
+            root.getAttribute('data-theme') === 'dark' ||
+            (!root.getAttribute('data-theme') &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var next = dark ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try {
+            localStorage.setItem('qakb-theme', next);
+          } catch (e) {}
+        });
+      })();
+    </script>
+  </body>
+</html>
