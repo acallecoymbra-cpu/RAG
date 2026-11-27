@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Etapa 5 · QA Knowledge Agent</title>
+    <style>
+      :root {
+        --bg: #f7f7f5;
+        --surface: #ffffff;
+        --text: #1d1d1f;
+        --muted: #5b5b60;
+        --line: #e3e3e0;
+        --accent: #2f5fd0;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --todo: #6b4fbb;
+        --code-bg: #f0f0ec;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #141416;
+          --surface: #1d1d21;
+          --text: #ececef;
+          --muted: #a2a2aa;
+          --line: #303036;
+          --accent: #8eaaff;
+          --ok: #6fd3a0;
+          --warn: #f0b860;
+          --todo: #b9a4ff;
+          --code-bg: #26262b;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #141416;
+        --surface: #1d1d21;
+        --text: #ececef;
+        --muted: #a2a2aa;
+        --line: #303036;
+        --accent: #8eaaff;
+        --ok: #6fd3a0;
+        --warn: #f0b860;
+        --todo: #b9a4ff;
+        --code-bg: #26262b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 40px 16px 80px;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 20px;
+        margin-bottom: 28px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+        margin: 6px 0 10px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 40px 0 12px;
+      }
+      h3 {
+        font-size: 17px;
+        margin: 22px 0 8px;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .lead {
+        color: var(--muted);
+        font-size: 17px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 12px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin: 24px 0 8px;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .stat b {
+        display: block;
+        font-size: 24px;
+        line-height: 1.2;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin: 12px 0;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        margin: 12px 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 13px;
+        background: var(--code-bg);
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      code {
+        font:
+          13.5px/1.4 ui-monospace,
+          'Cascadia Code',
+          Consolas,
+          monospace;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        background: var(--code-bg);
+        border-radius: 8px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-size: 13.5px;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .todo {
+        color: var(--todo);
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 4px 0;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 12px;
+      }
+      figure {
+        margin: 16px 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      svg text {
+        font-family: system-ui, sans-serif;
+      }
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 48px;
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+      .theme-toggle {
+        float: right;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 10px;
+        cursor: pointer;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <button class="theme-toggle" type="button" id="theme">Cambiar tema</button>
+        <div class="eyebrow">QA Knowledge Agent · Etapa 5</div>
+        <h1>Embeddings, pgvector e indexación incremental</h1>
+        <p class="lead">
+          El conocimiento del equipo ya se guarda en Postgres + pgvector: solo se procesa lo que
+          cambió, cada documento se guarda en su propia transacción, un corte a mitad se completa en
+          la siguiente ejecución, no se mezclan modelos de embeddings y dos indexaciones del mismo
+          proyecto no se pisan.
+        </p>
+        <div class="meta">
+          <span>Cerrada el <b>2026-11-27</b></span>
+          <span>Repositorio: <code>acallecoymbra-cpu/RAG</code></span>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>5 / 5</b><span>criterios de aceptación</span></div>
+          <div class="stat"><b>23</b><span>tests de integración con Postgres real</span></div>
+          <div class="stat">
+            <b>97 → 0</b><span>documentos procesados en la 1.ª y 2.ª ingesta</span>
+          </div>
+          <div class="stat">
+            <b>1</b><span>defecto grave detectado en ejecución real y corregido</span>
+          </div>
+        </div>
+      </header>
+
+      <h2>1. Criterios de aceptación</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Estado</th>
+              <th>Criterio</th>
+              <th>Evidencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Primera ingesta indexa todo; segunda no hace nada; modificar actualiza solo ese;
+                borrar lo elimina
+              </td>
+              <td>
+                <code>ingest.int.test.ts</code> (Postgres real): 97 añadidos → 97 sin cambios → 1
+                actualizado / 96 sin cambios → 1 borrado
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Un fallo a mitad: la siguiente ejecución converge</td>
+              <td>
+                40 documentos cambiados, caída simulada en el 2.º lote: ejecución
+                <code>failed</code> con 16 actualizados; la siguiente actualiza 24 y la tercera no
+                hace nada
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Cambiar el modelo sin <code>--reindex</code> falla con un mensaje claro</td>
+              <td>
+                <code
+                  >✗ INDEX_MODEL_MISMATCH: El índice del proyecto 'demo' se creó con fake:hash@64
+                  (64 dimensiones)… ejecuta la ingesta con --reindex</code
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Dos ingestas concurrentes: una espera o falla de forma controlada</td>
+              <td>
+                Códigos [0, 1]; la segunda:
+                <code>✗ INDEX_LOCKED: Ya hay una indexación en curso del proyecto 'demo'…</code>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td><code>qakb doctor</code> en verde sobre la base local</td>
+              <td>
+                En el test de integración y en una ejecución real de la CLI compilada contra un
+                Postgres local (sección 3)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge warn">▲ Parcial</span></td>
+              <td><code>pnpm verify</code> completo ejecutado por el agente</td>
+              <td>
+                Bloqueado por el clasificador; pasos equivalentes en verde y CI con
+                <code>verify</code> completo
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. Decisiones del plan (todas aprobadas)</h2>
+      <div class="grid2">
+        <div class="card">
+          <b>1. Vector sin dimensión fija</b>
+          <p>
+            Una tabla para todos los proyectos e índice HNSW parcial de expresión por dimensión.
+          </p>
+        </div>
+        <div class="card">
+          <b>2. Concurrencia</b>
+          <p>La segunda indexación falla al instante con <code>INDEX_LOCKED</code>.</p>
+        </div>
+        <div class="card">
+          <b>3. Documentos borrados</b>
+          <p>Se borran por defecto; <code>tombstone</code> como opción.</p>
+        </div>
+        <div class="card">
+          <b>4. Embedder local</b>
+          <p>Protocolo <code>/v1/embeddings</code> (TEI y Ollama, verificado).</p>
+        </div>
+        <div class="card">
+          <b>5. <code>--since</code></b>
+          <p>Solo lo actualizado desde la fecha y sin borrar nada.</p>
+        </div>
+        <div class="card">
+          <b>6. Plan</b>
+          <p>Aprobado.</p>
+        </div>
+      </div>
+
+      <h2>3. Ejecución real (CLI compilada, Postgres local en Docker)</h2>
+      <figure class="card">
+        <pre><code>== ingest 1
+Indexación del proyecto 'demo-local' (perfil dev, fake:hash@1024):
+  añadidos 97 · actualizados 0 · borrados 0 · sin cambios 0 · fallidos 0
+== ingest 2
+  añadidos 0 · actualizados 0 · borrados 0 · sin cambios 97 · fallidos 0
+== doctor
+✓ Entorno válido (perfil dev, log info).
+✓ Proyecto 'demo-local' válido en el perfil dev: 6 fuentes, embedder fake (1024 dimensiones), proveedores externos: ninguno.
+✓ Base de datos: conectada; vector 0.8.7, unaccent 1.1; esquema del índice presente.
+✓ Índice: fake:hash@1024 (1024 dimensiones), coincide con la configuración.
+  Documentos 97 · chunks 102
+✓ Última indexación: succeeded hace 0 min (añadidos 0, actualizados 0, borrados 0, sin cambios 97, fallidos 0).</code></pre>
+        <p>
+          Embedder <code>fake</code> porque no hay clave de Voyage; ejecutado desde una carpeta sin
+          <code>.env</code>; el contenedor se borró al terminar.
+        </p>
+      </figure>
+
+      <h2>4. Qué se construyó</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pieza</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>@qakb/embeddings</code></td>
+              <td>
+                Voyage, OpenAI y local; lotes, timeout, reintentos con backoff y jitter,
+                <code>retry-after</code>, ritmo y concurrencia; respuestas validadas
+              </td>
+            </tr>
+            <tr>
+              <td>Migración <code>0002</code></td>
+              <td>
+                <code>documents</code>, <code>chunks</code>, <code>index_runs</code>,
+                <code>project_index_meta</code>; <code>tsv</code> generada con
+                <code>qakb_unaccent</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>PgVectorStore</code></td>
+              <td>
+                Transacción por documento, HNSW parcial por dimensión (comprobado con
+                <code>EXPLAIN</code>), búsqueda vectorial y léxica, filtros jsonb, tombstone,
+                ejecuciones, advisory lock
+              </td>
+            </tr>
+            <tr>
+              <td><code>indexProject</code></td>
+              <td>
+                Incremental por hash, sin mezclar modelos, reanudable, borrado prudente,
+                <code>index_runs</code>
+              </td>
+            </tr>
+            <tr>
+              <td>CLI</td>
+              <td>
+                <code>ingest</code> con escritura, <code>--reindex</code>, <code>--since</code>;
+                <code>doctor</code> con base de datos e índice
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>5. Problemas encontrados</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Problema</th>
+              <th>Solución</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <b>Grave:</b> una carpeta de fuente inexistente daba 0 documentos sin error y la
+                indexación podía vaciar el índice
+              </td>
+              <td>
+                Ahora es un error de ingesta y, con errores, no se borra nada; rutas absolutas
+                admitidas; tests de regresión (commit <code>6a7b8b8</code>)
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Sin índice inicializado, un documento con vectores de dimensiones mezcladas pasaba
+                la restricción CHECK
+              </td>
+              <td>
+                <code>replaceDocument</code> exige índice y la dimensión del proyecto (también en el
+                fake)
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Commit con un test en rojo (<code>e5e8d35</code>): encadené el commit con
+                <code>;</code>
+              </td>
+              <td>
+                Corregido en el commit siguiente (<code>8a3cb60</code>), explicado en su mensaje
+              </td>
+            </tr>
+            <tr>
+              <td>El test de migraciones de la etapa 1 suponía una sola migración</td>
+              <td>
+                Adaptado: <code>down 1</code> solo deshace el índice; <code>down</code> de todo y
+                <code>up</code> vuelven al estado completo
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>6. Riesgos, deuda y pendientes</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge warn">▲ Riesgo</span></td>
+              <td><code>--reindex</code> deja el índice vacío mientras se reconstruye</td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Pendiente</span></td>
+              <td>
+                Claves de proveedores (<code>VOYAGE_API_KEY</code>, <code>OPENAI_API_KEY</code>,
+                <code>ANTHROPIC_API_KEY</code>) sin documentar en <code>.env.example</code>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Deuda</span></td>
+              <td>
+                Límites de peticiones por minuto no verificados; búsqueda léxica básica (etapa 6);
+                ritmo limitado por proceso
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>7. Siguiente etapa</h2>
+      <div class="card">
+        <b>Etapa 6: recuperación híbrida, reranking y contexto con citas</b>
+        <p>
+          Fusión RRF de las búsquedas vectorial y léxica, reranking opcional, filtros, presupuesto
+          por tipo y contexto con citas para el agente.
+        </p>
+      </div>
+
+      <footer>
+        Generado al cierre de la etapa 5 (2026-11-27). Fuentes: <code>PROGRESS.md</code>,
+        <code>docs/adr/0007</code>, salidas reales de tests, CLI y CI.
+      </footer>
+    </main>
+    <script>
+      (function () {
+        var root = document.documentElement,
+          btn = document.getElementById('theme');
+        try {
+          var saved = localStorage.getItem('qakb-theme');
+          if (saved) root.setAttribute('data-theme', saved);
+        } catch (e) {}
+        btn.addEventListener('click', function () {
+          var dark =
+            root.getAttribute('data-theme') === 'dark' ||
+            (!root.getAttribute('data-theme') &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var next = dark ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try {
+            localStorage.setItem('qakb-theme', next);
+          } catch (e) {}
+        });
+      })();
+    </script>
+  </body>
+</html>

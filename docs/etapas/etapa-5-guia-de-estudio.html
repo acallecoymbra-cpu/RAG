@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guía Etapa 5 · QA Knowledge Agent</title>
+    <style>
+      :root {
+        --bg: #f7f7f5;
+        --surface: #ffffff;
+        --text: #1d1d1f;
+        --muted: #5b5b60;
+        --line: #e3e3e0;
+        --accent: #2f5fd0;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --todo: #6b4fbb;
+        --code-bg: #f0f0ec;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #141416;
+          --surface: #1d1d21;
+          --text: #ececef;
+          --muted: #a2a2aa;
+          --line: #303036;
+          --accent: #8eaaff;
+          --ok: #6fd3a0;
+          --warn: #f0b860;
+          --todo: #b9a4ff;
+          --code-bg: #26262b;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #141416;
+        --surface: #1d1d21;
+        --text: #ececef;
+        --muted: #a2a2aa;
+        --line: #303036;
+        --accent: #8eaaff;
+        --ok: #6fd3a0;
+        --warn: #f0b860;
+        --todo: #b9a4ff;
+        --code-bg: #26262b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.65 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+      nav.toc {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        max-height: 100vh;
+        overflow-y: auto;
+        padding: 32px 16px 32px 20px;
+        border-right: 1px solid var(--line);
+        font-size: 14px;
+      }
+      nav.toc ol {
+        padding-left: 18px;
+        margin: 8px 0;
+      }
+      nav.toc li {
+        margin: 4px 0;
+      }
+      nav.toc a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+      nav.toc a:hover {
+        color: var(--accent);
+      }
+      main {
+        padding: 40px 32px 96px;
+        min-width: 0;
+      }
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        nav.toc {
+          position: static;
+          max-height: none;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+          padding: 24px 16px;
+        }
+        main {
+          padding: 28px 16px 72px;
+        }
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.2;
+        margin: 6px 0 12px;
+      }
+      h2 {
+        font-size: 24px;
+        margin: 56px 0 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 19px;
+        margin: 32px 0 8px;
+      }
+      h4 {
+        font-size: 16px;
+        margin: 22px 0 6px;
+      }
+      p,
+      li {
+        max-width: 78ch;
+      }
+      a {
+        color: var(--accent);
+      }
+      code {
+        font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+        font-size: 0.9em;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      pre {
+        background: var(--code-bg);
+        padding: 14px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 12px 0 20px;
+        font-size: 14.5px;
+        display: block;
+        overflow-x: auto;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 7px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--surface);
+      }
+      .lead {
+        font-size: 18px;
+        color: var(--muted);
+      }
+      .box {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--accent);
+        border-radius: 8px;
+        padding: 12px 16px;
+        margin: 16px 0;
+      }
+      .box.ok {
+        border-left-color: var(--ok);
+      }
+      .box.warn {
+        border-left-color: var(--warn);
+      }
+      .box.todo {
+        border-left-color: var(--todo);
+      }
+      .box > :first-child {
+        margin-top: 0;
+      }
+      .box > :last-child {
+        margin-bottom: 0;
+      }
+      .label {
+        font-weight: 700;
+      }
+      details {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin: 10px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 14px;
+      }
+      .card h4 {
+        margin-top: 0;
+      }
+      .muted {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <nav class="toc" aria-label="Índice">
+        <div class="eyebrow">Índice</div>
+        <ol>
+          <li><a href="#intro">Cómo usar esta guía</a></li>
+          <li><a href="#conceptos">Conceptos desde cero</a></li>
+          <li><a href="#flujo">El flujo completo</a></li>
+          <li><a href="#embedders">Los embedders</a></li>
+          <li><a href="#red">Red: reintentos, ritmo y concurrencia</a></li>
+          <li><a href="#esquema">El esquema en Postgres</a></li>
+          <li><a href="#hnsw">Vectores sin dimensión fija y HNSW</a></li>
+          <li><a href="#busqueda">Búsqueda vectorial y léxica</a></li>
+          <li><a href="#incremental">Indexación incremental</a></li>
+          <li><a href="#fallos">Fallos y convergencia</a></li>
+          <li><a href="#modelos">Sin mezclar modelos</a></li>
+          <li><a href="#lock">Bloqueo entre procesos</a></li>
+          <li><a href="#cli">La CLI: ingest y doctor</a></li>
+          <li><a href="#tests">Los tests</a></li>
+          <li><a href="#problemas">Problemas reales</a></li>
+          <li><a href="#laboratorio">Laboratorio</a></li>
+          <li><a href="#autoevaluacion">Autoevaluación</a></li>
+          <li><a href="#glosario">Glosario</a></li>
+        </ol>
+      </nav>
+      <main>
+        <header>
+          <div class="eyebrow">QA Knowledge Agent · Guía de estudio</div>
+          <h1>Etapa 5: embeddings, pgvector e indexación incremental</h1>
+          <p class="lead">
+            Cómo se convierte un chunk en un vector, dónde y cómo se guarda, y cómo se consigue que
+            indexar sea incremental, idempotente, reanudable y seguro aunque dos procesos lo
+            intenten a la vez o el proceso muera a la mitad.
+          </p>
+          <p class="muted">Estado: 2026-11-27 · ADR 0007.</p>
+        </header>
+
+        <h2 id="intro">1. Cómo usar esta guía</h2>
+        <ol>
+          <li><strong>Primera pasada:</strong> secciones 2, 3 y 9.</li>
+          <li>
+            <strong>Segunda pasada:</strong> 4 a 13 con <code>packages/embeddings</code>,
+            <code>packages/store</code> y
+            <code>packages/ingest/src/index-project.ts</code> abiertos.
+          </li>
+          <li><strong>Práctica:</strong> 16 (requiere Docker).</li>
+        </ol>
+        <div class="box">
+          <p>
+            <span class="label">Idea central.</span> Indexar es caro (cada embedding cuesta) y
+            frágil (red, procesos que mueren). La etapa 5 hace que el índice sea siempre un reflejo
+            correcto de las fuentes y que llegar a ese estado cueste solo lo que cambió.
+          </p>
+        </div>
+
+        <h2 id="conceptos">2. Conceptos desde cero</h2>
+        <h3>2.1 Embedding y búsqueda vectorial</h3>
+        <p>
+          Un modelo convierte un texto en un vector (aquí, 1024 números). Buscar es convertir la
+          consulta en vector y encontrar los vectores más cercanos por
+          <strong>distancia coseno</strong> (<code>&lt;=&gt;</code> en pgvector; similitud = 1 −
+          distancia).
+        </p>
+        <h3>2.2 Índice aproximado (HNSW)</h3>
+        <p>
+          Comparar la consulta con todos los vectores es exacto pero lento. HNSW es un grafo por
+          capas que encuentra vecinos cercanos visitando una fracción de los nodos: rapidísimo y
+          casi siempre correcto. Parámetro clave de búsqueda: <code>hnsw.ef_search</code> (40 por
+          defecto).
+        </p>
+        <h3>2.3 Idempotencia e incrementalidad</h3>
+        <p>
+          <strong>Idempotente:</strong> ejecutar dos veces deja lo mismo.
+          <strong>Incremental:</strong> solo se trabaja sobre lo que cambió. El
+          <code>contentHash</code> de la etapa 3 es la pieza que permite ambas.
+        </p>
+        <h3>2.4 Transacción</h3>
+        <p>
+          Un grupo de cambios que se aplica entero o no se aplica (<code>BEGIN</code> …
+          <code>COMMIT</code> / <code>ROLLBACK</code>). Aquí: un documento y todos sus chunks.
+        </p>
+        <h3>2.5 Advisory lock</h3>
+        <p>
+          Un candado de Postgres identificado por un número que la aplicación decide. No bloquea
+          filas ni tablas: sirve para que dos procesos se pongan de acuerdo. Si el proceso muere, la
+          conexión se cierra y el candado se libera solo.
+        </p>
+
+        <h2 id="flujo">3. El flujo completo</h2>
+        <pre><code>qakb ingest --project demo-bank
+ └─ withProjectLock (pg_try_advisory_lock)            ← otro proceso: INDEX_LOCKED
+     ├─ ¿modelo del índice = modelo configurado?       ← no: INDEX_MODEL_MISMATCH (salvo --reindex)
+     ├─ startRun → index_runs (running)
+     ├─ ingestProject (etapa 3): documentos enmascarados + hash
+     ├─ getDocumentHashes → ¿cuáles cambiaron?
+     ├─ por lotes de 16 documentos:
+     │    chunk → (contextualize) → embed(textForIndexing) → replaceDocument (1 transacción por doc)
+     ├─ ausentes en la fuente → delete / tombstone      (nunca con --since ni con errores de ingesta)
+     └─ finishRun → index_runs (succeeded / failed, contadores, errores)</code></pre>
+
+        <h2 id="embedders">4. Los embedders</h2>
+        <table>
+          <tr>
+            <th>Proveedor</th>
+            <th>Petición</th>
+            <th>Lotes</th>
+            <th>Consulta / documento</th>
+          </tr>
+          <tr>
+            <td>Voyage</td>
+            <td>
+              <code>input</code>, <code>model</code>, <code>input_type</code>,
+              <code>output_dimension</code>, <code>output_dtype: float</code>
+            </td>
+            <td>1.000 textos; 320K tokens (<code>voyage-4</code>)</td>
+            <td>Sí (<code>input_type</code>)</td>
+          </tr>
+          <tr>
+            <td>OpenAI</td>
+            <td>
+              <code>input</code>, <code>model</code>, <code>encoding_format</code>,
+              <code>dimensions</code> (solo <code>text-embedding-3</code>)
+            </td>
+            <td>2.048 entradas; 300.000 tokens</td>
+            <td>No</td>
+          </tr>
+          <tr>
+            <td>Local (TEI, Ollama)</td>
+            <td>igual que OpenAI, sin <code>dimensions</code></td>
+            <td>32 por defecto (máximo de TEI)</td>
+            <td>No</td>
+          </tr>
+          <tr>
+            <td>Fake</td>
+            <td>—</td>
+            <td>—</td>
+            <td>Sí (el vector depende del tipo)</td>
+          </tr>
+        </table>
+        <ul>
+          <li>
+            Todos comparten <code>HttpEmbedder</code>: agrupa, envía,
+            <strong>valida con zod</strong>, reordena por <code>index</code> (la respuesta puede
+            venir desordenada) y comprueba que cada vector tenga la dimensión configurada.
+          </li>
+          <li>
+            <code>modelId</code> = <code>proveedor:modelo@dimensión</code>, por ejemplo
+            <code>voyage:voyage-4@1024</code>. Es la identidad que se guarda junto a cada vector.
+          </li>
+          <li>
+            <code>embedderModelId(config)</code> calcula ese ID sin crear el embedder (sin claves):
+            lo usa <code>doctor</code>.
+          </li>
+          <li>
+            El margen del 80 % sobre los límites de tokens existe porque los tokens se
+            <em>estiman</em> (ADR 0006).
+          </li>
+        </ul>
+
+        <h2 id="red">5. Red: reintentos, ritmo y concurrencia</h2>
+        <table>
+          <tr>
+            <th>Mecanismo</th>
+            <th>Detalle</th>
+          </tr>
+          <tr>
+            <td>Timeout por intento</td>
+            <td>
+              <code>AbortSignal.timeout(60 s)</code>, combinado con la cancelación del usuario
+              (<code>AbortSignal.any</code>)
+            </td>
+          </tr>
+          <tr>
+            <td>Reintentos</td>
+            <td>Solo 408, 409, 429, 5xx y errores de red; 3 por defecto</td>
+          </tr>
+          <tr>
+            <td>Espera</td>
+            <td>
+              <code>retry-after-ms</code> o <code>retry-after</code> si el servidor los envía; si
+              no, 0,5 s · 2ⁿ (máx. 8 s) con jitter de hasta −25 %
+            </td>
+          </tr>
+          <tr>
+            <td>Ritmo</td>
+            <td>
+              <code>requestsPerMinute</code>: separa los inicios de petición al menos 60 000/rpm ms
+            </td>
+          </tr>
+          <tr>
+            <td>Concurrencia</td>
+            <td>Como mucho 2 peticiones a la vez (configurable)</td>
+          </tr>
+          <tr>
+            <td>Errores</td>
+            <td>
+              <code>ExternalServiceError</code> con <code>status</code> y <code>retryable</code>,
+              sin cuerpos (podrían contener texto)
+            </td>
+          </tr>
+        </table>
+        <p>
+          El <strong>jitter</strong> evita que muchos clientes reintenten en el mismo instante y
+          vuelvan a saturar al proveedor.
+        </p>
+
+        <h2 id="esquema">6. El esquema en Postgres</h2>
+        <table>
+          <tr>
+            <th>Tabla</th>
+            <th>Para qué</th>
+            <th>Detalles</th>
+          </tr>
+          <tr>
+            <td><code>documents</code></td>
+            <td>Un documento indexado</td>
+            <td>
+              PK (<code>project_id</code>, <code>id</code>), <code>content_hash</code>,
+              <code>classification</code>, <code>status</code> active/deleted
+            </td>
+          </tr>
+          <tr>
+            <td><code>chunks</code></td>
+            <td>Fragmentos con su vector</td>
+            <td>
+              FK al documento con <code>ON DELETE CASCADE</code>; <code>embedding vector</code>,
+              <code>dims</code>, <code>embedding_model</code>; <code>tsv</code> generada
+            </td>
+          </tr>
+          <tr>
+            <td><code>index_runs</code></td>
+            <td>Historial de ejecuciones</td>
+            <td>Estado, contadores y errores en jsonb</td>
+          </tr>
+          <tr>
+            <td><code>project_index_meta</code></td>
+            <td>Modelo y dimensión del proyecto</td>
+            <td>1 fila por proyecto</td>
+          </tr>
+        </table>
+        <p>
+          La columna <code>tsv</code> se calcula sola (<code>GENERATED ALWAYS … STORED</code>). Usa
+          <code>qakb_unaccent</code>, un envoltorio <code>IMMUTABLE</code> de <code>unaccent</code>:
+          Postgres solo admite funciones inmutables en columnas generadas, y
+          <code>unaccent()</code> no lo es porque su diccionario podría cambiar.
+        </p>
+
+        <h2 id="hnsw">7. Vectores sin dimensión fija y HNSW</h2>
+        <pre><code>embedding vector NOT NULL, dims integer NOT NULL, CHECK (vector_dims(embedding) = dims)
+
+CREATE INDEX chunks_embedding_hnsw_1024 ON chunks
+  USING hnsw ((embedding::vector(1024)) vector_cosine_ops) WHERE dims = 1024;</code></pre>
+        <ul>
+          <li>Varios proyectos con modelos de distinta dimensión conviven en la misma tabla.</li>
+          <li>
+            Un índice HNSW exige vectores de igual dimensión: por eso es
+            <strong>de expresión</strong> (el cast) y <strong>parcial</strong> (<code
+              >WHERE dims = D</code
+            >). Es el patrón que documenta pgvector.
+          </li>
+          <li>
+            La consulta debe repetir el mismo cast y el mismo predicado; si no, el planificador no
+            puede usar el índice. Un test lo comprueba con <code>EXPLAIN</code>.
+          </li>
+          <li>
+            El índice se crea al inicializar el proyecto
+            (<code>initIndex</code>/<code>resetIndex</code>). La dimensión se valida como entero
+            (1-2000) antes de interpolarla en el SQL.
+          </li>
+        </ul>
+
+        <h2 id="busqueda">8. Búsqueda vectorial y léxica</h2>
+        <ul>
+          <li>
+            <strong>Vectorial:</strong> orden por
+            <code>(embedding::vector(D)) &lt;=&gt; consulta</code>, solo documentos activos del
+            proyecto, filtros opcionales. Con filtros, HNSW filtra <em>después</em> de recorrer el
+            índice; <code>SET LOCAL hnsw.iterative_scan = strict_order</code> (pgvector ≥ 0.8) hace
+            que siga buscando hasta reunir <code>topK</code>.
+          </li>
+          <li>
+            <strong>Léxica:</strong> <code>plainto_tsquery</code> une términos con AND; para
+            encontrar candidatos interesa OR, así que se reemplaza <code>&amp;</code> por
+            <code>|</code>. Orden por <code>ts_rank_cd</code>. Se afinará en la etapa 6.
+          </li>
+          <li>
+            <strong>Filtros por metadatos:</strong>
+            <code>metadata -&gt; 'clave' @&gt; valor</code> sirve para igualdad de escalares y para
+            «la lista contiene» (<code>["a","b"] @&gt; "a"</code>).
+          </li>
+        </ul>
+
+        <h2 id="incremental">9. Indexación incremental</h2>
+        <table>
+          <tr>
+            <th>Situación</th>
+            <th>Qué pasa</th>
+            <th>Contador</th>
+          </tr>
+          <tr>
+            <td>Hash igual</td>
+            <td>Nada</td>
+            <td>sin cambios</td>
+          </tr>
+          <tr>
+            <td>Documento nuevo</td>
+            <td>Chunk, embed, <code>replaceDocument</code></td>
+            <td>añadidos</td>
+          </tr>
+          <tr>
+            <td>Hash distinto</td>
+            <td>Igual, sustituyendo chunks</td>
+            <td>actualizados</td>
+          </tr>
+          <tr>
+            <td>Ya no está en la fuente</td>
+            <td>Borrado o tombstone</td>
+            <td>borrados</td>
+          </tr>
+          <tr>
+            <td>Error reintentable del embedder</td>
+            <td>El lote queda sin tocar</td>
+            <td>fallidos</td>
+          </tr>
+        </table>
+        <p>
+          El hash incluye la versión de las reglas de PII y normalización (ADR 0005): cambiar las
+          reglas actualiza lo afectado sin un mecanismo aparte.
+        </p>
+        <div class="box warn">
+          <p>
+            <span class="label">Borrado prudente.</span> No se borra nada si la ingesta tuvo errores
+            (un archivo ilegible o una carpeta que no existe) ni con <code>--since</code> (no se ve
+            la fuente completa). Borrar de más es peor que borrar de menos: lo que sobra se limpia
+            en la siguiente ejecución sana.
+          </p>
+        </div>
+
+        <h2 id="fallos">10. Fallos y convergencia</h2>
+        <ul>
+          <li>
+            <code>replaceDocument</code> guarda documento y chunks en
+            <strong>una transacción</strong>: el hash de un documento nunca queda registrado sin sus
+            chunks.
+          </li>
+          <li>
+            Si el proceso muere tras 16 documentos de 40, esos 16 quedan; la ejecución queda
+            <code>failed</code>; la siguiente compara hashes y procesa los 24 restantes. Nada se
+            duplica (las claves primarias y el borrado previo de chunks lo garantizan).
+          </li>
+          <li>
+            Un error reintentable del embedder (ya reintentado) marca su lote como fallido y la
+            ejecución sigue; cualquier otro error la detiene.
+          </li>
+        </ul>
+
+        <h2 id="modelos">11. Sin mezclar modelos</h2>
+        <p>
+          Comparar un vector de Voyage con uno de OpenAI no tiene sentido: viven en espacios
+          distintos. <code>project_index_meta</code> fija el modelo del proyecto; si la
+          configuración cambia, <code>INDEX_MODEL_MISMATCH</code> con instrucciones.
+          <code>--reindex</code> borra el índice del proyecto y lo reconstruye.
+          <code>doctor</code> también avisa si hay vectores de varios modelos.
+        </p>
+
+        <h2 id="lock">12. Bloqueo entre procesos</h2>
+        <pre><code>SELECT pg_try_advisory_lock(hashtextextended('qakb:index:demo-bank', 0));  -- true / false</code></pre>
+        <ul>
+          <li>
+            <code>try</code>: no espera. Si otro proceso lo tiene,
+            <code>INDEX_LOCKED</code> (decisión 2).
+          </li>
+          <li>
+            El candado es de sesión: se toma y se libera en la misma conexión; si el proceso muere,
+            se libera solo.
+          </li>
+          <li>Es por proyecto: dos proyectos distintos sí pueden indexarse a la vez.</li>
+        </ul>
+
+        <h2 id="cli">13. La CLI: ingest y doctor</h2>
+        <pre><code>qakb ingest --project &lt;id&gt; [--reindex] [--since 2026-11-01] [--contextualize]
+qakb ingest --project &lt;id&gt; --dry-run
+qakb doctor --project &lt;id&gt;</code></pre>
+        <p>
+          <code>doctor</code> comprueba conexión, extensiones, tablas, modelo del índice frente a
+          configuración, conteos por tipo, varios modelos y la última ejecución (estado y
+          antigüedad). Si no conecta, no muestra el mensaje del driver: podría contener la URL con
+          la contraseña.
+        </p>
+
+        <h2 id="tests">14. Los tests</h2>
+        <table>
+          <tr>
+            <th>Archivo</th>
+            <th>Qué prueba</th>
+          </tr>
+          <tr>
+            <td><code>embeddings.test.ts</code></td>
+            <td>
+              Backoff, reintentos, timeout, cancelación, ritmo, concurrencia, lotes, orden,
+              dimensiones, factory
+            </td>
+          </tr>
+          <tr>
+            <td><code>pgvector-store.int.test.ts</code></td>
+            <td>
+              Postgres real: índice parcial (incluido <code>EXPLAIN</code>), transacción,
+              dimensiones, búsquedas, filtros, tombstone, ejecuciones, lock, reset
+            </td>
+          </tr>
+          <tr>
+            <td><code>index-project.test.ts</code></td>
+            <td>
+              Pipeline con fakes: incremental, tombstone, convergencia, lote reintentable, errores
+              de ingesta, fuente inexistente, modelos, <code>--since</code>, concurrencia, contexto
+            </td>
+          </tr>
+          <tr>
+            <td><code>ingest.int.test.ts</code></td>
+            <td>Los 5 criterios de punta a punta con la CLI y Postgres real</td>
+          </tr>
+          <tr>
+            <td><code>run.test.ts</code></td>
+            <td>
+              <code>doctor</code> (bien, sin extensiones, sin conexión, otro modelo, ejecución
+              fallida) e <code>ingest</code> con almacén en memoria
+            </td>
+          </tr>
+          <tr>
+            <td><code>voyage.live.test.ts</code></td>
+            <td>
+              Voyage real con clave: dimensión, normalización y estimación de tokens frente a
+              <code>usage.total_tokens</code>
+            </td>
+          </tr>
+        </table>
+
+        <h2 id="problemas">15. Problemas reales</h2>
+        <details>
+          <summary>La fuente que «desaparecía» (grave)</summary>
+          <p>
+            En la ejecución real, una ruta absoluta en <code>connector.path</code> se convirtió con
+            <code>join</code> en una carpeta inexistente. Resultado: 0 documentos, 0 errores. Con un
+            índice lleno, la indexación incremental habría <strong>borrado todo</strong>. Ahora una
+            carpeta inexistente es un error, con errores no se borra nada, y las rutas se resuelven
+            con <code>resolve</code>. <strong>Lección:</strong> «no encontré nada» y «no pude mirar»
+            deben ser cosas distintas.
+          </p>
+        </details>
+        <details>
+          <summary>Dimensiones mezcladas sin índice inicializado</summary>
+          <p>
+            La restricción <code>CHECK (vector_dims(embedding) = dims)</code> valida cada fila, no
+            la coherencia entre filas. Un documento con un vector de otra dimensión pasaba si el
+            proyecto no tenía metadatos. Ahora <code>replaceDocument</code> exige el índice
+            inicializado.
+          </p>
+        </details>
+        <details>
+          <summary>Un commit con un test en rojo</summary>
+          <p>
+            Encadené <code>vitest …; git commit</code> con <code>;</code> en vez de
+            <code>&amp;&amp;</code>, así que el commit se hizo aunque fallara un test. Se corrigió
+            en el commit siguiente, explicado en su mensaje. <strong>Lección:</strong> en cadenas de
+            verificación, siempre <code>&amp;&amp;</code>.
+          </p>
+        </details>
+        <details>
+          <summary>El test de migraciones de la etapa 1</summary>
+          <p>
+            Suponía una sola migración. Con dos, <code>down 1</code> solo deshace el índice. Se
+            adaptó para probar ambas cosas.
+          </p>
+        </details>
+
+        <h2 id="laboratorio">16. Laboratorio (Docker)</h2>
+        <ol>
+          <li>
+            <code>pnpm db:up; pnpm db:migrate</code>. Crea un proyecto con
+            <code>embedder: { provider: fake, dimensions: 64 }</code> que apunte al corpus de
+            <code>demo-bank</code>.
+          </li>
+          <li>
+            <code>pnpm qakb ingest --project &lt;id&gt;</code> dos veces. Compara los contadores.
+          </li>
+          <li>
+            Edita un bug y repite. ¿Cuántos se actualizan? Mira <code>index_runs</code> en psql.
+          </li>
+          <li>
+            Borra un test case y repite. Luego cambia a
+            <code>store.deletedDocuments: tombstone</code>, borra otro y mira la columna
+            <code>status</code>.
+          </li>
+          <li>
+            Cambia <code>dimensions</code> a 32. ¿Qué dice <code>ingest</code>? ¿Y
+            <code>doctor</code>? Arréglalo con <code>--reindex</code>.
+          </li>
+          <li>Lanza dos <code>ingest</code> a la vez en dos terminales.</li>
+          <li>
+            En psql:
+            <code
+              >EXPLAIN SELECT id FROM chunks WHERE dims = 64 ORDER BY (embedding::vector(64))
+              &lt;=&gt; (SELECT embedding::vector(64) FROM chunks LIMIT 1) LIMIT 5;</code
+            >. ¿Aparece el índice HNSW?
+          </li>
+          <li>
+            Pon una ruta inexistente en una fuente y ejecuta <code>ingest</code>. ¿Se borra algo?
+          </li>
+        </ol>
+
+        <h2 id="autoevaluacion">17. Autoevaluación</h2>
+        <details>
+          <summary>
+            1. ¿Por qué una transacción por documento y no una para toda la ingesta?
+          </summary>
+          <p>
+            Para conservar el progreso si algo falla: una transacción global desharía todo lo hecho.
+          </p>
+        </details>
+        <details>
+          <summary>2. ¿Qué hace que la ingesta sea reanudable sin duplicar?</summary>
+          <p>
+            El hash se guarda con los chunks en la misma transacción; la siguiente ejecución compara
+            hashes y solo procesa lo pendiente; las claves primarias y el borrado previo de chunks
+            evitan duplicados.
+          </p>
+        </details>
+        <details>
+          <summary>3. ¿Por qué el índice HNSW es parcial y de expresión?</summary>
+          <p>
+            Porque la columna no tiene dimensión fija y HNSW exige una dimensión: el cast fija la
+            dimensión y el <code>WHERE dims = D</code> limita el índice a esas filas.
+          </p>
+        </details>
+        <details>
+          <summary>4. ¿Por qué no se borra nada con <code>--since</code>?</summary>
+          <p>
+            Porque solo se mira una parte de la fuente; lo que no se ve no está necesariamente
+            borrado.
+          </p>
+        </details>
+        <details>
+          <summary>
+            5. ¿Por qué <code>pg_try_advisory_lock</code> y no <code>pg_advisory_lock</code>?
+          </summary>
+          <p>
+            El primero no espera: la segunda indexación falla al instante con un mensaje claro en
+            vez de quedarse colgada.
+          </p>
+        </details>
+        <details>
+          <summary>
+            6. ¿Por qué se reordena por <code>index</code> la respuesta de embeddings?
+          </summary>
+          <p>
+            El proveedor puede devolverla en otro orden; el índice indica a qué texto corresponde
+            cada vector.
+          </p>
+        </details>
+        <details>
+          <summary>
+            7. ¿Qué pasa si cambias de Voyage a un modelo local sin <code>--reindex</code>?
+          </summary>
+          <p>
+            La indexación falla con <code>INDEX_MODEL_MISMATCH</code>: no se mezclan vectores de
+            modelos distintos.
+          </p>
+        </details>
+        <details>
+          <summary>8. ¿Por qué <code>qakb_unaccent</code> en vez de <code>unaccent</code>?</summary>
+          <p>
+            Las columnas generadas exigen funciones <code>IMMUTABLE</code>; el envoltorio con el
+            diccionario explícito lo es.
+          </p>
+        </details>
+
+        <h2 id="glosario">18. Glosario</h2>
+        <table>
+          <tr>
+            <th>Término</th>
+            <th>Definición</th>
+          </tr>
+          <tr>
+            <td>HNSW</td>
+            <td>Índice de vecinos aproximados en grafo por capas</td>
+          </tr>
+          <tr>
+            <td>Índice parcial</td>
+            <td>Índice que solo cubre las filas que cumplen un <code>WHERE</code></td>
+          </tr>
+          <tr>
+            <td>Índice de expresión</td>
+            <td>Índice sobre el resultado de una expresión (aquí, un cast)</td>
+          </tr>
+          <tr>
+            <td>Escaneo iterativo</td>
+            <td>
+              pgvector ≥ 0.8: seguir recorriendo el índice hasta reunir suficientes resultados tras
+              filtrar
+            </td>
+          </tr>
+          <tr>
+            <td>Advisory lock</td>
+            <td>Candado cooperativo de Postgres definido por la aplicación</td>
+          </tr>
+          <tr>
+            <td>Tombstone</td>
+            <td>Marcar algo como borrado sin eliminar la fila</td>
+          </tr>
+          <tr>
+            <td>Reanudable</td>
+            <td>Que tras un corte, la siguiente ejecución completa lo pendiente</td>
+          </tr>
+          <tr>
+            <td>Jitter</td>
+            <td>Azar añadido a las esperas entre reintentos</td>
+          </tr>
+        </table>
+      </main>
+    </div>
+  </body>
+</html>
