@@ -15,6 +15,11 @@
     "dist"
   ],
   "dependencies": {
-    "@qakb/core": "workspace:*"
+    "@qakb/core": "workspace:*",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@qakb/ingest": "workspace:*",
+    "@types/node": "24.19.4"
   }
 }

@@ -8,3 +8,6 @@ reports/
 *.log
 *.tsbuildinfo
 files.zip
+
+# Caché persistente (contexto del LLM, etapa 4)
+.qakb-cache/

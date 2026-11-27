@@ -258,6 +258,16 @@ importers:
       '@qakb/core':
         specifier: workspace:*
         version: link:../core
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+    devDependencies:
+      '@qakb/ingest':
+        specifier: workspace:*
+        version: link:../ingest
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
 
   packages/core:
     dependencies:
