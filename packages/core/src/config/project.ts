@@ -180,6 +180,18 @@ const ContextualizationSchema = z
   })
   .meta({ description: 'Contextualización de fragmentos con el LLM (coste y caché).' });
 
+const RateLimitFields = {
+  requestsPerMinute: z.int().positive().optional().meta({
+    description: 'Límite de peticiones por minuto al proveedor (sin límite si se omite).',
+  }),
+  concurrency: z
+    .int()
+    .min(1)
+    .max(16)
+    .optional()
+    .meta({ description: 'Peticiones simultáneas (por defecto, 2).' }),
+};
+
 const VoyageEmbedderSchema = z.strictObject({
   provider: z.literal('voyage'),
   model: z
@@ -189,6 +201,7 @@ const VoyageEmbedderSchema = z.strictObject({
     description: 'Voyage 4 admite 256, 512, 1024 o 2048; pgvector indexa hasta 2000.',
   }),
   apiKeyEnv: EnvVarNameSchema.default('VOYAGE_API_KEY'),
+  ...RateLimitFields,
 });
 
 const OpenAiEmbedderSchema = z.strictObject({
@@ -196,13 +209,23 @@ const OpenAiEmbedderSchema = z.strictObject({
   model: z.string().min(1),
   dimensions: z.int().positive(),
   apiKeyEnv: EnvVarNameSchema.default('OPENAI_API_KEY'),
+  ...RateLimitFields,
 });
 
 const LocalEmbedderSchema = z.strictObject({
   provider: z.literal('local'),
-  baseUrl: HttpUrlSchema.meta({ description: 'Servidor compatible (TEI u Ollama).' }),
+  baseUrl: HttpUrlSchema.meta({
+    description: 'Servidor con /v1/embeddings compatible con OpenAI (TEI u Ollama).',
+  }),
   model: z.string().min(1),
   dimensions: z.int().positive(),
+  apiKeyEnv: EnvVarNameSchema.optional().meta({
+    description: 'Variable con la clave, si el servidor la exige (TEI --api-key).',
+  }),
+  batchSize: z.int().min(1).max(2048).optional().meta({
+    description: 'Textos por petición (por defecto, 32: el máximo por defecto de TEI).',
+  }),
+  ...RateLimitFields,
 });
 
 const FakeEmbedderSchema = z.strictObject({
@@ -341,8 +364,12 @@ export const ProjectConfigSchema = z
       .strictObject({
         kind: z.literal('pgvector').default('pgvector'),
         databaseUrlEnv: EnvVarNameSchema.default('DATABASE_URL'),
+        deletedDocuments: z.enum(['delete', 'tombstone']).default('delete').meta({
+          description:
+            'Documentos que desaparecen de la fuente: delete los borra; tombstone los marca como borrados.',
+        }),
       })
-      .default({ kind: 'pgvector', databaseUrlEnv: 'DATABASE_URL' }),
+      .default({ kind: 'pgvector', databaseUrlEnv: 'DATABASE_URL', deletedDocuments: 'delete' }),
     retrieval: RetrievalSchema.default({
       topK: 10,
       candidates: 50,

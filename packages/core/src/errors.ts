@@ -14,6 +14,10 @@ export const ErrorCode = {
   IngestDocumentInvalid: 'INGEST_DOCUMENT_INVALID',
   /** Un servicio externo (LLM, embeddings…) falló tras agotar los reintentos. */
   ExternalServiceFailed: 'EXTERNAL_SERVICE_FAILED',
+  /** Otra indexación del mismo proyecto está en curso (advisory lock ocupado). */
+  IndexLocked: 'INDEX_LOCKED',
+  /** El índice se creó con otro modelo o dimensión de embeddings: hace falta `--reindex`. */
+  IndexModelMismatch: 'INDEX_MODEL_MISMATCH',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -105,5 +109,39 @@ export class ExternalServiceError extends AppError {
     this.provider = provider;
     this.status = details.status;
     this.retryable = details.retryable;
+  }
+}
+
+/** Otra indexación del mismo proyecto está en curso. La segunda falla de forma controlada. */
+export class IndexLockedError extends AppError {
+  readonly projectId: string;
+
+  constructor(projectId: string) {
+    super(
+      ErrorCode.IndexLocked,
+      `Ya hay una indexación en curso del proyecto '${projectId}'. Espera a que termine y vuelve a intentarlo.`,
+    );
+    this.projectId = projectId;
+  }
+}
+
+/** El índice existente usa otro modelo o dimensión: mezclar vectores no tiene sentido. */
+export class IndexModelMismatchError extends AppError {
+  readonly indexed: { readonly embeddingModel: string; readonly dimensions: number };
+  readonly configured: { readonly embeddingModel: string; readonly dimensions: number };
+
+  constructor(
+    projectId: string,
+    indexed: { embeddingModel: string; dimensions: number },
+    configured: { embeddingModel: string; dimensions: number },
+  ) {
+    super(
+      ErrorCode.IndexModelMismatch,
+      `El índice del proyecto '${projectId}' se creó con ${indexed.embeddingModel} (${indexed.dimensions} dimensiones) ` +
+        `y la configuración usa ${configured.embeddingModel} (${configured.dimensions}). ` +
+        'No se mezclan modelos: ejecuta la ingesta con --reindex para reconstruir el índice.',
+    );
+    this.indexed = indexed;
+    this.configured = configured;
   }
 }

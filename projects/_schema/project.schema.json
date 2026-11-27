@@ -322,6 +322,18 @@
               "type": "string",
               "pattern": "^[A-Z_][A-Z0-9_]*$",
               "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+            },
+            "requestsPerMinute": {
+              "description": "Límite de peticiones por minuto al proveedor (sin límite si se omite).",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "concurrency": {
+              "description": "Peticiones simultáneas (por defecto, 2).",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
             }
           },
           "required": [
@@ -350,6 +362,18 @@
               "type": "string",
               "pattern": "^[A-Z_][A-Z0-9_]*$",
               "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+            },
+            "requestsPerMinute": {
+              "description": "Límite de peticiones por minuto al proveedor (sin límite si se omite).",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "concurrency": {
+              "description": "Peticiones simultáneas (por defecto, 2).",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
             }
           },
           "required": [
@@ -369,7 +393,7 @@
             "baseUrl": {
               "type": "string",
               "format": "uri",
-              "description": "Servidor compatible (TEI u Ollama)."
+              "description": "Servidor con /v1/embeddings compatible con OpenAI (TEI u Ollama)."
             },
             "model": {
               "type": "string",
@@ -379,6 +403,29 @@
               "type": "integer",
               "exclusiveMinimum": 0,
               "maximum": 9007199254740991
+            },
+            "apiKeyEnv": {
+              "description": "Variable con la clave, si el servidor la exige (TEI --api-key).",
+              "type": "string",
+              "pattern": "^[A-Z_][A-Z0-9_]*$"
+            },
+            "batchSize": {
+              "description": "Textos por petición (por defecto, 32: el máximo por defecto de TEI).",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2048
+            },
+            "requestsPerMinute": {
+              "description": "Límite de peticiones por minuto al proveedor (sin límite si se omite).",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "concurrency": {
+              "description": "Peticiones simultáneas (por defecto, 2).",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
             }
           },
           "required": [
@@ -414,7 +461,8 @@
     "store": {
       "default": {
         "kind": "pgvector",
-        "databaseUrlEnv": "DATABASE_URL"
+        "databaseUrlEnv": "DATABASE_URL",
+        "deletedDocuments": "delete"
       },
       "type": "object",
       "properties": {
@@ -428,6 +476,15 @@
           "type": "string",
           "pattern": "^[A-Z_][A-Z0-9_]*$",
           "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+        },
+        "deletedDocuments": {
+          "default": "delete",
+          "description": "Documentos que desaparecen de la fuente: delete los borra; tombstone los marca como borrados.",
+          "type": "string",
+          "enum": [
+            "delete",
+            "tombstone"
+          ]
         }
       },
       "additionalProperties": false

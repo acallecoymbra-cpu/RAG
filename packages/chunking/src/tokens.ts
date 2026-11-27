@@ -9,14 +9,10 @@
  *
  * Además, los chunkers usan solo el 90 % del máximo configurado (`tokenBudget`).
  */
-export const CHARS_PER_TOKEN = 3;
-export const TOKEN_SAFETY_MARGIN = 0.9;
+import { CHARS_PER_TOKEN, estimateTokens } from '@qakb/core';
 
-/** Tokens estimados de un texto. */
-export function estimateTokens(text: string): number {
-  if (text === '') return 0;
-  return Math.ceil([...text].length / CHARS_PER_TOKEN);
-}
+export { CHARS_PER_TOKEN, estimateTokens };
+export const TOKEN_SAFETY_MARGIN = 0.9;
 
 /** Presupuesto efectivo de tokens para un máximo configurado (con margen de seguridad). */
 export function tokenBudget(maxTokens: number): number {

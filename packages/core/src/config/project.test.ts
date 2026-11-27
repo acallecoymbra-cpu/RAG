@@ -133,7 +133,11 @@ describe('esquema: estructura y valores por defecto', () => {
     expect(config.pii.personFields).toEqual([]);
     expect(config.pii.personLabels).toEqual(['Cliente', 'Titular', 'Customer', 'Account holder']);
     expect(config.retrieval).toMatchObject({ topK: 10, candidates: 50, rrfK: 60, budget: {} });
-    expect(config.store).toEqual({ kind: 'pgvector', databaseUrlEnv: 'DATABASE_URL' });
+    expect(config.store).toEqual({
+      kind: 'pgvector',
+      databaseUrlEnv: 'DATABASE_URL',
+      deletedDocuments: 'delete',
+    });
     expect(config.dataPolicy.externalProviders.allowedSources).toEqual([]);
   });
 

@@ -1,6 +1,21 @@
-import type { Chunk, EmbeddedChunk, QueryFilters, RetrievedChunk } from '../domain/types.js';
-import { DimensionMismatchError } from '../errors.js';
-import type { SearchOptions, StoreStats, VectorStore } from '../ports/index.js';
+import { randomUUID } from 'node:crypto';
+
+import type {
+  Chunk,
+  EmbeddedChunk,
+  QueryFilters,
+  RetrievedChunk,
+  SourceDocument,
+} from '../domain/types.js';
+import { DimensionMismatchError, IndexLockedError } from '../errors.js';
+import type {
+  DeletedDocumentMode,
+  IndexMeta,
+  IndexRunRecord,
+  SearchOptions,
+  StoreStats,
+  VectorStore,
+} from '../ports/index.js';
 
 /** Similitud coseno entre dos vectores de igual dimensión. */
 export function cosineSimilarity(a: readonly number[], b: readonly number[]): number {
@@ -38,25 +53,35 @@ function matchesFilters(chunk: Chunk, filters: QueryFilters | undefined): boolea
   return true;
 }
 
+interface ProjectState {
+  readonly chunks: Map<string, EmbeddedChunk>;
+  readonly documents: Map<string, { document: SourceDocument; status: 'active' | 'deleted' }>;
+  meta?: IndexMeta;
+}
+
 /**
  * VectorStore en memoria para tests. Búsqueda vectorial exacta por coseno y léxica por número de
- * términos de la consulta presentes. Desempata por `chunk.id` para ser determinista.
+ * términos de la consulta presentes. Desempata por `chunk.id` para ser determinista. Implementa
+ * también documentos, metadatos del índice, ejecuciones y bloqueo, con la misma semántica que el
+ * adaptador de Postgres (transacción por documento, sin mezclar modelos).
  */
 export class InMemoryVectorStore implements VectorStore {
-  private readonly projects = new Map<string, Map<string, EmbeddedChunk>>();
+  private readonly projects = new Map<string, ProjectState>();
+  private readonly runs = new Map<string, IndexRunRecord>();
+  private readonly locks = new Set<string>();
   private dimensions: number | undefined;
 
-  private project(projectId: string): Map<string, EmbeddedChunk> {
+  private project(projectId: string): ProjectState {
     let p = this.projects.get(projectId);
     if (!p) {
-      p = new Map();
+      p = { chunks: new Map(), documents: new Map() };
       this.projects.set(projectId, p);
     }
     return p;
   }
 
-  async upsert(projectId: string, chunks: readonly EmbeddedChunk[]): Promise<void> {
-    for (const item of chunks) {
+  private checkDimensions(items: readonly EmbeddedChunk[]): void {
+    for (const item of items) {
       this.dimensions ??= item.embedding.length;
       if (item.embedding.length !== this.dimensions) {
         throw new DimensionMismatchError(
@@ -65,21 +90,116 @@ export class InMemoryVectorStore implements VectorStore {
           'InMemoryVectorStore',
         );
       }
-      this.project(projectId).set(item.chunk.id, item);
     }
-    return Promise.resolve();
+  }
+
+  async upsert(projectId: string, chunks: readonly EmbeddedChunk[]): Promise<void> {
+    this.checkDimensions(chunks);
+    for (const item of chunks) this.project(projectId).chunks.set(item.chunk.id, item);
   }
 
   async deleteByDocument(projectId: string, documentId: string): Promise<number> {
     const p = this.project(projectId);
     let deleted = 0;
-    for (const [id, item] of p) {
+    for (const [id, item] of p.chunks) {
       if (item.chunk.documentId === documentId) {
-        p.delete(id);
+        p.chunks.delete(id);
         deleted++;
       }
     }
-    return Promise.resolve(deleted);
+    return deleted;
+  }
+
+  async replaceDocument(
+    projectId: string,
+    document: SourceDocument,
+    chunks: readonly EmbeddedChunk[],
+  ): Promise<void> {
+    // Validar todo ANTES de modificar: equivale a la transacción del adaptador real.
+    const meta = this.project(projectId).meta;
+    if (meta) {
+      for (const c of chunks) {
+        if (c.embedding.length !== meta.dimensions) {
+          throw new DimensionMismatchError(meta.dimensions, c.embedding.length, 'replaceDocument');
+        }
+      }
+    }
+    this.checkDimensions(chunks);
+    await this.deleteByDocument(projectId, document.id);
+    const p = this.project(projectId);
+    for (const item of chunks) p.chunks.set(item.chunk.id, item);
+    p.documents.set(document.id, { document, status: 'active' });
+  }
+
+  async removeDocument(
+    projectId: string,
+    documentId: string,
+    mode: DeletedDocumentMode,
+  ): Promise<void> {
+    await this.deleteByDocument(projectId, documentId);
+    const p = this.project(projectId);
+    const entry = p.documents.get(documentId);
+    if (!entry) return;
+    if (mode === 'delete') p.documents.delete(documentId);
+    else p.documents.set(documentId, { ...entry, status: 'deleted' });
+  }
+
+  async getIndexMeta(projectId: string): Promise<IndexMeta | undefined> {
+    return this.project(projectId).meta;
+  }
+
+  async initIndex(projectId: string, meta: IndexMeta): Promise<void> {
+    this.project(projectId).meta = meta;
+  }
+
+  async resetIndex(projectId: string, meta: IndexMeta): Promise<void> {
+    this.projects.set(projectId, { chunks: new Map(), documents: new Map(), meta });
+    this.dimensions = undefined;
+  }
+
+  async startRun(
+    projectId: string,
+    info: { embeddingModel: string; reindex: boolean },
+  ): Promise<string> {
+    const id = randomUUID();
+    this.runs.set(id, {
+      id,
+      projectId,
+      startedAt: new Date(),
+      status: 'running',
+      embeddingModel: info.embeddingModel,
+      reindex: info.reindex,
+      counters: { added: 0, updated: 0, deleted: 0, unchanged: 0, failed: 0 },
+      errors: [],
+    });
+    return id;
+  }
+
+  async finishRun(
+    runId: string,
+    result: Pick<IndexRunRecord, 'status' | 'counters' | 'errors'>,
+  ): Promise<void> {
+    const run = this.runs.get(runId);
+    if (run) this.runs.set(runId, { ...run, ...result, finishedAt: new Date() });
+  }
+
+  async lastRun(projectId: string): Promise<IndexRunRecord | undefined> {
+    return [...this.runs.values()].filter((r) => r.projectId === projectId).at(-1);
+  }
+
+  /** Todas las ejecuciones (para aserciones). */
+  allRuns(): IndexRunRecord[] {
+    return [...this.runs.values()];
+  }
+
+  async withProjectLock<T>(projectId: string, task: () => Promise<T>): Promise<T> {
+    if (this.locks.has(projectId)) throw new IndexLockedError(projectId);
+    this.locks.add(projectId);
+    try {
+      return await task();
+    } finally {
+      this.locks.delete(projectId);
+    }
   }
 
   async searchVector(
@@ -90,13 +210,11 @@ export class InMemoryVectorStore implements VectorStore {
     if (this.dimensions !== undefined && embedding.length !== this.dimensions) {
       throw new DimensionMismatchError(this.dimensions, embedding.length, 'InMemoryVectorStore');
     }
-    return Promise.resolve(
-      this.rank(
-        projectId,
-        options,
-        (item) => cosineSimilarity(embedding, item.embedding),
-        'vector',
-      ),
+    return this.rank(
+      projectId,
+      options,
+      (item) => cosineSimilarity(embedding, item.embedding),
+      'vector',
     );
   }
 
@@ -106,37 +224,56 @@ export class InMemoryVectorStore implements VectorStore {
     options: SearchOptions,
   ): Promise<RetrievedChunk[]> {
     const terms = new Set(lexicalTokens(text));
-    return Promise.resolve(
-      this.rank(
-        projectId,
-        options,
-        (item) => {
-          const tokens = new Set(lexicalTokens(`${item.chunk.context ?? ''} ${item.chunk.text}`));
-          let hits = 0;
-          for (const t of terms) if (tokens.has(t)) hits++;
-          return hits;
-        },
-        'lexical',
-      ).filter((r) => r.score > 0),
-    );
+    return this.rank(
+      projectId,
+      options,
+      (item) => {
+        const tokens = new Set(lexicalTokens(`${item.chunk.context ?? ''} ${item.chunk.text}`));
+        let hits = 0;
+        for (const t of terms) if (tokens.has(t)) hits++;
+        return hits;
+      },
+      'lexical',
+    ).filter((r) => r.score > 0);
   }
 
   async getDocumentHashes(projectId: string): Promise<Map<string, string>> {
+    const p = this.project(projectId);
     const hashes = new Map<string, string>();
-    for (const item of this.project(projectId).values()) {
-      const hash = item.chunk.metadata['documentHash'];
-      if (typeof hash === 'string') hashes.set(item.chunk.documentId, hash);
+    for (const [id, entry] of p.documents) {
+      if (entry.status === 'active') hashes.set(id, entry.document.contentHash);
     }
-    return Promise.resolve(hashes);
+    // Chunks insertados con upsert sin su documento: se usa el hash guardado en sus metadatos.
+    for (const item of p.chunks.values()) {
+      const hash = item.chunk.metadata['documentHash'];
+      if (typeof hash === 'string' && !p.documents.has(item.chunk.documentId)) {
+        hashes.set(item.chunk.documentId, hash);
+      }
+    }
+    return hashes;
   }
 
   async stats(projectId: string): Promise<StoreStats> {
-    const items = [...this.project(projectId).values()];
-    return Promise.resolve({
-      documents: new Set(items.map((i) => i.chunk.documentId)).size,
+    const p = this.project(projectId);
+    const items = [...p.chunks.values()];
+    const byType: Record<string, { documents: number; chunks: number }> = {};
+    const docIds = new Set(items.map((i) => i.chunk.documentId));
+    for (const entry of p.documents.values()) {
+      if (entry.status !== 'active') continue;
+      docIds.add(entry.document.id);
+      const t = (byType[entry.document.sourceType] ??= { documents: 0, chunks: 0 });
+      t.documents++;
+    }
+    for (const item of items) {
+      const t = (byType[item.chunk.sourceType] ??= { documents: 0, chunks: 0 });
+      t.chunks++;
+    }
+    return {
+      documents: docIds.size,
       chunks: items.length,
       embeddingModels: [...new Set(items.map((i) => i.embeddingModel))].sort(),
-    });
+      byType,
+    };
   }
 
   private rank(
@@ -146,7 +283,7 @@ export class InMemoryVectorStore implements VectorStore {
     matchedBy: 'vector' | 'lexical',
   ): RetrievedChunk[] {
     options.signal?.throwIfAborted();
-    return [...this.project(projectId).values()]
+    return [...this.project(projectId).chunks.values()]
       .filter((item) => matchesFilters(item.chunk, options.filters))
       .map((item) => ({ chunk: item.chunk, score: score(item) }))
       .sort((a, b) => b.score - a.score || a.chunk.id.localeCompare(b.chunk.id))

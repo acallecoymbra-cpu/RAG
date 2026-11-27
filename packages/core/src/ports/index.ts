@@ -146,11 +146,46 @@ export interface SearchOptions extends CallOptions {
 
 /** Estadísticas de un proyecto en el store. */
 export interface StoreStats {
+  /** Documentos activos (sin contar los marcados como borrados). */
   readonly documents: number;
   readonly chunks: number;
   /** Modelos de embedding presentes (más de uno indica una migración a medias). */
   readonly embeddingModels: readonly string[];
+  /** Documentos y chunks por tipo de fuente. */
+  readonly byType?: Readonly<Partial<Record<SourceType, { documents: number; chunks: number }>>>;
 }
+
+/** Modelo y dimensión con los que se indexó un proyecto. No se mezclan modelos. */
+export interface IndexMeta {
+  readonly embeddingModel: string;
+  readonly dimensions: number;
+}
+
+/** Contadores de una ejecución de indexación. */
+export interface IndexRunCounters {
+  readonly added: number;
+  readonly updated: number;
+  readonly deleted: number;
+  readonly unchanged: number;
+  readonly failed: number;
+}
+
+/** Registro de una ejecución (tabla `index_runs`). */
+export interface IndexRunRecord {
+  readonly id: string;
+  readonly projectId: string;
+  readonly startedAt: Date;
+  readonly finishedAt?: Date;
+  readonly status: 'running' | 'succeeded' | 'failed';
+  readonly embeddingModel: string;
+  readonly reindex: boolean;
+  readonly counters: IndexRunCounters;
+  /** Errores por documento (ubicación y motivo, nunca contenido). */
+  readonly errors: readonly { readonly location: string; readonly reason: string }[];
+}
+
+/** Qué hacer con un documento que desapareció de la fuente. */
+export type DeletedDocumentMode = 'delete' | 'tombstone';
 
 /**
  * Almacén de fragmentos y vectores. Todas las operaciones están aisladas por `projectId`:
@@ -169,9 +204,55 @@ export interface VectorStore {
   ): Promise<RetrievedChunk[]>;
   /** Búsqueda léxica (tsvector `simple` + `unaccent`); `score` mayor es mejor. */
   searchLexical(projectId: string, text: string, options: SearchOptions): Promise<RetrievedChunk[]>;
-  /** `documentId → contentHash` de lo indexado: base de la ingesta incremental. */
+  /** `documentId → contentHash` de los documentos ACTIVOS: base de la ingesta incremental. */
   getDocumentHashes(projectId: string, options?: CallOptions): Promise<Map<string, string>>;
   stats(projectId: string, options?: CallOptions): Promise<StoreStats>;
+
+  /**
+   * Sustituye un documento y todos sus chunks en UNA transacción: o queda la versión nueva
+   * completa o la anterior. Así el hash de un documento solo se registra con sus chunks guardados.
+   */
+  replaceDocument(
+    projectId: string,
+    document: SourceDocument,
+    chunks: readonly EmbeddedChunk[],
+    options?: CallOptions,
+  ): Promise<void>;
+  /** Quita un documento que ya no está en la fuente: lo borra o lo marca como borrado. */
+  removeDocument(
+    projectId: string,
+    documentId: string,
+    mode: DeletedDocumentMode,
+    options?: CallOptions,
+  ): Promise<void>;
+
+  /** Modelo y dimensión con los que se indexó el proyecto (undefined si nunca se indexó). */
+  getIndexMeta(projectId: string, options?: CallOptions): Promise<IndexMeta | undefined>;
+  /** Fija el modelo del proyecto la primera vez (y prepara el índice vectorial de su dimensión). */
+  initIndex(projectId: string, meta: IndexMeta, options?: CallOptions): Promise<void>;
+  /** Borra todo el índice del proyecto y lo prepara para otro modelo (`--reindex`). */
+  resetIndex(projectId: string, meta: IndexMeta, options?: CallOptions): Promise<void>;
+
+  /** Registra el inicio de una ejecución y devuelve su ID. */
+  startRun(
+    projectId: string,
+    info: { embeddingModel: string; reindex: boolean },
+    options?: CallOptions,
+  ): Promise<string>;
+  /** Cierra una ejecución con su estado, contadores y errores. */
+  finishRun(
+    runId: string,
+    result: Pick<IndexRunRecord, 'status' | 'counters' | 'errors'>,
+    options?: CallOptions,
+  ): Promise<void>;
+  /** Última ejecución del proyecto (para `doctor`). */
+  lastRun(projectId: string, options?: CallOptions): Promise<IndexRunRecord | undefined>;
+
+  /**
+   * Ejecuta `task` con el bloqueo exclusivo de indexación del proyecto. Si otro proceso lo tiene,
+   * lanza `IndexLockedError` sin esperar.
+   */
+  withProjectLock<T>(projectId: string, task: () => Promise<T>): Promise<T>;
 }
 
 /** Reordena candidatos por relevancia respecto a la consulta. */

@@ -1,2 +1,21 @@
-/** Nombre del paquete. Sirve de prueba de humo hasta que el paquete tenga contenido real. */
+/** Nombre del paquete. */
 export const packageName = '@qakb/embeddings' as const;
+
+export {
+  backoffMs,
+  createJsonClient,
+  createLimiter,
+  createRateLimiter,
+  isRetryableStatus,
+  type HttpOptions,
+  type JsonClient,
+} from './http.js';
+export { makeBatches } from './batching.js';
+export {
+  createOpenAiCompatibleEmbedder,
+  createVoyageEmbedder,
+  type EmbedderUsage,
+  type OpenAiCompatibleEmbedderOptions,
+  type VoyageEmbedderOptions,
+} from './embedders.js';
+export { createEmbedder } from './factory.js';

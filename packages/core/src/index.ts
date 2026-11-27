@@ -7,6 +7,8 @@ export {
   DimensionMismatchError,
   ErrorCode,
   ExternalServiceError,
+  IndexLockedError,
+  IndexModelMismatchError,
   IngestError,
   InvalidArgumentError,
   ProjectNotFoundError,
@@ -30,6 +32,7 @@ export {
 } from './logger.js';
 
 export * from './domain/types.js';
+export { CHARS_PER_TOKEN, estimateTokens, textForIndexing } from './domain/tokens.js';
 export {
   chunkId,
   contentHash,

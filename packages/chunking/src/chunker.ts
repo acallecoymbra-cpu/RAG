@@ -101,10 +101,4 @@ export class StructuralChunker implements Chunker {
   }
 }
 
-/**
- * Texto que se usa para embeber y para la búsqueda léxica: el contexto (si lo hay) delante del
- * texto. El texto original se conserva aparte en `chunk.text` para citarlo tal cual.
- */
-export function textForIndexing(chunk: Pick<Chunk, 'text' | 'context'>): string {
-  return chunk.context ? `${chunk.context}\n\n${chunk.text}` : chunk.text;
-}
+export { textForIndexing } from '@qakb/core';
