@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 
 import {
   ConfigError,
@@ -60,7 +60,8 @@ export interface IngestOptions {
 
 /** Construye el conector de una fuente a partir de su configuración. */
 export function connectorFor(source: SourceConfig, projectDir: string): SourceConnector {
-  const root = join(projectDir, source.connector.path);
+  // resolve: admite rutas relativas a la carpeta del proyecto y rutas absolutas.
+  const root = resolve(projectDir, source.connector.path);
   switch (source.connector.kind) {
     case 'filesystem':
       return new FileSystemConnector({

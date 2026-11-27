@@ -122,6 +122,37 @@ describe('FileSystemConnector', () => {
   });
 });
 
+describe('carpeta de la fuente inexistente (regresión)', () => {
+  it('se reporta como error y no como fuente vacía, en ambos conectores', async () => {
+    const missing = join(root, 'no-existe');
+    const fs = await collect(
+      new FileSystemConnector({
+        sourceId: 's',
+        sourceType: 'bug',
+        root: missing,
+        include: ['**/*.md'],
+      }),
+    );
+    const tc = await collect(
+      new TestCodeConnector({
+        sourceId: 't',
+        sourceType: 'test_code',
+        root: missing,
+        include: ['**/*.ts'],
+      }),
+    );
+    for (const r of [fs, tc]) {
+      expect(r.docs).toEqual([]);
+      expect(r.errors).toEqual([
+        {
+          location: expect.stringMatching(/no-existe$/),
+          reason: 'la carpeta de la fuente no existe',
+        },
+      ]);
+    }
+  });
+});
+
 describe('extractTests (AST de TypeScript)', () => {
   const source = `
 import { test, expect } from '@playwright/test';

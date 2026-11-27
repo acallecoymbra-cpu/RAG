@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 import type { ListOptions, RawSourceDocument, SourceConnector, SourceType } from '@qakb/core';
@@ -149,6 +149,15 @@ export class TestCodeConnector implements SourceConnector {
   }
 
   async *list(options?: ListOptions): AsyncIterable<RawSourceDocument> {
+    // Una carpeta inexistente NO es "fuente vacía": se reporta como error para que la indexación
+    // no borre del índice todos los documentos de la fuente.
+    if (!existsSync(this.root) || !statSync(this.root).isDirectory()) {
+      options?.onError?.({
+        location: relative(process.cwd(), this.root).split(sep).join('/') || '.',
+        reason: 'la carpeta de la fuente no existe',
+      });
+      return;
+    }
     for (const rel of this.files()) {
       options?.signal?.throwIfAborted();
       const location = relative(process.cwd(), join(this.root, rel)).split(sep).join('/');

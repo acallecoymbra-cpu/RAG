@@ -193,6 +193,23 @@ describe('indexProject: fallos y convergencia', () => {
   });
 });
 
+describe('indexProject: fuente desaparecida (regresión)', () => {
+  it('si la carpeta de una fuente no existe, no se borra nada del índice', async () => {
+    const { store, run } = setup(3);
+    await run();
+    // Sin conector inyectado, el conector real apunta a una carpeta que no existe.
+    const report = await indexProject(project(), {
+      store,
+      embedder: new FlakyEmbedder(),
+      chunker: new FakeChunker(),
+    });
+    expect(report.counters).toEqual({ added: 0, updated: 0, deleted: 0, unchanged: 0, failed: 1 });
+    expect(report.errors[0]?.reason).toBe('la carpeta de la fuente no existe');
+    expect(report.deletionsSkipped).toContain('errores');
+    expect((await store.stats('mem')).documents).toBe(3);
+  });
+});
+
 describe('indexProject: modelos, reindexación, --since y concurrencia', () => {
   it('cambiar de modelo sin reindex falla con un mensaje claro; con reindex reconstruye', async () => {
     const { source, store, run } = setup(3);
