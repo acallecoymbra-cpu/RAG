@@ -1,0 +1,2391 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guía Etapa 1 · QA Knowledge Agent</title>
+    <style>
+      :root {
+        --bg: #f7f7f5;
+        --surface: #ffffff;
+        --text: #1d1d1f;
+        --muted: #5b5b60;
+        --line: #e3e3e0;
+        --accent: #2f5fd0;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --todo: #6b4fbb;
+        --code-bg: #f0f0ec;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #141416;
+          --surface: #1d1d21;
+          --text: #ececef;
+          --muted: #a2a2aa;
+          --line: #303036;
+          --accent: #8eaaff;
+          --ok: #6fd3a0;
+          --warn: #f0b860;
+          --todo: #b9a4ff;
+          --code-bg: #26262b;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #141416;
+        --surface: #1d1d21;
+        --text: #ececef;
+        --muted: #a2a2aa;
+        --line: #303036;
+        --accent: #8eaaff;
+        --ok: #6fd3a0;
+        --warn: #f0b860;
+        --todo: #b9a4ff;
+        --code-bg: #26262b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.65 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+      nav.toc {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        max-height: 100vh;
+        overflow-y: auto;
+        padding: 32px 16px 32px 20px;
+        border-right: 1px solid var(--line);
+        font-size: 14px;
+      }
+      nav.toc ol {
+        padding-left: 18px;
+        margin: 8px 0;
+      }
+      nav.toc li {
+        margin: 4px 0;
+      }
+      nav.toc a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+      nav.toc a:hover {
+        color: var(--accent);
+      }
+      main {
+        padding: 40px 32px 96px;
+        min-width: 0;
+      }
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        nav.toc {
+          position: static;
+          max-height: none;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+          padding: 24px 16px;
+        }
+        main {
+          padding: 28px 16px 72px;
+        }
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.2;
+        margin: 6px 0 12px;
+      }
+      h2 {
+        font-size: 24px;
+        margin: 56px 0 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 19px;
+        margin: 32px 0 8px;
+      }
+      h4 {
+        font-size: 16px;
+        margin: 22px 0 6px;
+      }
+      p,
+      li {
+        max-width: 78ch;
+      }
+      a {
+        color: var(--accent);
+      }
+      code {
+        font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+        font-size: 0.9em;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      pre {
+        background: var(--code-bg);
+        padding: 14px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 12px 0 20px;
+        font-size: 14.5px;
+        display: block;
+        overflow-x: auto;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 7px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--surface);
+      }
+      .lead {
+        font-size: 18px;
+        color: var(--muted);
+      }
+      .box {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--accent);
+        border-radius: 8px;
+        padding: 12px 16px;
+        margin: 16px 0;
+      }
+      .box.ok {
+        border-left-color: var(--ok);
+      }
+      .box.warn {
+        border-left-color: var(--warn);
+      }
+      .box.todo {
+        border-left-color: var(--todo);
+      }
+      .box > :first-child {
+        margin-top: 0;
+      }
+      .box > :last-child {
+        margin-bottom: 0;
+      }
+      .label {
+        font-weight: 700;
+      }
+      details {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin: 10px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 14px;
+      }
+      .card h4 {
+        margin-top: 0;
+      }
+      .muted {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <nav class="toc" aria-label="Índice">
+        <div class="eyebrow">Índice</div>
+        <ol>
+          <li><a href="#intro">Cómo usar esta guía</a></li>
+          <li><a href="#mapa">El mapa: qué se construyó</a></li>
+          <li><a href="#fundamentos">Fundamentos desde cero</a></li>
+          <li><a href="#entorno">Entorno: Node, pnpm, corepack</a></li>
+          <li><a href="#monorepo">Monorepo y workspaces</a></li>
+          <li><a href="#typescript">TypeScript 6.0 en detalle</a></li>
+          <li><a href="#resolucion">Cómo se resuelve un import</a></li>
+          <li><a href="#calidad">Lint, formato y hooks</a></li>
+          <li><a href="#regla">La regla de límites</a></li>
+          <li><a href="#tests">Tests y cobertura</a></li>
+          <li><a href="#core">El código de @qakb/core</a></li>
+          <li><a href="#cli">La CLI y los scripts</a></li>
+          <li><a href="#infra">Postgres, pgvector y migraciones</a></li>
+          <li><a href="#ci">CI en GitHub Actions</a></li>
+          <li><a href="#verify">Recorrido de pnpm verify</a></li>
+          <li><a href="#vistas">Los puntos de vista</a></li>
+          <li><a href="#decisiones">Decisiones y alternativas</a></li>
+          <li><a href="#problemas">Problemas reales y su solución</a></li>
+          <li><a href="#laboratorio">Laboratorio práctico</a></li>
+          <li><a href="#autoevaluacion">Autoevaluación</a></li>
+          <li><a href="#glosario">Glosario</a></li>
+          <li><a href="#referencias">Referencias</a></li>
+        </ol>
+      </nav>
+      <main>
+        <header>
+          <div class="eyebrow">QA Knowledge Agent · Guía de estudio</div>
+          <h1>Etapa 1: monorepo, puertas de calidad e infraestructura</h1>
+          <p class="lead">
+            Todo lo que se construyó en la etapa 1, explicado desde cero hasta nivel experto: qué
+            hace cada archivo, por qué está así, qué alternativas se descartaron y cómo comprobarlo
+            tú mismo.
+          </p>
+          <p class="muted">
+            Estado del repo: commit <code>c202b8b</code> · 2026-11-27 · CI en verde (run
+            <code>46053209870</code>).
+          </p>
+        </header>
+
+        <!-- ===================================================== -->
+        <h2 id="intro">1. Cómo usar esta guía</h2>
+        <p>La guía está pensada para leerse en tres pasadas:</p>
+        <ol>
+          <li>
+            <strong>Primera pasada (1 hora):</strong> secciones 2, 3 y 15. Te dan el mapa mental:
+            qué piezas hay y cómo encajan.
+          </li>
+          <li>
+            <strong>Segunda pasada (3-4 horas):</strong> secciones 4 a 14, con el repo abierto al
+            lado. Cada sección cita el archivo real; ábrelo y léelo mientras lees la explicación.
+          </li>
+          <li>
+            <strong>Tercera pasada (práctica):</strong> secciones 19 y 20. Rompe cosas a propósito y
+            comprueba qué puerta de calidad lo detecta. Así es como se vuelve uno experto: no
+            leyendo, sino viendo fallar el sistema y entendiendo por qué.
+          </li>
+        </ol>
+        <div class="box">
+          <p>
+            <span class="label">Idea central de la etapa 1.</span> Todavía no hay lógica de negocio
+            (no se indexa ni se busca nada). La etapa 1 construye la <em>fábrica</em>: el sistema
+            que garantiza que todo lo que se construya después compile, esté probado, respete la
+            arquitectura y funcione igual en tu Windows, en Linux y en el CI. Es lo que el
+            <code>CLAUDE.md</code> llama «estabilidad antes que funcionalidades».
+          </p>
+        </div>
+
+        <!-- ===================================================== -->
+        <h2 id="mapa">2. El mapa: qué se construyó</h2>
+        <h3>2.1 Las piezas</h3>
+        <table>
+          <tr>
+            <th>Pieza</th>
+            <th>Qué es</th>
+            <th>Dónde vive</th>
+          </tr>
+          <tr>
+            <td>Entorno fijado</td>
+            <td>Node 24.22.3 y pnpm 12.23.0, con una comprobación automática</td>
+            <td>
+              <code>.nvmrc</code>, <code>package.json</code>, <code>scripts/doctor-env.ts</code>
+            </td>
+          </tr>
+          <tr>
+            <td>Monorepo</td>
+            <td>
+              <strong>10</strong> paquetes y <strong>3</strong> apps, todos <code>@qakb/*</code>
+            </td>
+            <td><code>pnpm-workspace.yaml</code>, <code>packages/</code>, <code>apps/</code></td>
+          </tr>
+          <tr>
+            <td>Compilador</td>
+            <td>TypeScript 6.0.3 estricto con project references</td>
+            <td><code>tsconfig.*.json</code></td>
+          </tr>
+          <tr>
+            <td>Calidad estática</td>
+            <td>ESLint + typescript-eslint + Prettier + regla propia de límites</td>
+            <td><code>eslint.config.js</code>, <code>tools/eslint-rules/</code></td>
+          </tr>
+          <tr>
+            <td>Tests</td>
+            <td>Vitest con 3 suites y umbrales de cobertura</td>
+            <td><code>vitest.config.ts</code>, <code>*.test.ts</code></td>
+          </tr>
+          <tr>
+            <td>Hooks de git</td>
+            <td>Comprobación antes de cada commit</td>
+            <td><code>package.json</code> (simple-git-hooks, lint-staged)</td>
+          </tr>
+          <tr>
+            <td>Núcleo</td>
+            <td>Errores tipados, validación de entorno, logger con redacción</td>
+            <td><code>packages/core/src/</code></td>
+          </tr>
+          <tr>
+            <td>CLI</td>
+            <td><code>qakb doctor</code></td>
+            <td><code>apps/cli/src/</code></td>
+          </tr>
+          <tr>
+            <td>Infraestructura</td>
+            <td>Postgres 18 + pgvector 0.8.7 en Docker, migraciones SQL</td>
+            <td><code>infra/</code>, <code>scripts/db-migrate.ts</code></td>
+          </tr>
+          <tr>
+            <td>CI</td>
+            <td>GitHub Actions: <code>verify</code> + <code>integración</code></td>
+            <td><code>.github/workflows/ci.yml</code></td>
+          </tr>
+          <tr>
+            <td>Decisiones</td>
+            <td>ADR 0001 (stack), 0002 (compatibilidad), 0003 (migraciones, tests, lint)</td>
+            <td><code>docs/adr/</code></td>
+          </tr>
+        </table>
+
+        <h3>2.2 Cómo encajan</h3>
+        <pre><code>  Tú escribes código
+        │
+        ▼
+  git commit ──► hook pre-commit ──► lint-staged ──► ESLint + Prettier (solo archivos staged)
+        │
+        ▼
+  pnpm verify (local)                         git push
+   ├─ doctor:env   ¿Node y pnpm correctos?        │
+   ├─ lint         ESLint + regla de límites      ▼
+   ├─ format:check Prettier                  GitHub Actions
+   ├─ typecheck    tsc -b + tests tipados     ├─ job verify      = pnpm verify en Ubuntu
+   ├─ test         Vitest unit + cobertura    └─ job integración = Postgres real + migraciones
+   └─ build        tsc -b → dist/                                  + testcontainers
+
+  pnpm db:up ──► Docker: Postgres 18 + pgvector ──► pnpm db:migrate ──► extensiones vector, unaccent</code></pre>
+        <p>
+          Hay <strong>tres capas de defensa</strong>: el hook de commit (rápido, solo lo que
+          cambias), <code>pnpm verify</code> (todo, en tu máquina) y el CI (todo, en una máquina
+          limpia que nadie ha tocado). Cada capa detecta cosas que la anterior puede dejar pasar.
+        </p>
+
+        <h3>2.3 Los números de la etapa</h3>
+        <table>
+          <tr>
+            <th>Métrica</th>
+            <th>Valor</th>
+          </tr>
+          <tr>
+            <td>Tests unitarios</td>
+            <td><strong>51</strong> en <strong>19</strong> archivos</td>
+          </tr>
+          <tr>
+            <td>Tests de integración</td>
+            <td><strong>4</strong> (Postgres real en contenedor)</td>
+          </tr>
+          <tr>
+            <td>Cobertura de líneas</td>
+            <td><strong>97,36 %</strong> (umbral: 70 % global, 80 % en core)</td>
+          </tr>
+          <tr>
+            <td>Archivos versionados</td>
+            <td><strong>99</strong></td>
+          </tr>
+          <tr>
+            <td>Duración del CI</td>
+            <td>
+              <code>verify</code> <strong>30 s</strong>, <code>integración</code>
+              <strong>35 s</strong>
+            </td>
+          </tr>
+        </table>
+
+        <!-- ===================================================== -->
+        <h2 id="fundamentos">3. Fundamentos desde cero</h2>
+        <p>
+          Si alguno de estos conceptos ya lo dominas, sáltalo. Si no, es la base para entender el
+          resto.
+        </p>
+
+        <h3>3.1 Node.js y el ecosistema npm</h3>
+        <p>
+          <strong>Node.js</strong> ejecuta JavaScript fuera del navegador. Un proyecto Node se
+          describe con un <code>package.json</code>: nombre, dependencias, scripts. Las dependencias
+          se descargan del <em>registro npm</em> a la carpeta <code>node_modules/</code>. El
+          <strong>gestor de paquetes</strong> (npm, yarn o pnpm) es el programa que hace esa
+          descarga y ejecuta los scripts.
+        </p>
+        <p>
+          <strong>Versiones LTS:</strong> Node publica una versión mayor cada 6 meses; las pares
+          (20, 22, 24) pasan a <em>Long Term Support</em> y reciben parches de seguridad durante
+          unos 30 meses. Por eso el proyecto usa Node 24: es la LTS activa.
+        </p>
+
+        <h3>3.2 Versionado semántico (semver) y por qué fijamos versiones exactas</h3>
+        <p>
+          Una versión <code>MAYOR.MENOR.PARCHE</code> promete: el parche arregla, la menor añade sin
+          romper, la mayor puede romper. En <code>package.json</code> puedes pedir rangos:
+          <code>^4.6.7</code> acepta cualquier 4.x.y ≥ 4.6.7; <code>~4.6.7</code> acepta 4.6.x.
+        </p>
+        <p>
+          El problema: un rango hace que dos instalaciones en días distintos obtengan versiones
+          distintas. Si un mantenedor publica un 4.7.0 roto (o malicioso), te llega sin que cambies
+          nada. Este proyecto fija <strong>versiones exactas</strong> (<code>"zod": "4.6.7"</code>)
+          y además confía en el <strong>lockfile</strong> (<code>pnpm-lock.yaml</code>), que
+          registra la versión exacta y el hash de integridad de <em>cada</em> dependencia, incluidas
+          las transitivas. Un test (<code>tools/infra-consistency.test.ts</code>) falla si alguien
+          añade un rango.
+        </p>
+
+        <h3>3.3 Módulos: ESM frente a CommonJS</h3>
+        <p>JavaScript tiene dos sistemas de módulos:</p>
+        <ul>
+          <li>
+            <strong>CommonJS (CJS):</strong> <code>require()</code> y <code>module.exports</code>.
+            El histórico de Node. Síncrono.
+          </li>
+          <li>
+            <strong>ESM (ECMAScript Modules):</strong> <code>import</code> y <code>export</code>. El
+            estándar del lenguaje. Admite <code>await</code> en el nivel superior.
+          </li>
+        </ul>
+        <p>
+          El <code>package.json</code> raíz y el de cada paquete declaran
+          <code>"type": "module"</code>: todos los <code>.js</code> son ESM. Algunas dependencias
+          (como <code>pg</code>) siguen siendo CJS; Node las puede importar desde ESM. Esa mezcla
+          causó uno de los problemas reales de la etapa (sección 18).
+        </p>
+
+        <h3>3.4 TypeScript: compilar, tipar y «borrar tipos»</h3>
+        <p>
+          TypeScript es JavaScript con tipos. El compilador <code>tsc</code> hace dos cosas
+          distintas que conviene separar mentalmente:
+        </p>
+        <ol>
+          <li><strong>Comprobar tipos</strong> (typecheck): detectar errores sin ejecutar nada.</li>
+          <li>
+            <strong>Emitir</strong> JavaScript (<code>.js</code>) y declaraciones
+            (<code>.d.ts</code>, los tipos para quien consuma el paquete).
+          </li>
+        </ol>
+        <p>
+          Desde Node 22.18/24, Node puede ejecutar <code>.ts</code> directamente quitando los tipos
+          (<em>type stripping</em>): sustituye las anotaciones por espacios y ejecuta el resto. No
+          comprueba tipos, y solo funciona si el código usa sintaxis «borrable». Los scripts del
+          repo (<code>scripts/*.ts</code>) se ejecutan así.
+        </p>
+
+        <h3>3.5 Las cuatro herramientas de calidad estática</h3>
+        <table>
+          <tr>
+            <th>Herramienta</th>
+            <th>Pregunta que responde</th>
+            <th>Ejemplo de fallo</th>
+          </tr>
+          <tr>
+            <td>Prettier (formato)</td>
+            <td>¿Está escrito con el estilo acordado?</td>
+            <td>Comillas dobles, línea de 140 caracteres, CRLF</td>
+          </tr>
+          <tr>
+            <td>ESLint (lint)</td>
+            <td>¿Hay patrones peligrosos o prohibidos?</td>
+            <td><code>any</code>, <code>console.log</code>, import prohibido entre paquetes</td>
+          </tr>
+          <tr>
+            <td>tsc (typecheck)</td>
+            <td>¿Los tipos son coherentes?</td>
+            <td>Pasar <code>string | undefined</code> donde se espera <code>string</code></td>
+          </tr>
+          <tr>
+            <td>Vitest (tests)</td>
+            <td>¿Hace lo que debe al ejecutarse?</td>
+            <td>Un secreto que aparece en el log</td>
+          </tr>
+        </table>
+
+        <h3>3.6 Tipos de test</h3>
+        <ul>
+          <li>
+            <strong>Unitario:</strong> una función o módulo aislado, en memoria, en milisegundos.
+            Sin red, sin disco compartido, sin Docker.
+          </li>
+          <li>
+            <strong>Integración:</strong> varias piezas reales juntas. Aquí: el código de
+            migraciones contra un Postgres de verdad en un contenedor.
+          </li>
+          <li>
+            <strong>Live:</strong> contra servicios externos reales (Voyage, Anthropic). Cuestan
+            dinero y no son deterministas; por eso están fuera del CI.
+          </li>
+        </ul>
+        <p>
+          <strong>Cobertura</strong> = qué porcentaje de líneas del código se ejecutó durante los
+          tests. No garantiza que los tests sean buenos (una línea ejecutada sin aserción cuenta),
+          pero una cobertura baja garantiza que hay código que nadie ha probado.
+        </p>
+
+        <h3>3.7 Contenedores</h3>
+        <p>
+          Un <strong>contenedor</strong> (Docker) es un proceso aislado que trae su propio sistema
+          de archivos. Una <strong>imagen</strong> es la plantilla, identificada por nombre y
+          <em>tag</em>: <code>pgvector/pgvector:0.8.7-pg18-trixie</code> = Postgres 18 con pgvector
+          0.8.7 sobre Debian «trixie». Con contenedores, todos (tú, el CI, un compañero) usan
+          exactamente la misma base de datos sin instalarla.
+        </p>
+
+        <h3>3.8 Migraciones de base de datos</h3>
+        <p>
+          El esquema de la base de datos (tablas, índices, extensiones) cambia con el tiempo. Una
+          <strong>migración</strong> es un archivo versionado que describe un cambio: cómo aplicarlo
+          (<em>up</em>) y cómo deshacerlo (<em>down</em>). La herramienta guarda en una tabla
+          (<code>pgmigrations</code>) cuáles ya se aplicaron, así que aplicar dos veces no hace nada
+          (idempotencia).
+        </p>
+
+        <h3>3.9 Integración continua (CI)</h3>
+        <p>
+          Un servidor que, ante cada push o pull request, clona el repo en una máquina limpia y
+          ejecuta las comprobaciones. Es la prueba definitiva de que el repo funciona «para
+          cualquiera», no solo en tu máquina, donde puede haber cosas instaladas que tapen fallos.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="entorno">4. Entorno: Node, pnpm, corepack</h2>
+
+        <h3>4.1 Tres lugares que fijan la versión de Node</h3>
+        <table>
+          <tr>
+            <th>Lugar</th>
+            <th>Valor</th>
+            <th>Quién lo lee</th>
+          </tr>
+          <tr>
+            <td><code>.nvmrc</code></td>
+            <td><code>24.22.3</code></td>
+            <td>nvm/fnm (tu máquina), <code>setup-node</code> (CI), <code>doctor:env</code></td>
+          </tr>
+          <tr>
+            <td><code>engines.node</code></td>
+            <td><code>&gt;=24.22.3 &lt;25</code></td>
+            <td>pnpm al instalar (avisa si no cumples)</td>
+          </tr>
+          <tr>
+            <td><code>packageManager</code></td>
+            <td><code>pnpm@12.23.0</code></td>
+            <td>corepack (tu máquina), <code>pnpm/action-setup</code> (CI)</td>
+          </tr>
+        </table>
+        <p>
+          Tener tres lugares crea el riesgo de que se desincronicen. Por eso un test comprueba que
+          <code>engines.node</code> contiene <code>&gt;=&lt;.nvmrc&gt;</code> y que
+          <code>packageManager</code> es <code>pnpm@&lt;engines.pnpm&gt;</code>.
+        </p>
+
+        <h3>4.2 nvm-windows</h3>
+        <p>
+          Gestor de versiones de Node para Windows. Importante: <code>nvm use 24.22.3</code> cambia
+          un enlace simbólico global (<code>C:\Program Files\nodejs</code>), así que afecta a
+          <em>todas</em> las terminales y proyectos de la máquina. En Linux/macOS, fnm cambia la
+          versión solo en la terminal actual. Es un riesgo abierto documentado en
+          <code>PROGRESS.md</code>.
+        </p>
+
+        <h3>4.3 corepack</h3>
+        <p>
+          Herramienta incluida en Node 24 que descarga y activa la versión exacta del gestor de
+          paquetes que pide <code>packageManager</code>. Así no hace falta
+          <code>npm install -g pnpm</code> y nadie usa una versión distinta por accidente. Las
+          versiones futuras de Node dejarán de incluirlo por defecto; cuando llegue ese momento
+          habrá que instalarlo aparte.
+        </p>
+
+        <h3>4.4 <code>scripts/doctor-env.ts</code>, línea a línea</h3>
+        <pre><code>const expectedNode = readFileSync(join(root, '.nvmrc'), 'utf8').trim().replace(/^v/, '');
+const expectedPnpm = pkg.packageManager?.match(/^pnpm@(\d+\.\d+\.\d+)/)?.[1];</code></pre>
+        <p>
+          Lee lo esperado de las fuentes de verdad (no lo repite en el código). El
+          <code>.replace(/^v/, '')</code> tolera que alguien escriba <code>v24.22.3</code>.
+        </p>
+        <pre><code>function currentPnpm(): string | undefined {
+  const fromAgent = process.env['npm_config_user_agent']?.match(/pnpm\/(\d+\.\d+\.\d+)/)?.[1];
+  if (fromAgent) return fromAgent;
+  try {
+    return execFileSync('pnpm', ['--version'], {
+      encoding: 'utf8',
+      shell: process.platform === 'win32',
+    }).trim();
+  } catch { return undefined; }
+}</code></pre>
+        <ul>
+          <li>
+            Cuando pnpm ejecuta un script, define la variable
+            <code>npm_config_user_agent</code> (por ejemplo
+            <code>pnpm/12.23.0 npm/? node/v24.22.3 win32 x64</code>). Es la forma más fiable de
+            saber qué pnpm lanzó el script.
+          </li>
+          <li>
+            Si no existe (alguien ejecutó <code>node scripts/doctor-env.ts</code> directamente), se
+            pregunta al binario.
+          </li>
+          <li>
+            <code>shell: true</code> solo en Windows: allí <code>pnpm</code> es un archivo
+            <code>.cmd</code>, y desde 2024 Node se niega a ejecutar <code>.cmd</code>/<code
+              >.bat</code
+            >
+            con <code>execFile</code> sin shell (corrección de seguridad CVE-2024-27980).
+          </li>
+          <li>
+            <code>process.env['npm_config_user_agent']</code> usa corchetes: es una convención del
+            repo para dejar claro que se lee una clave dinámica de un índice de strings, cuyo valor
+            puede ser <code>undefined</code> (de ahí el <code>?.</code>).
+          </li>
+        </ul>
+        <p>
+          Si algo no coincide, acumula los problemas, imprime cómo arreglarlos en Windows y en
+          Linux/macOS, y sale con código <strong>1</strong>. Es el primer paso de
+          <code>pnpm verify</code>: si el entorno está mal, no tiene sentido seguir.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="monorepo">5. Monorepo y workspaces</h2>
+
+        <h3>5.1 Qué es y por qué</h3>
+        <p>
+          Un <strong>monorepo</strong> es un repositorio con varios paquetes. Ventajas aquí: un solo
+          CI, un solo lockfile, cambios atómicos que tocan varios paquetes en un commit, y la
+          posibilidad de <em>verificar</em> los límites entre paquetes (cosa imposible si cada
+          paquete viviera en su repo y se importara compilado).
+        </p>
+
+        <h3>5.2 <code>pnpm-workspace.yaml</code></h3>
+        <pre><code>packages:
+  - packages/*
+  - apps/*</code></pre>
+        <p>
+          Cada carpeta con <code>package.json</code> bajo esas rutas es un paquete del workspace. Un
+          paquete depende de otro con el protocolo <code>workspace:*</code> (<code
+            >"@qakb/core": "workspace:*"</code
+          >): pnpm enlaza la carpeta local en lugar de descargar nada del registro.
+        </p>
+
+        <h3>5.3 Los 13 paquetes</h3>
+        <table>
+          <tr>
+            <th>Paquete</th>
+            <th>Responsabilidad futura</th>
+            <th>Etapa</th>
+          </tr>
+          <tr>
+            <td><code>@qakb/core</code></td>
+            <td>Dominio, puertos, errores, config</td>
+            <td>1-2</td>
+          </tr>
+          <tr>
+            <td><code>@qakb/ingest</code></td>
+            <td>Conectores de fuentes, normalización, PII</td>
+            <td>3</td>
+          </tr>
+          <tr>
+            <td><code>@qakb/chunking</code></td>
+            <td>Troceado estructural y contextualización</td>
+            <td>4</td>
+          </tr>
+          <tr>
+            <td><code>@qakb/embeddings</code></td>
+            <td>Adaptadores Voyage, OpenAI, local</td>
+            <td>5</td>
+          </tr>
+          <tr>
+            <td><code>@qakb/store</code></td>
+            <td>Adaptador pgvector (y Qdrant)</td>
+            <td>5</td>
+          </tr>
+          <tr>
+            <td><code>@qakb/retrieval</code></td>
+            <td>Búsqueda híbrida, RRF, rerank</td>
+            <td>6</td>
+          </tr>
+          <tr>
+            <td><code>@qakb/llm</code></td>
+            <td>Adaptador Anthropic</td>
+            <td>4</td>
+          </tr>
+          <tr>
+            <td><code>@qakb/mcp-knowledge</code></td>
+            <td>Servidor MCP de solo lectura</td>
+            <td>7</td>
+          </tr>
+          <tr>
+            <td><code>@qakb/integrations</code></td>
+            <td>Trackers y CI</td>
+            <td>10</td>
+          </tr>
+          <tr>
+            <td><code>@qakb/eval</code></td>
+            <td>Golden sets y métricas</td>
+            <td>9</td>
+          </tr>
+          <tr>
+            <td><code>@qakb/cli</code> (app)</td>
+            <td><code>qakb</code></td>
+            <td>1+</td>
+          </tr>
+          <tr>
+            <td><code>@qakb/demo-bank</code> (app)</td>
+            <td>App de ejemplo</td>
+            <td>8</td>
+          </tr>
+          <tr>
+            <td><code>@qakb/e2e</code> (app)</td>
+            <td>Playwright</td>
+            <td>8</td>
+          </tr>
+        </table>
+        <p>
+          Hoy cada uno tiene un <code>src/index.ts</code> que exporta <code>packageName</code> y un
+          test de humo. Existen ya para que la estructura, la compilación y la regla de límites se
+          prueben desde el primer día.
+        </p>
+
+        <h3>5.4 Anatomía del <code>package.json</code> de un paquete</h3>
+        <pre><code>{
+  "name": "@qakb/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@qakb/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "dependencies": { "pino": "10.4.0", "zod": "4.6.7" }
+}</code></pre>
+        <ul>
+          <li><code>private: true</code>: impide publicarlo en npm por accidente.</li>
+          <li>
+            <code>exports</code>: el <strong>contrato público</strong> del paquete. Solo lo que
+            aparece aquí se puede importar desde fuera. Hoy solo <code>"."</code> (la raíz). En la
+            etapa 2 se añade <code>"./testing"</code> para los fakes.
+          </li>
+          <li>
+            Las <strong>condiciones</strong> (<code>@qakb/source</code>, <code>types</code>,
+            <code>default</code>) se evalúan <em>en orden</em> y gana la primera que el consumidor
+            reconozca. <code>@qakb/source</code> es una condición inventada por nosotros: solo la
+            reconoce quien la active explícitamente (el typecheck de tests). Node no la conoce, así
+            que en ejecución cae a <code>default</code> → <code>dist/index.js</code>.
+          </li>
+          <li><code>files</code>: qué se incluiría si se empaquetara.</li>
+        </ul>
+
+        <h3>5.5 Por qué pnpm y no npm</h3>
+        <ul>
+          <li>
+            <strong>Almacén por contenido:</strong> cada versión de cada paquete se guarda una sola
+            vez en disco y se enlaza. Instala más rápido y ocupa menos.
+          </li>
+          <li>
+            <strong><code>node_modules</code> estricto:</strong> un paquete solo ve las dependencias
+            que declara. Con npm, si <code>store</code> importa <code>zod</code> sin declararlo,
+            funciona «por casualidad» porque otro paquete lo instaló en la raíz (<em
+              >dependencia fantasma</em
+            >). Con pnpm falla. Esto refuerza la arquitectura.
+          </li>
+          <li>
+            <strong>Seguridad de la cadena de suministro</strong> (pnpm 10+): bloquea por defecto
+            los scripts de instalación de las dependencias y puede exigir una antigüedad mínima a
+            las versiones nuevas (sección 16.4).
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="typescript">6. TypeScript 6.0 en detalle</h2>
+
+        <h3>6.1 Los tres tsconfig</h3>
+        <table>
+          <tr>
+            <th>Archivo</th>
+            <th>Para qué</th>
+          </tr>
+          <tr>
+            <td><code>tsconfig.base.json</code></td>
+            <td>
+              Opciones compartidas. No compila nada por sí mismo; los demás lo extienden
+              (<code>"extends"</code>).
+            </td>
+          </tr>
+          <tr>
+            <td><code>packages/*/tsconfig.json</code></td>
+            <td>
+              Un proyecto por paquete: <code>composite</code>, <code>rootDir: src</code>,
+              <code>outDir: dist</code>, excluye los tests y declara <code>references</code> a los
+              paquetes de los que depende.
+            </td>
+          </tr>
+          <tr>
+            <td><code>tsconfig.build.json</code></td>
+            <td>
+              «Solución»: no tiene archivos propios (<code>"files": []</code>), solo referencias a
+              los 13 proyectos. <code>tsc -b tsconfig.build.json</code> los compila todos en orden.
+            </td>
+          </tr>
+          <tr>
+            <td><code>tsconfig.test.json</code></td>
+            <td>
+              Tipa <em>todo</em> lo demás: tests, scripts, tools y <code>vitest.config.ts</code>,
+              sin emitir (<code>noEmit</code>).
+            </td>
+          </tr>
+        </table>
+
+        <h3>6.2 Project references y <code>tsc -b</code></h3>
+        <p>
+          Con <code>composite: true</code>, cada paquete es un proyecto independiente que genera un
+          <code>.tsbuildinfo</code> (un registro de qué compiló y con qué hashes).
+          <code>tsc -b</code> (modo <em>build</em>):
+        </p>
+        <ol>
+          <li>Ordena los proyectos según sus <code>references</code> (core primero).</li>
+          <li>
+            Recompila solo los que cambiaron o cuyas dependencias cambiaron (compilación
+            incremental).
+          </li>
+          <li>
+            Cuando <code>cli</code> importa <code>@qakb/core</code>, el compilador usa
+            <code>packages/core/dist/index.d.ts</code>, no el código fuente: cada paquete solo ve la
+            API pública de los demás.
+          </li>
+        </ol>
+
+        <h3>6.3 Las opciones de <code>tsconfig.base.json</code>, una a una</h3>
+        <table>
+          <tr>
+            <th>Opción</th>
+            <th>Qué hace</th>
+            <th>Consecuencia visible en el código</th>
+          </tr>
+          <tr>
+            <td><code>target: es2024</code>, <code>lib: [es2024]</code></td>
+            <td>Qué JavaScript se emite y qué APIs se conocen</td>
+            <td>Node 24 soporta todo es2024; no hay transpilación innecesaria</td>
+          </tr>
+          <tr>
+            <td><code>module/moduleResolution: nodenext</code></td>
+            <td>Imita exactamente cómo Node resuelve módulos</td>
+            <td>
+              Los imports relativos llevan extensión <code>.js</code>:
+              <code>import { ConfigError } from './errors.js'</code> aunque el archivo sea
+              <code>errors.ts</code>. TS sabe que en ejecución existirá el <code>.js</code>.
+            </td>
+          </tr>
+          <tr>
+            <td><code>types: ["node"]</code></td>
+            <td>Qué paquetes <code>@types</code> se cargan globalmente</td>
+            <td>En TS 6.0 el valor por defecto pasó a ser <code>[]</code>; hay que declararlo</td>
+          </tr>
+          <tr>
+            <td><code>strict</code></td>
+            <td>Activa la familia de comprobaciones estrictas (null, any implícito…)</td>
+            <td>No se puede usar un valor posiblemente <code>undefined</code> sin comprobarlo</td>
+          </tr>
+          <tr>
+            <td><code>noUncheckedIndexedAccess</code></td>
+            <td><code>arr[0]</code> y <code>obj[key]</code> son <code>T | undefined</code></td>
+            <td>
+              Por eso los tests escriben <code>rows[0]?.v</code> y el código usa
+              <code>?.[1]</code> tras un <code>match</code>
+            </td>
+          </tr>
+          <tr>
+            <td><code>exactOptionalPropertyTypes</code></td>
+            <td>
+              <code>name?: string</code> significa «puede faltar», no «puede valer
+              <code>undefined</code>»
+            </td>
+            <td>
+              <code>createLogger({ name: undefined })</code> no compila: <code>name</code> se omite
+              o se pasa con un string. Distingue «no lo indiqué» de «lo indiqué vacío»
+            </td>
+          </tr>
+          <tr>
+            <td><code>noImplicitOverride</code></td>
+            <td>Sobrescribir un método exige la palabra <code>override</code></td>
+            <td>Evita sobrescribir algo por accidente</td>
+          </tr>
+          <tr>
+            <td><code>noImplicitReturns</code>, <code>noFallthroughCasesInSwitch</code></td>
+            <td>
+              Todos los caminos devuelven; un <code>case</code> no cae al siguiente sin querer
+            </td>
+            <td>El <code>switch</code> de la CLI agrupa casos de forma explícita</td>
+          </tr>
+          <tr>
+            <td><code>useUnknownInCatchVariables</code></td>
+            <td>En <code>catch (error)</code>, <code>error</code> es <code>unknown</code></td>
+            <td>Hay que comprobar <code>error instanceof ConfigError</code> antes de usarlo</td>
+          </tr>
+          <tr>
+            <td><code>verbatimModuleSyntax</code></td>
+            <td>Los imports que solo son tipos se marcan con <code>type</code></td>
+            <td>
+              <code>import { pino, type Logger } from 'pino'</code>. El JS emitido conserva
+              exactamente los imports de valor
+            </td>
+          </tr>
+          <tr>
+            <td><code>isolatedModules</code></td>
+            <td>Cada archivo se puede transpilar sin mirar los demás</td>
+            <td>Requisito para herramientas rápidas (Vite, Node type stripping)</td>
+          </tr>
+          <tr>
+            <td><code>erasableSyntaxOnly</code></td>
+            <td>
+              Prohíbe sintaxis TS que genera código: <code>enum</code>, <code>namespace</code>,
+              propiedades en parámetros del constructor
+            </td>
+            <td>
+              <code>ErrorCode</code> es un objeto <code>as const</code> y no un <code>enum</code>.
+              Garantiza que Node pueda ejecutar el <code>.ts</code> quitando tipos
+            </td>
+          </tr>
+          <tr>
+            <td><code>declaration</code>, <code>declarationMap</code>, <code>sourceMap</code></td>
+            <td>Emiten <code>.d.ts</code> y mapas</td>
+            <td>«Ir a la definición» salta al <code>.ts</code>, no al <code>.d.ts</code></td>
+          </tr>
+          <tr>
+            <td><code>skipLibCheck</code></td>
+            <td>No tipa los <code>.d.ts</code> de <code>node_modules</code></td>
+            <td>Más rápido; los errores de terceros no bloquean</td>
+          </tr>
+        </table>
+
+        <h3>6.4 El patrón «enum borrable»</h3>
+        <pre><code>export const ErrorCode = { ConfigInvalid: 'CONFIG_INVALID' } as const;
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];</code></pre>
+        <p>
+          El mismo nombre se usa como <strong>valor</strong> (el objeto) y como
+          <strong>tipo</strong> (la unión de sus valores: <code>'CONFIG_INVALID'</code>). TS permite
+          que un valor y un tipo compartan nombre. Resultado: se escribe
+          <code>ErrorCode.ConfigInvalid</code> como con un enum, pero sin generar código especial.
+        </p>
+
+        <h3>6.5 TS 6.0: qué cambió y por qué no se usa TS 7</h3>
+        <ul>
+          <li>
+            TS 6.0 es la última versión del compilador escrito en TypeScript; TS 7 es la reescritura
+            en Go (mucho más rápida). 6.0 cambió valores por defecto (<code>strict: true</code>,
+            <code>types: []</code>, <code>rootDir</code> = carpeta del tsconfig) y deprecó opciones
+            antiguas (<code>target: es5</code>, <code>moduleResolution: node</code>,
+            <code>baseUrl</code>, <code>outFile</code>…). Ninguna de las deprecadas se usa (ADR
+            0002).
+          </li>
+          <li>
+            typescript-eslint 8.74 declara compatibilidad con TS &lt; 6.1. Por eso TS está fijado en
+            <strong>6.0.3</strong> y no se sube a 7: el lint dejaría de estar soportado. Es deuda
+            técnica registrada.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="resolucion">7. Cómo se resuelve un import (las tres rutas)</h2>
+        <p>
+          Este es el punto más sutil de la etapa. La misma línea
+          <code>import { loadEnv } from '@qakb/core'</code> en <code>apps/cli/src/run.ts</code> se
+          resuelve a archivos distintos según quién la lea:
+        </p>
+        <table>
+          <tr>
+            <th>Quién</th>
+            <th>Resuelve a</th>
+            <th>Mecanismo</th>
+            <th>Por qué así</th>
+          </tr>
+          <tr>
+            <td><code>tsc -b</code> (build)</td>
+            <td><code>packages/core/dist/index.d.ts</code></td>
+            <td>project references + condición <code>types</code></td>
+            <td>Cada paquete se compila contra la API pública de los demás</td>
+          </tr>
+          <tr>
+            <td><code>tsc -p tsconfig.test.json</code></td>
+            <td><code>packages/core/src/index.ts</code></td>
+            <td><code>customConditions: ["@qakb/source"]</code></td>
+            <td>Tipar los tests sin compilar antes</td>
+          </tr>
+          <tr>
+            <td>Vitest</td>
+            <td><code>packages/core/src/index.ts</code></td>
+            <td>alias generado en <code>vitest.config.ts</code></td>
+            <td>Ejecutar los tests contra el código fuente actual</td>
+          </tr>
+          <tr>
+            <td>Node (<code>pnpm qakb</code>)</td>
+            <td><code>packages/core/dist/index.js</code></td>
+            <td>enlace de pnpm + condición <code>default</code></td>
+            <td>Producción ejecuta lo compilado</td>
+          </tr>
+        </table>
+        <div class="box warn">
+          <p>
+            <span class="label">Por qué Vitest usa alias y no la condición.</span> Lo natural sería
+            decirle a Vite <code>resolve.conditions: ['@qakb/source']</code>. Se probó y rompió
+            <code>pg</code>: al <em>sustituir</em> la lista de condiciones se pierden las que Vite
+            añade por defecto para elegir la variante correcta de los paquetes CommonJS, y apareció
+            <code>Class extends value [object Module] is not a constructor or null</code>. El alias
+            exacto (<code>^@qakb/core$</code> → <code>src/index.ts</code>) afecta solo a nuestros
+            paquetes y deja intacto todo lo demás.
+          </p>
+        </div>
+        <pre><code>const workspaceAliases = ['packages', 'apps'].flatMap((group) =>
+  readdirSync(join(import.meta.dirname, group))
+    .filter((name) => existsSync(join(import.meta.dirname, group, name, 'src', 'index.ts')))
+    .map((name) => ({
+      find: new RegExp(`^@qakb/${name}$`),
+      replacement: join(import.meta.dirname, group, name, 'src', 'index.ts'),
+    })),
+);</code></pre>
+        <p>
+          Se genera leyendo las carpetas, así que un paquete nuevo no exige tocar la config. El
+          <code>^…$</code> hace que el alias sea exacto: <code>@qakb/core/testing</code> no lo
+          captura (en la etapa 2 habrá que añadir esa subruta). <code>import.meta.dirname</code> es
+          la carpeta del archivo actual en ESM (el equivalente de <code>__dirname</code> en CJS).
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="calidad">8. Lint, formato y hooks</h2>
+
+        <h3>8.1 <code>eslint.config.js</code> (flat config)</h3>
+        <p>
+          ESLint 9+ usa una configuración «plana»: un array de objetos que se aplican en orden; los
+          posteriores sobrescriben a los anteriores para los archivos que coinciden.
+        </p>
+        <ol>
+          <li>
+            <strong>ignores</strong>: <code>dist</code>, <code>coverage</code>,
+            <code>node_modules</code>, <code>files/</code> (el kit) y los fixtures de la regla.
+          </li>
+          <li><code>eslint.configs.recommended</code>: errores clásicos de JS.</li>
+          <li>
+            <code>tseslint.configs.strict</code>: reglas de TypeScript más exigentes que
+            <em>recommended</em>, pero <strong>sin información de tipos</strong> (más rápido; la
+            variante <code>strict-type-checked</code> necesita compilar el proyecto en el lint).
+          </li>
+          <li>
+            Reglas del proyecto:
+            <ul>
+              <li><code>no-explicit-any</code>: error (<code>CLAUDE.md</code> §5).</li>
+              <li>
+                <code>ban-ts-comment</code>: prohíbe <code>@ts-ignore</code>; permite
+                <code>@ts-expect-error</code> solo con descripción. <code>@ts-expect-error</code> es
+                mejor porque falla si el error desaparece.
+              </li>
+              <li>
+                <code>consistent-type-imports</code>: obliga a <code>import type</code> (encaja con
+                <code>verbatimModuleSyntax</code>).
+              </li>
+              <li>
+                <code>no-console</code>: solo <code>console.error</code>/<code>warn</code>; los logs
+                van por pino.
+              </li>
+            </ul>
+          </li>
+          <li>
+            <code>qakb/import-boundaries</code> en <code>packages/**</code> y <code>apps/**</code>.
+          </li>
+          <li>Excepción: <code>scripts/**</code> y la CLI pueden usar <code>console</code>.</li>
+          <li>
+            <code>eslint-config-prettier</code> <strong>al final</strong>: desactiva las reglas de
+            ESLint que chocan con Prettier (comillas, punto y coma…). Va último para ganar.
+          </li>
+        </ol>
+        <p>
+          <code>--max-warnings 0</code> convierte cualquier aviso en fallo. Un aviso que no rompe
+          nada se ignora para siempre; mejor que no existan.
+        </p>
+
+        <h3>8.2 Prettier y los finales de línea</h3>
+        <p>
+          <code>.prettierrc.json</code>: comillas simples, coma final, ancho 100 y
+          <code>endOfLine: lf</code>. Windows usa CRLF (<code>\r\n</code>) y Linux LF
+          (<code>\n</code>). Si no se fija, el mismo archivo tiene bytes distintos según quién lo
+          guardó, los diffs muestran todas las líneas cambiadas y <code>prettier --check</code>
+          falla en el CI. Se fija en tres sitios que se refuerzan:
+        </p>
+        <ul>
+          <li>
+            <code>.gitattributes</code>: <code>* text=auto eol=lf</code> → git guarda y extrae LF.
+          </li>
+          <li><code>.editorconfig</code>: el editor escribe LF, UTF-8, 2 espacios.</li>
+          <li><code>.prettierrc.json</code>: Prettier lo comprueba.</li>
+        </ul>
+
+        <h3>8.3 Hooks de git: simple-git-hooks + lint-staged</h3>
+        <pre><code>"prepare": "simple-git-hooks",
+"simple-git-hooks": { "pre-commit": "pnpm exec lint-staged" },
+"lint-staged": {
+  "*.{ts,js,mjs}": ["eslint --max-warnings 0", "prettier --check"],
+  "*.{json,md,yml,yaml}": "prettier --check"
+}</code></pre>
+        <ul>
+          <li>
+            <code>prepare</code> se ejecuta automáticamente tras <code>pnpm install</code> y escribe
+            <code>.git/hooks/pre-commit</code>.
+          </li>
+          <li>
+            En cada <code>git commit</code>, lint-staged ejecuta las herramientas
+            <em>solo sobre los archivos en staging</em>. Es rápido (segundos) y detecta lo más común
+            antes de que llegue al historial. Hace una copia de seguridad del estado por si algo
+            falla (lo viste: «Backing up original state»).
+          </li>
+          <li>
+            Usa <code>--check</code> y no <code>--write</code>: no modifica tus archivos a tus
+            espaldas; si falla, ejecutas <code>pnpm format</code> tú.
+          </li>
+          <li>
+            No ejecuta typecheck ni tests: serían lentos en cada commit. Eso lo cubren
+            <code>pnpm verify</code> y el CI.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="regla">9. La regla de límites <code>qakb/import-boundaries</code></h2>
+        <p>
+          La arquitectura hexagonal solo se mantiene si alguien la vigila. Esta regla (unas
+          <strong>130</strong> líneas en <code>tools/eslint-rules/import-boundaries.js</code>)
+          convierte la regla de <code>CLAUDE.md</code> §4 en un error de lint.
+        </p>
+
+        <h3>9.1 Qué prohíbe (con ejemplos)</h3>
+        <table>
+          <tr>
+            <th>Mensaje</th>
+            <th>Ejemplo prohibido (en <code>packages/retrieval</code>)</th>
+            <th>Por qué</th>
+          </tr>
+          <tr>
+            <td><code>undeclared</code></td>
+            <td><code>import { x } from '@qakb/store'</code> sin declararlo</td>
+            <td>Un paquete no puede depender de un adaptador de otro sin que conste</td>
+          </tr>
+          <tr>
+            <td><code>deepImport</code></td>
+            <td><code>import { x } from '@qakb/core/src/env'</code></td>
+            <td>Solo se usa la API pública (<code>exports</code>)</td>
+          </tr>
+          <tr>
+            <td><code>escapesPackage</code></td>
+            <td><code>import { x } from '../../store/src/pg'</code></td>
+            <td>Un import relativo saltándose el sistema de paquetes</td>
+          </tr>
+          <tr>
+            <td><code>selfImport</code></td>
+            <td><code>import { x } from '@qakb/retrieval'</code> dentro de retrieval</td>
+            <td>Crea ciclos y confunde la resolución</td>
+          </tr>
+        </table>
+
+        <h3>9.2 Cómo funciona por dentro</h3>
+        <ol>
+          <li>
+            <strong>Una regla ESLint</strong> es un objeto con <code>meta</code> (tipo, mensajes,
+            esquema de opciones) y <code>create(context)</code>, que devuelve <em>visitantes</em>:
+            funciones que ESLint llama al recorrer el AST (el árbol sintáctico del archivo).
+          </li>
+          <li>
+            <code>findPackage(file)</code> sube por la ruta del archivo hasta encontrar
+            <code>packages/&lt;x&gt;</code> o <code>apps/&lt;x&gt;</code> con un
+            <code>package.json</code>. Si el archivo no está en un paquete (por ejemplo
+            <code>scripts/</code>), la regla no hace nada.
+          </li>
+          <li>
+            Lee las dependencias declaradas (<code>dependencies</code>,
+            <code>devDependencies</code>, <code>peerDependencies</code>) con caché, para no leer el
+            disco por cada import.
+          </li>
+          <li>
+            Visita los cuatro tipos de nodo que contienen una ruta de módulo:
+            <code>ImportDeclaration</code>, <code>ExportNamedDeclaration</code> (<code
+              >export { x } from '…'</code
+            >), <code>ExportAllDeclaration</code> (<code>export * from '…'</code>) e
+            <code>ImportExpression</code> (<code>await import('…')</code>). Olvidar los
+            <code>export … from</code> sería una vía de escape.
+          </li>
+          <li>
+            Para un relativo, calcula <code>relative(raízDelPaquete, destino)</code>: si empieza por
+            <code>..</code> o es absoluto (otra unidad en Windows, <code>D:\…</code>), sale del
+            paquete.
+          </li>
+          <li>
+            Para una subruta (<code>@qakb/core/testing</code>), busca el paquete destino y comprueba
+            que <code>./testing</code> esté en su <code>exports</code>.
+          </li>
+        </ol>
+
+        <h3>9.3 Cómo se prueba</h3>
+        <p>
+          <code>import-boundaries.test.js</code> usa <code>RuleTester</code> de ESLint con
+          <strong>15</strong> casos (válidos e inválidos) sobre un mini-workspace falso en
+          <code>tools/eslint-rules/fixtures/packages/{core,store,retrieval}</code>. Además, en la
+          etapa 1 se comprobó en el repo real: un import prohibido temporal produjo
+          <strong>2</strong> errores de lint y se revirtió.
+        </p>
+        <div class="box">
+          <p>
+            <span class="label">Límite de la regla.</span> Comprueba <em>declaraciones</em>, no
+            capas. Si mañana alguien declara <code>@qakb/store</code> en
+            <code>retrieval/package.json</code>, la regla lo permitirá. La revisión de código (y la
+            regla de <code>CLAUDE.md</code>) cubren ese caso; una mejora futura sería una lista
+            explícita de dependencias permitidas entre paquetes.
+          </p>
+        </div>
+
+        <!-- ===================================================== -->
+        <h2 id="tests">10. Tests y cobertura</h2>
+
+        <h3>10.1 Las tres suites (Vitest <em>projects</em>)</h3>
+        <table>
+          <tr>
+            <th>Suite</th>
+            <th>Archivos</th>
+            <th>Comando</th>
+            <th>En CI</th>
+          </tr>
+          <tr>
+            <td><code>unit</code></td>
+            <td><code>*.test.ts</code> / <code>*.test.js</code> (excluye int y live)</td>
+            <td><code>pnpm test</code> (con cobertura)</td>
+            <td>Sí, dentro de <code>verify</code></td>
+          </tr>
+          <tr>
+            <td><code>integration</code></td>
+            <td><code>*.int.test.ts</code>; timeouts de 120 s / 180 s</td>
+            <td><code>pnpm test:integration</code></td>
+            <td>Sí, job propio</td>
+          </tr>
+          <tr>
+            <td><code>live</code></td>
+            <td><code>*.live.test.ts</code></td>
+            <td><code>pnpm test:live</code> (<code>--passWithNoTests</code>)</td>
+            <td>No</td>
+          </tr>
+        </table>
+        <p>
+          La convención por sufijo hace que la suite de un test se vea en su nombre. Los timeouts de
+          integración son largos porque la primera vez hay que descargar la imagen de Docker.
+        </p>
+
+        <h3>10.2 Cobertura</h3>
+        <ul>
+          <li>
+            Proveedor <code>v8</code>: usa la cobertura nativa del motor de Node (rápida, precisa).
+          </li>
+          <li>
+            Umbrales: <strong>70 %</strong> de líneas global y <strong>80 %</strong> para
+            <code>core</code>, <code>chunking</code> y <code>retrieval</code> (los paquetes con más
+            lógica pura). Si no se alcanzan, <code>pnpm test</code> falla.
+          </li>
+          <li>
+            Informes: resumen en texto, <code>json-summary</code> y HTML en
+            <code>coverage/</code> (el CI lo publica como artefacto descargable).
+          </li>
+        </ul>
+
+        <h3>10.3 Los tests que vale la pena estudiar</h3>
+        <div class="grid2">
+          <div class="card">
+            <h4><code>logger.test.ts</code></h4>
+            <p>
+              Captura la salida de pino con un <code>Writable</code> en memoria y comprueba que
+              <code>sk-live-AAAA1111</code> y compañía <em>no aparecen en el texto bruto</em>. Esa
+              es la aserción correcta: comprobar el JSON parseado podría pasar aunque el secreto
+              estuviera en otro campo.
+            </p>
+          </div>
+          <div class="card">
+            <h4><code>env.test.ts</code></h4>
+            <p>
+              Valida éxito, valores por defecto, variable ausente, URL inválida y que el mensaje
+              <em>no contiene</em> el valor recibido (una URL con contraseña).
+            </p>
+          </div>
+          <div class="card">
+            <h4><code>run.test.ts</code> (CLI)</h4>
+            <p>
+              Inyecta un <code>io</code> falso para capturar la salida y comprueba los códigos de
+              salida. Posible porque <code>run</code> no llama a <code>process.exit</code>.
+            </p>
+          </div>
+          <div class="card">
+            <h4><code>infra-consistency.test.ts</code></h4>
+            <p>
+              Tests sobre la <em>configuración</em>, no sobre código: imagen igual en compose y CI,
+              tag fijado, versiones coherentes, sin rangos. Convierte acuerdos en comprobaciones.
+            </p>
+          </div>
+          <div class="card">
+            <h4><code>migrations.int.test.ts</code></h4>
+            <p>
+              Postgres real con testcontainers. Lee la imagen de <code>docker-compose.yml</code>
+              (una sola fuente de verdad). Prueba up, que funcionen las extensiones, idempotencia y
+              down/up.
+            </p>
+          </div>
+          <div class="card">
+            <h4><code>import-boundaries.test.js</code></h4>
+            <p>Cómo se prueba una regla de ESLint con RuleTester y fixtures.</p>
+          </div>
+        </div>
+
+        <!-- ===================================================== -->
+        <h2 id="core">11. El código de <code>@qakb/core</code></h2>
+
+        <h3>11.1 <code>errors.ts</code>: errores con código estable</h3>
+        <pre><code>export class AppError extends Error {
+  readonly code: ErrorCode;
+  constructor(code: ErrorCode, message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = new.target.name;
+    this.code = code;
+  }
+}</code></pre>
+        <ul>
+          <li>
+            <strong>Código estable</strong> (<code>CONFIG_INVALID</code>): los mensajes pueden
+            cambiar o traducirse; el código no. Quien maneje el error (un cliente MCP, un script, un
+            dashboard) compara el código, no el texto. Por eso la regla «nunca se reutiliza ni
+            renombra uno existente».
+          </li>
+          <li>
+            <code>options.cause</code> (ES2022): encadena el error original. Si un adaptador captura
+            un error de red y lanza un <code>IngestError</code>, la causa no se pierde.
+          </li>
+          <li>
+            <code>new.target.name</code>: el nombre de la clase que se instanció realmente. Un
+            <code>new ConfigError(…)</code> tiene <code>name === 'ConfigError'</code> sin repetirlo
+            en cada subclase.
+          </li>
+        </ul>
+        <p>
+          <code>ConfigError</code> añade <code>issues</code>: la lista de problemas por campo, para
+          que un programa los procese sin parsear el mensaje.
+        </p>
+
+        <h3>11.2 <code>env.ts</code>: validar el entorno con zod</h3>
+        <p>
+          <strong>zod</strong> describe la forma de los datos como un esquema que sirve a la vez
+          para <em>validar en ejecución</em> y para <em>derivar el tipo</em>
+          (<code>z.infer</code>). Una sola fuente de verdad: no se puede desincronizar el tipo de la
+          validación.
+        </p>
+        <pre><code>export const BaseEnvSchema = z.object({
+  DATABASE_URL: z
+    .string({ error: 'es obligatoria' })
+    .min(1, { error: 'es obligatoria' })
+    .refine((v) => /^postgres(ql)?:\/\//.test(v), {
+      error: 'debe ser una URL postgres:// o postgresql://',
+    }),
+  LOG_LEVEL: LogLevelSchema.default('info'),
+  QAKB_PROFILE: ProfileSchema.default('dev'),
+});</code></pre>
+        <ul>
+          <li>
+            <code>{ error: '…' }</code> es la API unificada de zod 4 para personalizar mensajes
+            (sustituye a <code>message</code>, <code>required_error</code> y
+            <code>errorMap</code> de zod 3).
+          </li>
+          <li>
+            <code>.string({error})</code> se dispara si falta la variable (llega
+            <code>undefined</code>); <code>.min(1)</code> si llega vacía. Ambas significan «es
+            obligatoria».
+          </li>
+          <li>
+            <code>.refine</code> añade una validación arbitraria. No se usa
+            <code>z.url()</code> porque aceptaría <code>http://</code>.
+          </li>
+          <li>
+            <code>.default('info')</code>: si falta, se usa el valor; el tipo resultante ya no es
+            opcional.
+          </li>
+          <li>
+            Pendiente para la etapa 2: <code>LOG_LEVEL</code> inválido muestra el mensaje en inglés
+            de zod; se traducirá.
+          </li>
+        </ul>
+        <pre><code>export function loadEnv&lt;S extends z.ZodType&gt;(schema: S, source = process.env): z.infer&lt;S&gt; {
+  const result = schema.safeParse(source);
+  if (result.success) return result.data;
+  const issues = result.error.issues.map((issue) =&gt; {
+    const key = issue.path.map(String).join('.') || '(raíz)';
+    return `${key}: ${issue.message}`;
+  });
+  …
+  throw new ConfigError(message, issues);
+}</code></pre>
+        <ul>
+          <li>
+            <strong>Genérica:</strong> cada paquete podrá extender el esquema (<code
+              >BaseEnvSchema.extend({ VOYAGE_API_KEY: … })</code
+            >) y reutilizar la función.
+          </li>
+          <li>
+            <code>safeParse</code> no lanza: devuelve <code>{ success, data | error }</code>. Así se
+            construye un error propio en lugar de dejar escapar el de zod.
+          </li>
+          <li>
+            <strong>Seguridad:</strong> el mensaje usa <code>issue.path</code> y
+            <code>issue.message</code>, nunca <code>issue.input</code>. Un
+            <code>DATABASE_URL</code> con contraseña no se imprime jamás.
+          </li>
+          <li>
+            <code>source</code> es un parámetro con valor por defecto: en tests se pasa un objeto
+            literal y no se toca <code>process.env</code> (tests aislados y paralelizables).
+          </li>
+          <li>
+            <strong>Fallar al arrancar</strong> (<em>fail fast</em>): mejor que el proceso muera al
+            inicio con un mensaje claro que falle a los 10 minutos al intentar conectar.
+          </li>
+        </ul>
+
+        <h3>11.3 <code>logger.ts</code>: logs estructurados y redacción</h3>
+        <p>
+          <strong>pino</strong> escribe una línea JSON por evento. Los logs JSON se pueden filtrar y
+          agregar (por <code>correlationId</code>, por nivel…) en cualquier herramienta de
+          observabilidad, a diferencia del texto libre.
+        </p>
+        <pre><code>{"level":30,"time":"2026-11-27T14:13:25.016Z","correlationId":"demo-etapa1","name":"evidencia",
+ "apiKey":"[REDACTED]","db":{"password":"[REDACTED]"},"docs":3,"msg":"ingesta iniciada"}</code></pre>
+        <ul>
+          <li>
+            <code>level: 30</code> = info (10 trace, 20 debug, 30 info, 40 warn, 50 error, 60
+            fatal).
+          </li>
+          <li>
+            <code>correlationId</code>: un identificador que acompaña a todos los logs de una
+            operación (una ingesta, una petición MCP). Permite reconstruir qué pasó en esa operación
+            entre miles de líneas. Si no se pasa, se genera un UUID.
+          </li>
+          <li><code>timestamp: isoTime</code>: fecha legible ISO 8601 en lugar de milisegundos.</li>
+        </ul>
+        <h4>La redacción y por qué hay profundidad 4</h4>
+        <p>
+          pino redacta por <em>rutas</em> (<code>password</code>, <code>db.password</code>,
+          <code>*.password</code>). El comodín <code>*</code> cubre exactamente un nivel; no existe
+          un comodín recursivo («en cualquier profundidad») porque pino compila las rutas a código
+          rápido. <code>buildRedactPaths</code> genera las rutas para cada clave sensible hasta 4
+          niveles:
+        </p>
+        <pre><code>password, *.password, *.*.password, *.*.*.password
+apiKey,   *.apiKey,   *.*.apiKey,   *.*.*.apiKey   … (12 claves × 4 = 48 rutas)</code></pre>
+        <div class="box warn">
+          <p>
+            <span class="label">Límite conocido.</span> Un secreto anidado a 5 niveles o bajo un
+            nombre no listado (<code>clave</code>, <code>x-api-key</code>) <em>no</em> se redacta.
+            La redacción es una red de seguridad, no un permiso para loguear objetos enteros. La
+            norma sigue siendo: no pases secretos al logger.
+          </p>
+        </div>
+        <p>
+          <code>destination</code> es opcional: en tests se inyecta un stream en memoria; el
+          servidor MCP (etapa 7) usará <code>stderr</code>, porque en transporte stdio
+          <code>stdout</code> está reservado para el protocolo.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="cli">12. La CLI y los scripts</h2>
+
+        <h3>12.1 Separar <code>main.ts</code> de <code>run.ts</code></h3>
+        <pre><code>// main.ts: efectos (leer .env, argv, process.exitCode)
+if (existsSync('.env')) process.loadEnvFile('.env');
+process.exitCode = await run(process.argv.slice(2), process.env);
+
+// run.ts: lógica pura y testeable
+export async function run(argv, env, io = defaultIO): Promise&lt;number&gt; { … }</code></pre>
+        <ul>
+          <li>
+            Es la arquitectura hexagonal en pequeño: <code>main.ts</code> es el adaptador con el
+            mundo real; <code>run.ts</code> recibe todo por parámetro y devuelve un número. Se
+            testea sin procesos hijos.
+          </li>
+          <li>
+            <code>process.exitCode = …</code> en lugar de <code>process.exit(…)</code>: deja que
+            Node termine de vaciar stdout/stderr antes de salir. <code>process.exit</code> puede
+            cortar la salida a medias.
+          </li>
+          <li>
+            <code>process.loadEnvFile</code> (Node ≥ 20.12): carga un <code>.env</code> sin la
+            librería dotenv. No sobrescribe variables ya definidas: el entorno real gana.
+          </li>
+          <li>
+            <code>doctor</code> captura solo <code>ConfigError</code>; cualquier otro error se
+            relanza (no se tragan excepciones, <code>CLAUDE.md</code> §5).
+          </li>
+          <li>Sin comando → uso + código 1; <code>--help</code> → uso + código 0.</li>
+        </ul>
+
+        <h3>12.2 Scripts multiplataforma sin bash</h3>
+        <p>
+          Todos los scripts son <code>.ts</code> ejecutados con <code>node</code>. Nada de
+          <code>rm -rf</code>, <code>&amp;&amp;</code> específicos de bash ni variables
+          <code>$VAR</code>: <code>scripts/clean.ts</code> usa <code>rmSync</code>, y
+          <code>db:up</code> llama a <code>docker compose</code>, que es igual en todos los
+          sistemas. Así el mismo <code>package.json</code> funciona en PowerShell, cmd, bash y el
+          runner Ubuntu del CI.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="infra">13. Postgres, pgvector y migraciones</h2>
+
+        <h3>13.1 <code>infra/docker-compose.yml</code></h3>
+        <ul>
+          <li>
+            <code>name: qakb</code>: prefijo de contenedores y volúmenes; evita choques con otros
+            proyectos.
+          </li>
+          <li>
+            Usuario, contraseña y base <code>qakb</code>: credenciales
+            <em>solo de desarrollo local</em>, comentadas como tales.
+          </li>
+          <li>
+            <code>'${QAKB_DB_PORT:-5432}:5432'</code>: interpolación de compose con valor por
+            defecto. Si tienes otro Postgres en el 5432, <code>$env:QAKB_DB_PORT=5433</code>.
+          </li>
+          <li>
+            Volumen <code>qakb-pgdata:/var/lib/postgresql</code>: los datos sobreviven a
+            <code>db:down</code>. Desde Postgres 18 la imagen guarda los datos en un subdirectorio
+            por versión, por eso se monta el directorio padre (montar el antiguo
+            <code>/var/lib/postgresql/data</code> da error en la 18).
+          </li>
+          <li>
+            <code>healthcheck</code> con <code>pg_isready</code> + <code>up -d --wait</code>: el
+            comando no termina hasta que la base acepta conexiones. Sin esto, la migración que va
+            justo después fallaría de forma intermitente.
+          </li>
+        </ul>
+
+        <h3>13.2 pgvector y unaccent</h3>
+        <ul>
+          <li>
+            <strong>pgvector</strong> añade el tipo <code>vector(n)</code> y operadores de
+            distancia: <code>&lt;-&gt;</code> euclídea, <code>&lt;#&gt;</code> producto interno
+            negativo, <code>&lt;=&gt;</code> coseno. El test comprueba que la distancia coseno entre
+            <code>[1,0,0]</code> y <code>[0,1,0]</code> (perpendiculares) es <strong>1</strong>. Es
+            la base de la búsqueda semántica (etapa 5).
+          </li>
+          <li>
+            Límite importante para la etapa 5: el índice HNSW sobre <code>vector</code> admite hasta
+            <strong>2000</strong> dimensiones (<code>halfvec</code>, hasta 4000).
+          </li>
+          <li>
+            <strong>unaccent</strong> quita tildes: <code>'Canción Ñandú'</code> →
+            <code>'Cancion Nandu'</code>. La búsqueda léxica (etapa 6) normalizará con él para que
+            «cancion» encuentre «canción».
+          </li>
+        </ul>
+
+        <h3>13.3 La migración y node-pg-migrate</h3>
+        <pre><code>-- Up Migration
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS unaccent;
+
+-- Down Migration
+DROP EXTENSION IF EXISTS unaccent;
+DROP EXTENSION IF EXISTS vector;</code></pre>
+        <ul>
+          <li>
+            El nombre empieza por un timestamp en milisegundos: ordena las migraciones sin
+            conflictos entre ramas.
+          </li>
+          <li>El <em>down</em> deshace en orden inverso.</li>
+          <li>
+            <code>scripts/db-migrate.ts</code> usa la API programática <code>runner</code>:
+            <code>up</code> sin número aplica todas (<code>Infinity</code>); <code>down</code> sin
+            número deshace <strong>1</strong> (lo prudente).
+          </li>
+          <li>
+            <code>checkOrder: true</code>: falla si el orden de las aplicadas no coincide con el de
+            los archivos (alguien insertó una migración «en medio» del historial).
+          </li>
+          <li>
+            node-pg-migrate toma un <em>advisory lock</em> de Postgres: dos procesos que migran a la
+            vez no se pisan.
+          </li>
+        </ul>
+
+        <h3>13.4 testcontainers</h3>
+        <p>
+          Librería que, desde el propio test, arranca un contenedor, espera a que esté listo, te da
+          la URL (<code>getConnectionUri()</code>) con un <strong>puerto aleatorio</strong> y lo
+          destruye al final. Lanza además un contenedor auxiliar, <strong>Ryuk</strong>, que borra
+          los contenedores si el proceso de tests muere sin limpiar. En Windows habla con Docker
+          Desktop por el <em>named pipe</em> <code>npipe:////./pipe/dockerDesktopLinuxEngine</code>.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="ci">14. CI en GitHub Actions</h2>
+        <h3>14.1 Estructura del workflow</h3>
+        <pre><code>on: push (main) y pull_request
+permissions: contents: read          ← mínimo privilegio
+concurrency: cancel-in-progress      ← un push nuevo cancela el run viejo de la misma rama
+jobs:
+  verify       → checkout, pnpm, node(.nvmrc, caché), install --frozen-lockfile, pnpm verify, subir cobertura
+  integration  → servicio postgres(pgvector), migrate up/down/up, test:integration</code></pre>
+        <ul>
+          <li>
+            <code>permissions: contents: read</code>: el token del workflow solo puede leer. Si una
+            dependencia comprometida se ejecuta en el CI, no puede escribir en el repo.
+          </li>
+          <li>
+            <code>--frozen-lockfile</code>: falla si el lockfile no coincide con los
+            <code>package.json</code>, en vez de actualizarlo en silencio. El CI instala exactamente
+            lo que probaste.
+          </li>
+          <li>
+            <code>pnpm/action-setup</code> lee la versión del campo <code>packageManager</code>;
+            <code>setup-node</code> lee <code>.nvmrc</code>. Ninguna versión se repite en el YAML.
+          </li>
+          <li>
+            Los dos jobs corren <strong>en paralelo</strong>. El de integración usa un
+            <em>service container</em> (Postgres en la red del job) para las migraciones y, además,
+            el Docker del runner para testcontainers: dos caminos de prueba.
+          </li>
+          <li><code>timeout-minutes</code>: un job colgado no consume minutos indefinidamente.</li>
+          <li>
+            Cobertura subida con <code>if: always()</code>: también cuando algo falla, que es cuando
+            más se necesita.
+          </li>
+        </ul>
+        <div class="box todo">
+          <p>
+            <span class="label">Para ir más allá.</span> Las acciones están fijadas a tags
+            (<code>@v7.0.1</code>). Un tag se puede mover; fijar por SHA de commit
+            (<code>@a1b2c3…</code>) es lo más seguro frente a ataques a la cadena de suministro. Es
+            una mejora candidata para la etapa 10, junto con actionlint.
+          </p>
+        </div>
+
+        <h3>14.2 Primera ejecución real</h3>
+        <p>
+          Run <code>46053209870</code> sobre <code>acallecoymbra-cpu/RAG</code>:
+          <code>verify</code> en <strong>30 s</strong> con <strong>51/51</strong> tests;
+          <code>integración</code> en <strong>35 s</strong> con up/down/up y <strong>4/4</strong>
+          tests.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="verify">15. Recorrido completo de <code>pnpm verify</code></h2>
+        <table>
+          <tr>
+            <th>#</th>
+            <th>Paso</th>
+            <th>Qué ejecuta realmente</th>
+            <th>Qué detecta</th>
+          </tr>
+          <tr>
+            <td>1</td>
+            <td><code>doctor:env</code></td>
+            <td><code>node scripts/doctor-env.ts</code></td>
+            <td>Node o pnpm en versión distinta</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td><code>lint</code></td>
+            <td><code>eslint --max-warnings 0 .</code></td>
+            <td><code>any</code>, <code>console.log</code>, imports prohibidos, avisos</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td><code>format:check</code></td>
+            <td><code>prettier --check .</code></td>
+            <td>Estilo, CRLF</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td><code>typecheck</code></td>
+            <td><code>tsc -b tsconfig.build.json &amp;&amp; tsc -p tsconfig.test.json</code></td>
+            <td>Errores de tipos en código, tests, scripts y config</td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td><code>test</code></td>
+            <td><code>vitest run --project unit --coverage</code></td>
+            <td>Comportamiento incorrecto, cobertura bajo el umbral</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td><code>build</code></td>
+            <td><code>tsc -b tsconfig.build.json</code></td>
+            <td>Que se pueda generar <code>dist/</code> (casi instantáneo tras el paso 4)</td>
+          </tr>
+        </table>
+        <p>
+          El orden va de lo más barato a lo más caro, y se detiene en el primer fallo
+          (<code>&amp;&amp;</code>). Si el formato está mal, no gastas tiempo en tests.
+        </p>
+        <p>
+          ¿Por qué el typecheck tiene dos comandos? El primero compila los paquetes (sin tests); el
+          segundo tipa lo que el primero excluye: tests, scripts, <code>tools/</code> y
+          <code>vitest.config.ts</code>. Sin el segundo, un error de tipos en un test pasaría
+          desapercibido, porque Vitest no comprueba tipos al ejecutar.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="vistas">16. Los puntos de vista</h2>
+        <p>La misma etapa vista por cada rol que trabajará con el proyecto.</p>
+
+        <h3>16.1 Desarrollador: el día a día</h3>
+        <pre><code>nvm use 24.22.3                # una vez por máquina (global en Windows)
+pnpm install                   # instala e instala el hook de git
+pnpm db:up; pnpm db:migrate    # base de datos local
+# … editar código y tests …
+pnpm test                      # bucle rápido (o: pnpm vitest --project unit para modo watch)
+pnpm verify                    # antes de push: lo mismo que el CI
+git commit                     # el hook revisa lint y formato de lo staged</code></pre>
+        <p>
+          Para crear un paquete nuevo: carpeta en <code>packages/</code> con
+          <code>package.json</code> (con <code>exports</code> y versión exacta de deps),
+          <code>tsconfig.json</code> (<code>composite</code>, <code>references</code>),
+          <code>src/index.ts</code>, test, y añadirlo a <code>tsconfig.build.json</code>. El alias
+          de Vitest y la regla de límites lo detectan solos.
+        </p>
+
+        <h3>16.2 Arquitecto: los límites</h3>
+        <ul>
+          <li>
+            Arquitectura hexagonal: <code>core</code> define <em>puertos</em> (interfaces, etapa 2);
+            los demás paquetes aportan <em>adaptadores</em>. El núcleo no conoce Voyage ni pgvector.
+          </li>
+          <li>
+            Tres mecanismos imponen los límites: pnpm estricto (no hay dependencias fantasma), la
+            regla <code>qakb/import-boundaries</code> y <code>exports</code> (la API pública).
+          </li>
+          <li>
+            Las project references hacen que un paquete se compile contra el
+            <code>.d.ts</code> de otro: un cambio interno no se filtra.
+          </li>
+          <li>
+            Toda decisión con impacto queda en un ADR con contexto, alternativas y consecuencias.
+          </li>
+        </ul>
+
+        <h3>16.3 QA y testing</h3>
+        <ul>
+          <li>
+            Pirámide: muchos unitarios (milisegundos, deterministas), pocos de integración (Docker
+            real), y live aparte. Ningún test unitario ni de integración llama a APIs de pago.
+          </li>
+          <li>
+            «No hacer trampas»: sin <code>skip</code>/<code>only</code>, sin
+            <code>@ts-ignore</code>, sin aserciones debilitadas. El lint prohíbe parte de esto.
+          </li>
+          <li>
+            Tests de configuración (<code>infra-consistency</code>): los acuerdos («misma imagen en
+            compose y CI») se convierten en tests, porque los acuerdos escritos se olvidan.
+          </li>
+          <li>
+            Las aserciones de seguridad miran la salida bruta (el texto del log), no una
+            representación intermedia.
+          </li>
+        </ul>
+
+        <h3>16.4 Seguridad</h3>
+        <table>
+          <tr>
+            <th>Amenaza</th>
+            <th>Defensa en la etapa 1</th>
+          </tr>
+          <tr>
+            <td>Secreto commiteado</td>
+            <td>
+              <code>.env</code> y <code>.env.*</code> en <code>.gitignore</code> (salvo
+              <code>.env.example</code>, que no lleva valores reales)
+            </td>
+          </tr>
+          <tr>
+            <td>Secreto en logs</td>
+            <td>Redacción de 12 claves a 4 niveles; <code>no-console</code></td>
+          </tr>
+          <tr>
+            <td>Secreto en mensajes de error</td>
+            <td><code>loadEnv</code> nunca incluye el valor; test que lo comprueba</td>
+          </tr>
+          <tr>
+            <td>Dependencia comprometida</td>
+            <td>
+              Versiones exactas + lockfile con hashes; <code>allowBuilds</code> deniega scripts de
+              instalación; <code>minimumReleaseAge</code> de pnpm (no instala versiones recién
+              publicadas, el periodo en que suelen detectarse los paquetes maliciosos)
+            </td>
+          </tr>
+          <tr>
+            <td>CI con demasiados permisos</td>
+            <td><code>permissions: contents: read</code></td>
+          </tr>
+          <tr>
+            <td>Config inválida en ejecución</td>
+            <td>Validación zod al arrancar (fail fast)</td>
+          </tr>
+        </table>
+        <p>
+          Nota: el repo es <strong>público</strong>. Todo lo commiteado (incluido el email de los
+          commits) es visible. Antes de cada commit, pregúntate si lo publicarías.
+        </p>
+
+        <h3>16.5 DevOps / plataforma</h3>
+        <ul>
+          <li>
+            Reproducibilidad: misma versión de Node, pnpm, dependencias e imagen en todas partes, y
+            tests que lo comprueban.
+          </li>
+          <li>
+            Una sola fuente de verdad por dato: imagen en compose, Node en <code>.nvmrc</code>, pnpm
+            en <code>packageManager</code>. El resto lee de ahí o se compara con ello.
+          </li>
+          <li>
+            Infra declarativa (compose) con healthcheck; migraciones reversibles y probadas en cada
+            push.
+          </li>
+          <li>Azure Pipelines y Jenkins llegan en la etapa 10 (<code>ci/README.md</code>).</li>
+        </ul>
+
+        <h3>16.6 Windows</h3>
+        <ul>
+          <li>
+            nvm-windows es global; corepack para pnpm; Docker Desktop con WSL2 debe estar arrancado.
+          </li>
+          <li>Finales de línea LF forzados en tres capas.</li>
+          <li>
+            <code>.cmd</code> requiere shell en <code>execFileSync</code>; rutas con
+            <code>path.join</code>, nunca concatenando <code>/</code>.
+          </li>
+          <li>
+            La regla de límites contempla rutas absolutas en otra unidad (<code>isAbsolute</code>).
+          </li>
+        </ul>
+
+        <h3>16.7 Mantenimiento: deuda técnica conocida</h3>
+        <ul>
+          <li>TS fijado en 6.0.3 hasta que typescript-eslint soporte ≥ 6.1.</li>
+          <li>
+            <code>minimumReleaseAgeExclude</code> de <code>eslint-config-prettier@10.1.9</code>: se
+            quita cuando supere la antigüedad mínima.
+          </li>
+          <li>Sin actionlint ni acciones fijadas por SHA (etapa 10).</li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="decisiones">17. Decisiones y alternativas descartadas</h2>
+        <table>
+          <tr>
+            <th>Decisión</th>
+            <th>Alternativas</th>
+            <th>Por qué esta</th>
+            <th>ADR</th>
+          </tr>
+          <tr>
+            <td>pnpm workspaces</td>
+            <td>npm workspaces, yarn, Nx, Turborepo</td>
+            <td>Estricto contra dependencias fantasma, rápido, sin capa extra de orquestación</td>
+            <td>0001</td>
+          </tr>
+          <tr>
+            <td>TS 6.0.3 + project references</td>
+            <td>TS 7, un solo tsconfig</td>
+            <td>Compatibilidad con typescript-eslint; compilación incremental y límites de API</td>
+            <td>0002</td>
+          </tr>
+          <tr>
+            <td>ESLint + Prettier</td>
+            <td>Biome</td>
+            <td>Necesitábamos una regla propia; el ecosistema de ESLint lo permite fácilmente</td>
+            <td>0001, 0003</td>
+          </tr>
+          <tr>
+            <td>Regla de límites propia</td>
+            <td>eslint-plugin-boundaries, dependency-cruiser</td>
+            <td>~130 líneas, sin dependencias, expresa exactamente la regla del proyecto</td>
+            <td>0003</td>
+          </tr>
+          <tr>
+            <td>Vitest con alias</td>
+            <td>Jest; <code>resolve.conditions</code></td>
+            <td>ESM nativo y rápido; las conditions rompían <code>pg</code></td>
+            <td>0003</td>
+          </tr>
+          <tr>
+            <td>node-pg-migrate con SQL plano</td>
+            <td>Prisma, Drizzle, Knex, Flyway</td>
+            <td>SQL legible sin conocer la herramienta; sin ORM; API programática</td>
+            <td>0003</td>
+          </tr>
+          <tr>
+            <td>Scripts con type stripping</td>
+            <td>tsx, ts-node, compilar scripts</td>
+            <td>Cero dependencias; nativo en Node 24</td>
+            <td>0003</td>
+          </tr>
+          <tr>
+            <td>Windows nativo + nvm-windows</td>
+            <td>WSL2 + fnm, Volta</td>
+            <td>Elección del responsable del proyecto</td>
+            <td>0002</td>
+          </tr>
+          <tr>
+            <td>Imagen <code>0.8.7-pg18-trixie</code></td>
+            <td><code>pg17</code>, <code>latest</code></td>
+            <td>Versión concreta y reciente; nunca <code>latest</code></td>
+            <td>0002</td>
+          </tr>
+        </table>
+
+        <!-- ===================================================== -->
+        <h2 id="problemas">18. Problemas reales y cómo se resolvieron</h2>
+        <p>Cada uno enseña algo. Así se diagnosticaron:</p>
+        <details>
+          <summary><code>ERR_PNPM_IGNORED_BUILDS</code> al instalar</summary>
+          <p>
+            <strong>Síntoma:</strong> pnpm 12 se negó a terminar porque cuatro dependencias
+            (<code>cpu-features</code>, <code>protobufjs</code>, <code>simple-git-hooks</code>,
+            <code>ssh2</code>) querían ejecutar scripts de instalación. <strong>Causa:</strong> pnpm
+            bloquea por defecto esos scripts (vector clásico de malware).
+            <strong>Solución:</strong> evaluar cada uno y denegarlos explícitamente en
+            <code>allowBuilds</code>; ninguno era necesario. <strong>Lección:</strong> decidir de
+            forma explícita, no permitir todo.
+          </p>
+        </details>
+        <details>
+          <summary>
+            <code>Class extends value [object Module] is not a constructor or null</code>
+          </summary>
+          <p>
+            <strong>Síntoma:</strong> los tests de integración no podían cargar <code>pg</code>.
+            <strong>Causa:</strong> <code>resolve.conditions</code> en Vitest sustituyó las
+            condiciones por defecto, y Vite cargó la variante equivocada de un paquete CommonJS.
+            <strong>Solución:</strong> alias exactos por paquete. <strong>Lección:</strong> una
+            opción que «sustituye» en lugar de «añadir» tiene efectos globales.
+          </p>
+        </details>
+        <details>
+          <summary>Docker no respondía</summary>
+          <p>
+            <strong>Síntoma:</strong>
+            <code
+              >failed to connect to the docker API at
+              npipe:////./pipe/dockerDesktopLinuxEngine</code
+            >. <strong>Causa:</strong> Docker Desktop no estaba arrancado.
+            <strong>Solución:</strong> arrancarlo. Documentado en el README.
+          </p>
+        </details>
+        <details>
+          <summary>Comprobación de rutas en la regla de límites</summary>
+          <p>
+            <strong>Síntoma:</strong> la detección de «sale del paquete» usaba
+            <code>resolve(rel) === rel</code>, que no detecta bien rutas absolutas en todas las
+            plataformas. <strong>Solución:</strong> <code>isAbsolute(rel)</code>.
+            <strong>Lección:</strong> usar la API que expresa la intención.
+          </p>
+        </details>
+        <details>
+          <summary>Test de versiones exactas demasiado débil</summary>
+          <p>
+            <strong>Síntoma:</strong> el test solo miraba algunos <code>package.json</code>.
+            <strong>Solución:</strong> recorrer todos los del workspace y exigir que haya más de 10
+            (para que no pase «vacío» si cambia la estructura). <strong>Lección:</strong> un test
+            que puede pasar sin comprobar nada es peor que no tenerlo.
+          </p>
+        </details>
+        <details>
+          <summary><code>.env.example</code> bloqueado para el agente</summary>
+          <p>
+            Los permisos de la sesión impiden al agente leer o escribir archivos <code>.env*</code>.
+            Se documentó el contenido en el README y lo creó el responsable del proyecto. En la
+            etapa 2, un test comparará sus claves con el esquema sin mostrar valores.
+          </p>
+        </details>
+
+        <!-- ===================================================== -->
+        <h2 id="laboratorio">19. Laboratorio práctico</h2>
+        <p>
+          Haz cada ejercicio en una rama (<code>git switch -c lab</code>) y al final
+          <code>git switch main; git branch -D lab</code>. Antes de ejecutar, predice qué paso
+          fallará y con qué mensaje; después compruébalo.
+        </p>
+        <ol>
+          <li>
+            <strong>Romper el formato.</strong> Cambia una comilla simple por doble en
+            <code>packages/core/src/errors.ts</code>. Ejecuta <code>pnpm format:check</code>. Luego
+            intenta hacer commit: ¿qué te para?
+          </li>
+          <li>
+            <strong>Romper un límite.</strong> En <code>packages/retrieval/src/index.ts</code> añade
+            <code>import '@qakb/store';</code>. Ejecuta <code>pnpm lint</code>. Prueba también
+            <code>import '../../store/src/index.js';</code>. ¿Qué dos mensajes aparecen?
+          </li>
+          <li>
+            <strong>Romper un tipo.</strong> En <code>logger.test.ts</code> añade
+            <code>createLogger({ name: undefined });</code> y ejecuta <code>pnpm typecheck</code>.
+            ¿Qué opción de TS protesta y por qué?
+          </li>
+          <li>
+            <strong>Romper un tipo en un test.</strong> En <code>env.test.ts</code> asigna un número
+            a un string. Ejecuta <code>pnpm test</code> (¿pasa?) y luego
+            <code>pnpm typecheck</code>. Explica la diferencia.
+          </li>
+          <li>
+            <strong>Filtrar un secreto.</strong> En <code>SENSITIVE_KEYS</code> borra
+            <code>'password'</code> y ejecuta <code>pnpm test</code>. ¿Qué test falla y qué imprime?
+          </li>
+          <li>
+            <strong>Bajar la cobertura.</strong> Añade a <code>core</code> una función de 30 líneas
+            sin test. ¿Falla <code>pnpm test</code>? ¿Cuántas líneas hacen falta para bajar del 80
+            %?
+          </li>
+          <li>
+            <strong>Desincronizar la infra.</strong> Cambia el tag de la imagen solo en
+            <code>ci.yml</code>. ¿Qué test lo detecta?
+          </li>
+          <li>
+            <strong>Probar el entorno.</strong>
+            <code>$env:DATABASE_URL="mysql://x"; pnpm build; pnpm qakb doctor</code>. Luego
+            <code>$env:LOG_LEVEL="verbose"</code>. Lee los mensajes: ¿aparece algún valor?
+          </li>
+          <li>
+            <strong>Migraciones a mano.</strong>
+            <code>pnpm db:up; pnpm db:migrate; pnpm db:migrate; pnpm db:migrate down 1</code>.
+            Después conéctate con
+            <code>docker exec -it qakb-postgres-1 psql -U qakb -c "\dx"</code> y mira las
+            extensiones. Consulta <code>SELECT * FROM pgmigrations;</code>.
+          </li>
+          <li>
+            <strong>pgvector a mano.</strong> En psql:
+            <code
+              >SELECT '[1,2,3]'::vector &lt;-&gt; '[1,2,4]'::vector, '[1,0]'::vector &lt;=&gt;
+              '[1,1]'::vector;</code
+            >. ¿Por qué el segundo da ≈ <strong>0,293</strong>? (pista: 1 − cos 45°).
+          </li>
+          <li>
+            <strong>Leer el CI.</strong> Abre el run <code>46053209870</code> en GitHub y localiza
+            en qué paso se descarga la imagen de pgvector y cuánto tarda.
+          </li>
+          <li>
+            <strong>Romper el lockfile.</strong> Cambia la versión de <code>zod</code> en
+            <code>packages/core/package.json</code> sin instalar y ejecuta
+            <code>pnpm install --frozen-lockfile</code>. Este es el error que verías en el CI.
+          </li>
+        </ol>
+
+        <!-- ===================================================== -->
+        <h2 id="autoevaluacion">20. Autoevaluación</h2>
+        <p>Responde antes de abrir la solución.</p>
+        <details>
+          <summary>
+            1. ¿Por qué los imports relativos terminan en <code>.js</code> si el archivo es
+            <code>.ts</code>?
+          </summary>
+          <p>
+            Con <code>module: nodenext</code>, TS reproduce la resolución de Node, que en ESM exige
+            la extensión real del archivo que existirá en ejecución: el <code>.js</code> compilado.
+          </p>
+        </details>
+        <details>
+          <summary>2. ¿Por qué <code>ErrorCode</code> no es un <code>enum</code>?</summary>
+          <p>
+            <code>erasableSyntaxOnly</code> prohíbe sintaxis que genera código (los enum generan un
+            objeto). Así Node puede ejecutar los <code>.ts</code> solo quitando tipos.
+          </p>
+        </details>
+        <details>
+          <summary>
+            3. Un test tiene un error de tipos pero <code>pnpm test</code> pasa. ¿Por qué y qué lo
+            detecta?
+          </summary>
+          <p>
+            Vitest transpila sin comprobar tipos. Lo detecta
+            <code>tsc -p tsconfig.test.json</code> dentro de <code>pnpm typecheck</code>.
+          </p>
+        </details>
+        <details>
+          <summary>
+            4. ¿A qué archivo resuelve <code>@qakb/core</code> en <code>tsc -b</code>, en Vitest y
+            en Node?
+          </summary>
+          <p>
+            <code>dist/index.d.ts</code>, <code>src/index.ts</code> (alias) y
+            <code>dist/index.js</code> (condición <code>default</code>), respectivamente.
+          </p>
+        </details>
+        <details>
+          <summary>
+            5. ¿Qué pasaría si quitas <code>.gitattributes</code> y un compañero en Windows con
+            <code>autocrlf</code> hace commit?
+          </summary>
+          <p>
+            Sus archivos podrían llegar con CRLF; <code>prettier --check</code> (con
+            <code>endOfLine: lf</code>) fallaría en el CI y los diffs mostrarían todas las líneas
+            cambiadas.
+          </p>
+        </details>
+        <details>
+          <summary>
+            6. ¿Por qué <code>loadEnv</code> recibe <code>source</code> como parámetro?
+          </summary>
+          <p>
+            Para testearla con objetos literales sin modificar <code>process.env</code> (estado
+            global compartido entre tests) y para poder validar cualquier fuente.
+          </p>
+        </details>
+        <details>
+          <summary>7. Un secreto está en <code>a.b.c.d.password</code>. ¿Se redacta?</summary>
+          <p>
+            No: son 5 niveles y la redacción cubre 4 (<code>*.*.*.password</code>). pino no tiene
+            comodín recursivo.
+          </p>
+        </details>
+        <details>
+          <summary>
+            8. ¿Para qué sirve el healthcheck en compose si ya hay <code>depends_on</code> o un
+            <code>sleep</code>?
+          </summary>
+          <p>
+            Un sleep es una suposición sobre el tiempo; el healthcheck comprueba el estado real. Con
+            <code>up --wait</code>, el comando vuelve exactamente cuando Postgres acepta conexiones.
+          </p>
+        </details>
+        <details>
+          <summary>9. ¿Qué protege <code>--frozen-lockfile</code>?</summary>
+          <p>
+            Que el CI instale exactamente lo del lockfile. Si alguien cambió un
+            <code>package.json</code> sin actualizar el lockfile, falla en vez de resolver versiones
+            nuevas en silencio.
+          </p>
+        </details>
+        <details>
+          <summary>10. ¿Qué no detecta la regla de límites?</summary>
+          <p>
+            Una dependencia inapropiada que se <em>declare</em> en el <code>package.json</code>.
+            Comprueba coherencia con lo declarado, no qué capas pueden depender de cuáles.
+          </p>
+        </details>
+        <details>
+          <summary>
+            11. ¿Por qué <code>run()</code> devuelve un número en lugar de llamar a
+            <code>process.exit</code>?
+          </summary>
+          <p>
+            Para poder testearla sin terminar el proceso de tests, y porque
+            <code>process.exitCode</code> deja que Node vacíe la salida antes de salir.
+          </p>
+        </details>
+        <details>
+          <summary>
+            12. ¿Por qué el test de integración lee la imagen de <code>docker-compose.yml</code>?
+          </summary>
+          <p>
+            Una sola fuente de verdad: si se actualiza la imagen en compose, el test usa la nueva
+            automáticamente, y otro test obliga a que el CI coincida.
+          </p>
+        </details>
+        <details>
+          <summary>
+            13. ¿Qué diferencia hay entre <code>strict</code> y <code>strict-type-checked</code> en
+            typescript-eslint?
+          </summary>
+          <p>
+            La segunda usa la información de tipos del compilador (detecta, por ejemplo, promesas
+            sin <code>await</code>), pero es más lenta y requiere configurar el proyecto TS en
+            ESLint. Se eligió la primera por velocidad; el compilador ya es estricto.
+          </p>
+        </details>
+
+        <!-- ===================================================== -->
+        <h2 id="glosario">21. Glosario</h2>
+        <table>
+          <tr>
+            <th>Término</th>
+            <th>Definición</th>
+          </tr>
+          <tr>
+            <td>ADR</td>
+            <td>
+              Architecture Decision Record: documento corto con contexto, decisión y consecuencias
+            </td>
+          </tr>
+          <tr>
+            <td>Adaptador / puerto</td>
+            <td>
+              Puerto = interfaz que define el núcleo; adaptador = implementación concreta (Voyage,
+              pgvector)
+            </td>
+          </tr>
+          <tr>
+            <td>AST</td>
+            <td>
+              Árbol sintáctico: la representación del código que recorren ESLint y el compilador
+            </td>
+          </tr>
+          <tr>
+            <td>Advisory lock</td>
+            <td>Bloqueo cooperativo de Postgres identificado por un número</td>
+          </tr>
+          <tr>
+            <td>Composite</td>
+            <td>Proyecto TS que puede ser referenciado y compilado de forma incremental</td>
+          </tr>
+          <tr>
+            <td>Condición de exports</td>
+            <td>
+              Clave (<code>types</code>, <code>default</code>, <code>@qakb/source</code>) que elige
+              el archivo según quién importa
+            </td>
+          </tr>
+          <tr>
+            <td>corepack</td>
+            <td>Gestor de versiones de gestores de paquetes incluido en Node</td>
+          </tr>
+          <tr>
+            <td>correlationId</td>
+            <td>Identificador común a todos los logs de una operación</td>
+          </tr>
+          <tr>
+            <td>Dependencia fantasma</td>
+            <td>Usar un paquete no declarado que funciona porque otro lo instaló</td>
+          </tr>
+          <tr>
+            <td>Fail fast</td>
+            <td>Fallar al arrancar ante configuración inválida</td>
+          </tr>
+          <tr>
+            <td>Fake determinista</td>
+            <td>Implementación de prueba de un puerto que siempre da la misma salida (etapa 2)</td>
+          </tr>
+          <tr>
+            <td>HNSW</td>
+            <td>Índice de vecinos aproximados que usa pgvector para buscar vectores rápido</td>
+          </tr>
+          <tr>
+            <td>Idempotencia</td>
+            <td>Ejecutar dos veces produce el mismo resultado que una</td>
+          </tr>
+          <tr>
+            <td>Lockfile</td>
+            <td>
+              <code>pnpm-lock.yaml</code>: versiones y hashes exactos de todo el árbol de
+              dependencias
+            </td>
+          </tr>
+          <tr>
+            <td>Redacción</td>
+            <td>Sustituir valores sensibles por <code>[REDACTED]</code> en los logs</td>
+          </tr>
+          <tr>
+            <td>Ryuk</td>
+            <td>Contenedor de testcontainers que limpia contenedores huérfanos</td>
+          </tr>
+          <tr>
+            <td>Service container</td>
+            <td>Contenedor que GitHub Actions arranca junto al job</td>
+          </tr>
+          <tr>
+            <td>Type stripping</td>
+            <td>Ejecutar TS quitando las anotaciones de tipo, sin comprobarlas</td>
+          </tr>
+          <tr>
+            <td>Workspace</td>
+            <td>Conjunto de paquetes de un monorepo gestionados juntos</td>
+          </tr>
+        </table>
+
+        <!-- ===================================================== -->
+        <h2 id="referencias">22. Referencias</h2>
+        <h3>En el repo</h3>
+        <ul>
+          <li><code>CLAUDE.md</code>: reglas del proyecto</li>
+          <li><code>PROGRESS.md</code>: estado, deuda y riesgos</li>
+          <li><code>docs/adr/0001</code>, <code>0002</code>, <code>0003</code></li>
+          <li>
+            <code>docs/etapas/etapa-1-monorepo-calidad-infra.html</code>: informe de cierre con la
+            evidencia de los criterios
+          </li>
+        </ul>
+        <h3>Documentación oficial para profundizar</h3>
+        <ul>
+          <li>
+            <a href="https://pnpm.io/workspaces">pnpm: workspaces</a> y
+            <a href="https://pnpm.io/settings">settings</a>
+          </li>
+          <li>
+            <a href="https://www.typescriptlang.org/tsconfig/"
+              >TypeScript: referencia de tsconfig</a
+            >
+            y
+            <a href="https://www.typescriptlang.org/docs/handbook/project-references.html"
+              >project references</a
+            >
+          </li>
+          <li>
+            <a href="https://nodejs.org/api/packages.html#conditional-exports"
+              >Node.js: conditional exports</a
+            >
+            y <a href="https://nodejs.org/api/typescript.html">TypeScript en Node</a>
+          </li>
+          <li>
+            <a href="https://eslint.org/docs/latest/extend/custom-rules">ESLint: reglas propias</a>
+          </li>
+          <li>
+            <a href="https://typescript-eslint.io/users/configs">typescript-eslint: configs</a>
+          </li>
+          <li>
+            <a href="https://vitest.dev/guide/projects">Vitest: projects</a> y
+            <a href="https://vitest.dev/guide/coverage">cobertura</a>
+          </li>
+          <li><a href="https://zod.dev/">zod 4</a> (en particular «Customizing errors»)</li>
+          <li><a href="https://getpino.io/#/docs/redaction">pino: redacción</a></li>
+          <li><a href="https://github.com/pgvector/pgvector">pgvector</a></li>
+          <li><a href="https://salsita.github.io/node-pg-migrate/">node-pg-migrate</a></li>
+          <li><a href="https://node.testcontainers.org/">testcontainers para Node</a></li>
+          <li>
+            <a href="https://docs.github.com/actions/writing-workflows"
+              >GitHub Actions: workflows</a
+            >
+          </li>
+        </ul>
+      </main>
+    </div>
+  </body>
+</html>
