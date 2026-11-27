@@ -1,13 +1,24 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { defineConfig } from 'vitest/config';
 
-/** Condición de exports que apunta al código fuente TS (los tests no necesitan compilar antes). */
-const SOURCE_CONDITION = '@qakb/source';
+/**
+ * Los tests importan `@qakb/<x>` desde el código fuente TS (no hace falta compilar antes).
+ * Se usa un alias exacto por paquete y no `resolve.conditions`, porque sustituir las condiciones
+ * de Vite rompe la resolución de dependencias CommonJS como `pg` (ADR 0003).
+ */
+const workspaceAliases = ['packages', 'apps'].flatMap((group) =>
+  readdirSync(join(import.meta.dirname, group))
+    .filter((name) => existsSync(join(import.meta.dirname, group, name, 'src', 'index.ts')))
+    .map((name) => ({
+      find: new RegExp(`^@qakb/${name}$`),
+      replacement: join(import.meta.dirname, group, name, 'src', 'index.ts'),
+    })),
+);
 
 const SRC = ['packages/*/src/**', 'apps/*/src/**', 'tools/**'];
-const sharedResolve = {
-  resolve: { conditions: [SOURCE_CONDITION, 'node', 'import', 'default'] },
-  ssr: { resolve: { conditions: [SOURCE_CONDITION, 'node', 'import', 'default'] } },
-};
+const sharedResolve = { resolve: { alias: workspaceAliases } };
 
 export default defineConfig({
   test: {

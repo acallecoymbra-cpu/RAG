@@ -1,0 +1,26 @@
+# Infraestructura local. Uso: pnpm db:up / pnpm db:down.
+# La imagen es la fuente de verdad del tag de pgvector: los tests de integración y el CI la leen de aquí
+# (un test unitario comprueba que el workflow de CI usa el mismo tag).
+name: qakb
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    environment:
+      POSTGRES_USER: qakb
+      POSTGRES_PASSWORD: qakb # solo desarrollo local; nunca se usa fuera de esta máquina
+      POSTGRES_DB: qakb
+    ports:
+      - '${QAKB_DB_PORT:-5432}:5432'
+    volumes:
+      # Desde PostgreSQL 18 la imagen oficial guarda los datos en /var/lib/postgresql/<versión>/docker.
+      - qakb-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U qakb -d qakb']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+volumes:
+  qakb-pgdata:
