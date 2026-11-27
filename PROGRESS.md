@@ -19,19 +19,19 @@
 
 ## Plan de etapas
 
-| # | Etapa | Depende de | Riesgo principal |
-|---|---|---|---|
-| 1 | Monorepo, calidad, infraestructura | 0 | Node 24 sin instalar; Docker/testcontainers en Windows |
-| 2 | Dominio, puertos, project.yaml | 1 | Un mal diseño de los puertos afecta a todas las etapas siguientes |
-| 3 | Ingesta, normalización, PII | 2 | Falsos positivos o negativos de PII; AST de tests |
-| 4 | Chunking y contextualización | 3 | Coste del LLM; determinismo del caché |
-| 5 | Embeddings, pgvector, ingesta incremental | 2, 4 | Convergencia tras un fallo; bloqueo por advisory lock; mezcla de modelos |
-| 6 | Recuperación híbrida y citas | 5 | Calidad léxica con contenido mixto español/inglés; presupuesto por tipo |
-| 7 | Servidor MCP `team-knowledge` | 6 | Cambios del SDK v2 y de la especificación 2026-07-28 |
-| 8 | App demo, Playwright y Test Agents | 7 | Herramienta joven; el healer no debe relajar aserciones |
-| 9 | Evaluación continua | 6 (8 para los tests generados) | Tamaño del golden set; coste del embedder real |
-| 10 | Trackers, CI, OTel | 5, 9 | APIs y permisos externos; escritura solo como borrador |
-| 11 | Multiproyecto y release 1.0 | todas | Fugas entre proyectos; benchmark de 10K documentos |
+| #   | Etapa                                     | Depende de                     | Riesgo principal                                                         |
+| --- | ----------------------------------------- | ------------------------------ | ------------------------------------------------------------------------ |
+| 1   | Monorepo, calidad, infraestructura        | 0                              | Node 24 sin instalar; Docker/testcontainers en Windows                   |
+| 2   | Dominio, puertos, project.yaml            | 1                              | Un mal diseño de los puertos afecta a todas las etapas siguientes        |
+| 3   | Ingesta, normalización, PII               | 2                              | Falsos positivos o negativos de PII; AST de tests                        |
+| 4   | Chunking y contextualización              | 3                              | Coste del LLM; determinismo del caché                                    |
+| 5   | Embeddings, pgvector, ingesta incremental | 2, 4                           | Convergencia tras un fallo; bloqueo por advisory lock; mezcla de modelos |
+| 6   | Recuperación híbrida y citas              | 5                              | Calidad léxica con contenido mixto español/inglés; presupuesto por tipo  |
+| 7   | Servidor MCP `team-knowledge`             | 6                              | Cambios del SDK v2 y de la especificación 2026-07-28                     |
+| 8   | App demo, Playwright y Test Agents        | 7                              | Herramienta joven; el healer no debe relajar aserciones                  |
+| 9   | Evaluación continua                       | 6 (8 para los tests generados) | Tamaño del golden set; coste del embedder real                           |
+| 10  | Trackers, CI, OTel                        | 5, 9                           | APIs y permisos externos; escritura solo como borrador                   |
+| 11  | Multiproyecto y release 1.0               | todas                          | Fugas entre proyectos; benchmark de 10K documentos                       |
 
 ## Riesgos abiertos
 

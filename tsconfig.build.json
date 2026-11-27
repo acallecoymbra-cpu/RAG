@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "files": [],
+  "references": [
+    { "path": "packages/core" },
+    { "path": "packages/ingest" },
+    { "path": "packages/chunking" },
+    { "path": "packages/embeddings" },
+    { "path": "packages/store" },
+    { "path": "packages/retrieval" },
+    { "path": "packages/llm" },
+    { "path": "packages/mcp-knowledge" },
+    { "path": "packages/integrations" },
+    { "path": "packages/eval" },
+    { "path": "apps/cli" },
+    { "path": "apps/demo-bank" },
+    { "path": "apps/e2e" }
+  ]
+}

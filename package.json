@@ -1,0 +1,60 @@
+{
+  "name": "qa-knowledge-agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "QA Knowledge Agent: indexa, recupera y expone por MCP el conocimiento de un equipo de QA.",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24.22.3 <25",
+    "pnpm": "12.23.0"
+  },
+  "scripts": {
+    "doctor:env": "node scripts/doctor-env.ts",
+    "verify": "pnpm doctor:env && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc -b tsconfig.build.json && tsc -p tsconfig.test.json",
+    "lint": "eslint --max-warnings 0 .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run --project unit --coverage",
+    "test:integration": "vitest run --project integration",
+    "test:live": "vitest run --project live --passWithNoTests",
+    "db:up": "docker compose -f infra/docker-compose.yml up -d --wait",
+    "db:down": "docker compose -f infra/docker-compose.yml down",
+    "db:migrate": "node scripts/db-migrate.ts",
+    "clean": "node scripts/clean.ts",
+    "qakb": "node apps/cli/dist/main.js",
+    "prepare": "simple-git-hooks"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "pnpm exec lint-staged"
+  },
+  "lint-staged": {
+    "*.{ts,js,mjs}": [
+      "eslint --max-warnings 0",
+      "prettier --check"
+    ],
+    "*.{json,md,yml,yaml}": "prettier --check"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.15.0",
+    "eslint-config-prettier": "10.1.9",
+    "globals": "17.14.0",
+    "lint-staged": "17.6.2",
+    "node-pg-migrate": "9.0.0",
+    "pg": "8.23.1",
+    "prettier": "3.10.1",
+    "simple-git-hooks": "2.14.0",
+    "testcontainers": "12.2.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  }
+}

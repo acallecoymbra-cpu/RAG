@@ -16,8 +16,8 @@ Lo que se decide, en una o dos frases claras. Después, los detalles necesarios.
 ## Alternativas consideradas
 
 | Alternativa | Pros | Contras | Por qué no |
-|---|---|---|---|
-| | | | |
+| ----------- | ---- | ------- | ---------- |
+|             |      |         |            |
 
 ## Consecuencias
 
@@ -28,8 +28,8 @@ Lo que se decide, en una o dos frases claras. Después, los detalles necesarios.
 ## Versiones verificadas
 
 | Componente | Versión | Fuente | Fecha de verificación |
-|---|---|---|---|
-| | | | |
+| ---------- | ------- | ------ | --------------------- |
+|            |         |        |                       |
 
 ## Cómo se verifica
 

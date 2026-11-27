@@ -1,0 +1,1 @@
+{ "name": "@qakb/core", "exports": { ".": "./src/index.ts", "./testing": "./src/testing.ts" } }

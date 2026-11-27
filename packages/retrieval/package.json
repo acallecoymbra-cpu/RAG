@@ -1,0 +1,20 @@
+{
+  "name": "@qakb/retrieval",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Recuperación híbrida, RRF, rerank, filtros y presupuesto por tipo.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@qakb/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@qakb/core": "workspace:*"
+  }
+}

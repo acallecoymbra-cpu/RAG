@@ -1,0 +1,18 @@
+{
+  "name": "@qakb/demo-bank",
+  "version": "0.0.0",
+  "private": true,
+  "description": "App bancaria de ejemplo con bugs sembrables por flag.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@qakb/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {}
+}

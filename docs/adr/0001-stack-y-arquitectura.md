@@ -46,12 +46,12 @@ Entorno local detectado: Node **v20.20.2**, pnpm **12.18.0**, git **2.53**, Dock
 
 ## Alternativas consideradas
 
-| Alternativa | Por qué no (por ahora) |
-|---|---|
-| Biome en lugar de ESLint + Prettier | Biome **2.6.9** no tiene una regla equivalente madura para los límites de importación entre paquetes. Se puede revisar en un ADR. |
-| `@modelcontextprotocol/sdk` v1 (lo que dice `CLAUDE.md`) | Solo recibe mantenimiento. Empezar un proyecto nuevo en v1 obligaría a migrar a corto plazo. |
-| TypeScript 7.0.2 (compilador nativo) | Rompe el linting con typescript-eslint. |
-| Qdrant como store principal | `CLAUDE.md` lo define como adaptador opcional posterior. |
+| Alternativa                                              | Por qué no (por ahora)                                                                                                            |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Biome en lugar de ESLint + Prettier                      | Biome **2.6.9** no tiene una regla equivalente madura para los límites de importación entre paquetes. Se puede revisar en un ADR. |
+| `@modelcontextprotocol/sdk` v1 (lo que dice `CLAUDE.md`) | Solo recibe mantenimiento. Empezar un proyecto nuevo en v1 obligaría a migrar a corto plazo.                                      |
+| TypeScript 7.0.2 (compilador nativo)                     | Rompe el linting con typescript-eslint.                                                                                           |
+| Qdrant como store principal                              | `CLAUDE.md` lo define como adaptador opcional posterior.                                                                          |
 
 ## Consecuencias
 
@@ -67,24 +67,24 @@ Entorno local detectado: Node **v20.20.2**, pnpm **12.18.0**, git **2.53**, Dock
 
 ## Versiones verificadas (2026-11-26, registro npm y documentación oficial)
 
-| Componente | Versión | Fuente |
-|---|---|---|
-| Node LTS | 24.22.3 (Krypton); 26.13.1 (Lithium) también LTS | nodejs.org/dist/index.json |
-| @anthropic-ai/sdk | 1.14.0 | npm |
-| @modelcontextprotocol/server / client | 2.4.0 | npm + README del repositorio typescript-sdk |
-| @modelcontextprotocol/inspector | 2.16.0 | npm |
-| @playwright/test | 1.65.1 | npm; docs playwright.dev/docs/test-agents |
-| @playwright/mcp | 0.0.86 | npm; README de microsoft/playwright-mcp |
-| pgvector | 0.8.7 | README de pgvector |
-| voyageai (cliente TS) | 0.6.0 | npm; docs.voyageai.com |
-| openai | 7.65.0 | npm |
-| zod | 4.6.7 | npm |
-| typescript | 6.0.3 (se elige esta) / 7.0.2 (descartada) | npm |
-| typescript-eslint | 8.74.0 (peer: TS <6.1) | npm |
-| eslint / prettier | 10.15.0 / 3.10.1 | npm |
-| vitest | 5.1.2 (Node ^22.12 \|\| ^24 \|\| >=26) | npm |
-| pino | 10.4.0 | npm |
-| testcontainers | 12.2.2 | npm |
+| Componente                            | Versión                                          | Fuente                                      |
+| ------------------------------------- | ------------------------------------------------ | ------------------------------------------- |
+| Node LTS                              | 24.22.3 (Krypton); 26.13.1 (Lithium) también LTS | nodejs.org/dist/index.json                  |
+| @anthropic-ai/sdk                     | 1.14.0                                           | npm                                         |
+| @modelcontextprotocol/server / client | 2.4.0                                            | npm + README del repositorio typescript-sdk |
+| @modelcontextprotocol/inspector       | 2.16.0                                           | npm                                         |
+| @playwright/test                      | 1.65.1                                           | npm; docs playwright.dev/docs/test-agents   |
+| @playwright/mcp                       | 0.0.86                                           | npm; README de microsoft/playwright-mcp     |
+| pgvector                              | 0.8.7                                            | README de pgvector                          |
+| voyageai (cliente TS)                 | 0.6.0                                            | npm; docs.voyageai.com                      |
+| openai                                | 7.65.0                                           | npm                                         |
+| zod                                   | 4.6.7                                            | npm                                         |
+| typescript                            | 6.0.3 (se elige esta) / 7.0.2 (descartada)       | npm                                         |
+| typescript-eslint                     | 8.74.0 (peer: TS <6.1)                           | npm                                         |
+| eslint / prettier                     | 10.15.0 / 3.10.1                                 | npm                                         |
+| vitest                                | 5.1.2 (Node ^22.12 \|\| ^24 \|\| >=26)           | npm                                         |
+| pino                                  | 10.4.0                                           | npm                                         |
+| testcontainers                        | 12.2.2                                           | npm                                         |
 
 **No verificado todavía:**
 

@@ -1,0 +1,21 @@
+{
+  "name": "@qakb/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tipos de dominio, puertos, errores y configuración (zod).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@qakb/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  }
+}

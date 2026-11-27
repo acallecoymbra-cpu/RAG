@@ -1,0 +1,7 @@
+dist
+coverage
+reports
+pnpm-lock.yaml
+files
+files.zip
+tools/eslint-rules/fixtures

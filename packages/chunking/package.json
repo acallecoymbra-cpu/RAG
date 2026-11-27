@@ -1,0 +1,20 @@
+{
+  "name": "@qakb/chunking",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Chunking estructural y contextualización opcional.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@qakb/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@qakb/core": "workspace:*"
+  }
+}

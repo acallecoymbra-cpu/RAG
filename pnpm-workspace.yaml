@@ -1,0 +1,17 @@
+packages:
+  - packages/*
+  - apps/*
+
+# pnpm añadió esta excepción porque 10.1.9 se publicó hace menos del mínimo de antigüedad exigido.
+minimumReleaseAgeExclude:
+  - eslint-config-prettier@10.1.9
+
+# Scripts de instalación de dependencias: ninguno es necesario (ADR 0002).
+# - cpu-features / ssh2: aceleración nativa opcional de ssh2 (testcontainers); funciona sin compilar.
+# - protobufjs: postinstall que solo comprueba versiones.
+# - simple-git-hooks: los hooks se instalan con el script `prepare` del repo.
+allowBuilds:
+  cpu-features: false
+  protobufjs: false
+  simple-git-hooks: false
+  ssh2: false

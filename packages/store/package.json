@@ -1,0 +1,26 @@
+{
+  "name": "@qakb/store",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Adaptadores del puerto VectorStore (pgvector, qdrant).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "@qakb/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@qakb/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "12.2.2",
+    "node-pg-migrate": "9.0.0",
+    "pg": "8.23.1",
+    "@types/pg": "8.23.1"
+  }
+}

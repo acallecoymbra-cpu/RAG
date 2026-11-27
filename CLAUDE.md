@@ -6,6 +6,7 @@ Si una instrucción de una etapa contradice este archivo, este archivo gana, sal
 ## 1. Qué es este proyecto
 
 Una plataforma **de uso general y multiproyecto** que:
+
 1. **Indexa** el conocimiento de un equipo de QA (user stories, test cases, bugs, reglas de negocio, specs de API y tests existentes) en una base vectorial, de forma **incremental**.
 2. **Recupera** el contexto relevante para una user story mediante búsqueda híbrida (léxica + semántica), fusión RRF, reranking opcional y filtros por metadatos.
 3. **Expone** ese conocimiento como **servidor MCP de solo lectura** (`team-knowledge`), para que los agentes de Playwright (planner, generator, healer) y otros clientes MCP lo consulten.
@@ -108,12 +109,12 @@ Los paquetes solo importan de `core` y de sus propias dependencias. Un paquete n
 
 ## 7. Comandos
 
-| Comando | Qué hace |
-|---|---|
-| `pnpm verify` | lint + typecheck + test + build (puerta de calidad obligatoria) |
-| `pnpm test` / `pnpm test:integration` / `pnpm test:live` | unitarios / con contenedores / contra APIs reales (opcional) |
-| `pnpm db:up` / `pnpm db:migrate` | infraestructura local y migraciones |
-| `pnpm qakb <comando> --project <id>` | CLI: `init`, `ingest`, `search`, `eval`, `doctor` |
-| `pnpm e2e --project <id>` | tests de Playwright del proyecto |
+| Comando                                                  | Qué hace                                                        |
+| -------------------------------------------------------- | --------------------------------------------------------------- |
+| `pnpm verify`                                            | lint + typecheck + test + build (puerta de calidad obligatoria) |
+| `pnpm test` / `pnpm test:integration` / `pnpm test:live` | unitarios / con contenedores / contra APIs reales (opcional)    |
+| `pnpm db:up` / `pnpm db:migrate`                         | infraestructura local y migraciones                             |
+| `pnpm qakb <comando> --project <id>`                     | CLI: `init`, `ingest`, `search`, `eval`, `doctor`               |
+| `pnpm e2e --project <id>`                                | tests de Playwright del proyecto                                |
 
 (Mantén esta tabla actualizada si cambian los scripts.)

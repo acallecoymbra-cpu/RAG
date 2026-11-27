@@ -1,0 +1,1 @@
+{ "name": "@qakb/retrieval", "exports": { ".": "./src/index.ts" }, "dependencies": { "@qakb/core": "workspace:*" } }
