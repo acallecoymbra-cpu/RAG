@@ -174,11 +174,13 @@ describe('fakes de utilidades e integraciones', () => {
   });
 
   it('FakePiiMasker enmascara sin devolver los valores', async () => {
-    const result = await new FakePiiMasker().mask(
-      'Escribe a ana@banco.es o llama al +34 600 111 222',
-    );
-    expect(result.text).toBe('Escribe a [EMAIL] o llama al [PHONE]');
+    const masker = new FakePiiMasker();
+    const result = await masker.mask({
+      texts: ['Escribe a ana@banco.es o llama al +34 600 111 222', 'Título sin PII'],
+    });
+    expect(result.texts).toEqual(['Escribe a [EMAIL] o llama al [PHONE]', 'Título sin PII']);
     expect(result.findings).toEqual({ email: 1, phone: 1 });
+    expect(masker.version).toBe('fake-pii-v1');
     expect(JSON.stringify(result)).not.toContain('ana@banco.es');
   });
 

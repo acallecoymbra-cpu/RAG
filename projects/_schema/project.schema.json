@@ -59,7 +59,8 @@
                 "properties": {
                   "kind": {
                     "type": "string",
-                    "const": "filesystem"
+                    "const": "filesystem",
+                    "description": "Markdown con front-matter YAML (.md), JSON (.json) o YAML (.yaml/.yml)."
                   },
                   "path": {
                     "type": "string",
@@ -68,7 +69,64 @@
                   },
                   "include": {
                     "default": [
-                      "**/*"
+                      "**/*.md"
+                    ],
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "fields": {
+                    "default": {
+                      "externalId": "id",
+                      "title": "title"
+                    },
+                    "type": "object",
+                    "properties": {
+                      "externalId": {
+                        "default": "id",
+                        "description": "Campo con el ID externo; si falta, se usa la ruta relativa del archivo.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "title": {
+                        "default": "title",
+                        "description": "Campo con el título; si falta, el primer encabezado # o el nombre del archivo.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "body": {
+                        "description": "JSON/YAML: campo con el texto. Si se omite, el texto es el archivo completo.",
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "kind",
+                  "path"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "typescript-tests",
+                    "description": "Tests de Playwright/Vitest: un documento por test, extraído con el AST de TypeScript."
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "include": {
+                    "default": [
+                      "**/*.spec.ts"
                     ],
                     "minItems": 1,
                     "type": "array",
@@ -646,6 +704,71 @@
         }
       },
       "additionalProperties": false
+    },
+    "pii": {
+      "default": {
+        "protectedPatterns": [
+          "\\b[A-Z][A-Z0-9]{1,9}-\\d+\\b",
+          "#\\d+\\b",
+          "(?:[€$£]\\s?\\d[\\d.,]*|\\b\\d[\\d.,]*\\s?(?:€|EUR|USD|GBP|\\$|£))",
+          "\\b\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z?)?\\b",
+          "\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b",
+          "(?:\\bv|\\bversi[oó]n\\s+|\\bversion\\s+|@)\\d{1,4}(?:\\.\\d{1,4}){1,3}\\b"
+        ],
+        "personFields": [],
+        "personLabels": [
+          "Cliente",
+          "Titular",
+          "Customer",
+          "Account holder"
+        ]
+      },
+      "type": "object",
+      "properties": {
+        "protectedPatterns": {
+          "default": [
+            "\\b[A-Z][A-Z0-9]{1,9}-\\d+\\b",
+            "#\\d+\\b",
+            "(?:[€$£]\\s?\\d[\\d.,]*|\\b\\d[\\d.,]*\\s?(?:€|EUR|USD|GBP|\\$|£))",
+            "\\b\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z?)?\\b",
+            "\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b",
+            "(?:\\bv|\\bversi[oó]n\\s+|\\bversion\\s+|@)\\d{1,4}(?:\\.\\d{1,4}){1,3}\\b"
+          ],
+          "description": "Expresiones regulares de identificadores de QA que nunca se enmascaran (IDs de test case, bug, story, ticket, montos, fechas, versiones). Sustituye a la lista por defecto.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "personFields": {
+          "default": [],
+          "description": "Campos del front-matter cuyo valor es un nombre de persona (reporter, assignee…). Se enmascaran ahí y en todo el documento.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "personLabels": {
+          "default": [
+            "Cliente",
+            "Titular",
+            "Customer",
+            "Account holder"
+          ],
+          "description": "Etiquetas tras las que aparece un nombre de persona: «Cliente: Ana Pérez». Los nombres en texto libre sin etiqueta NO se detectan.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "Reglas de PII comunes a todas las fuentes del proyecto."
     },
     "dataPolicy": {
       "default": {

@@ -22,9 +22,11 @@ sources:
     # synthetic: datos inventados. real: datos de un sistema real (nunca salen a APIs externas).
     classification: synthetic
     connector:
+      # filesystem: Markdown con front-matter (.md), JSON o YAML. typescript-tests: un documento por test.
       kind: filesystem
       path: corpus/historias # relativa a esta carpeta
-      include: ['**/*.md'] # por defecto: ['**/*']
+      include: ['**/*.md'] # por defecto: ['**/*.md'] (typescript-tests: ['**/*.spec.ts'])
+      # fields: { externalId: id, title: title } # campos del front-matter; body: para JSON/YAML
     # enabled: true
     # Enmascarado de PII antes del chunking. Obligatorio en el perfil prod.
     # pii:
@@ -74,6 +76,14 @@ embedder:
 # integrations:
 #   tracker: { kind: azure-devops, organizationUrl: https://dev.azure.com/org, project: QA }
 #   ci: { kind: github-actions, repository: owner/repo }
+
+# PII común a todas las fuentes (opcional).
+# pii:
+#   # Identificadores de QA que nunca se enmascaran. Si lo defines, SUSTITUYE a la lista por defecto
+#   # (claves tipo TC-45 / BUG-123, #231, montos con moneda, fechas y versiones con prefijo).
+#   protectedPatterns: ['\b[A-Z][A-Z0-9]{1,9}-\d+\b', '#\d+\b']
+#   personFields: [reporter, assignee] # campos del front-matter con nombres de persona
+#   personLabels: [Cliente, Titular, Customer, Account holder] # «Cliente: Ana Pérez»
 
 # Qué fuentes pueden enviarse a proveedores externos (Voyage, OpenAI, Anthropic).
 # Si usas uno, TODAS las fuentes habilitadas deben estar aquí, y ninguna puede ser `real`.

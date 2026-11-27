@@ -6,6 +6,7 @@ export {
   ConfigError,
   DimensionMismatchError,
   ErrorCode,
+  IngestError,
   InvalidArgumentError,
   ProjectNotFoundError,
 } from './errors.js';
@@ -28,7 +29,14 @@ export {
 } from './logger.js';
 
 export * from './domain/types.js';
-export { chunkId, contentHash, documentId, parseDocumentId, sha256Hex } from './domain/ids.js';
+export {
+  chunkId,
+  contentHash,
+  documentHash,
+  documentId,
+  parseDocumentId,
+  sha256Hex,
+} from './domain/ids.js';
 export type * from './ports/index.js';
 
 export {
@@ -38,6 +46,7 @@ export {
   type VoyageModel,
 } from './config/embedding-models.js';
 export {
+  DEFAULT_PROTECTED_PATTERNS,
   PiiKindSchema,
   ProjectConfigSchema,
   checkProjectRules,

@@ -6,7 +6,7 @@ import { ProjectIdSchema, SourceTypeSchema, type SourceType } from './types.js';
 /**
  * IDs estables y deterministas (CLAUDE.md §5):
  * - `documentId = <projectId>:<sourceType>:<externalId>`
- * - `contentHash = sha256(textoNormalizado)`
+ * - `contentHash` de un documento = `documentHash(rulesVersion, textoNormalizadoYEnmascarado)`
  * - `chunkId = <documentId>#<index>@<hash8>`
  */
 
@@ -21,6 +21,21 @@ export function sha256Hex(text: string): string {
  */
 export function contentHash(normalizedText: string): string {
   return sha256Hex(normalizedText);
+}
+
+/**
+ * Hash de un documento (ADR 0005): `sha256(rulesVersion + "\0" + texto)`.
+ *
+ * - `maskedNormalizedText` es el texto YA normalizado y enmascarado: nunca se guarda un hash del
+ *   texto original, porque el hash de datos de baja entropía (un teléfono) se revierte por fuerza bruta.
+ * - `rulesVersion` identifica las reglas de normalización y de PII aplicadas; si cambian, cambia el
+ *   hash y la ingesta incremental reindexa lo afectado.
+ */
+export function documentHash(rulesVersion: string, maskedNormalizedText: string): string {
+  if (rulesVersion.trim() === '' || rulesVersion.includes('\0')) {
+    throw new InvalidArgumentError('documentHash: rulesVersion vacía o con caracteres nulos');
+  }
+  return sha256Hex(`${rulesVersion}\0${maskedNormalizedText}`);
 }
 
 /** `<projectId>:<sourceType>:<externalId>`. El externalId puede contener `:`; los otros dos no. */

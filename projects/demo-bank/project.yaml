@@ -25,10 +25,11 @@ sources:
     type: api_spec
     classification: synthetic
     connector: { kind: filesystem, path: corpus/api, include: ['**/*.yaml', '**/*.json'] }
+  # Specs sintéticas de ejemplo hasta la etapa 8, cuando se apuntará a apps/e2e/tests.
   - id: e2e-tests
     type: test_code
     classification: synthetic
-    connector: { kind: filesystem, path: ../../apps/e2e/tests, include: ['**/*.spec.ts'] }
+    connector: { kind: typescript-tests, path: corpus/test-code }
 
 chunking:
   test_code: { strategy: structural, maxTokens: 800, overlapTokens: 0 }
@@ -47,6 +48,11 @@ retrieval:
 e2e:
   baseUrl: http://localhost:4173
   allowlist: [http://localhost:4173]
+
+# PII: identificadores protegidos por defecto (TC-45, #231, BUG-123, montos, fechas, versiones).
+# Los campos reporter y assignee del front-matter contienen nombres de persona.
+pii:
+  personFields: [reporter, assignee]
 
 # El corpus es sintético y enmascarado: puede enviarse a Voyage (ADR 0001, decisión 2).
 dataPolicy:

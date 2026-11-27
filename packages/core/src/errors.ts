@@ -10,6 +10,8 @@ export const ErrorCode = {
   InvalidArgument: 'INVALID_ARGUMENT',
   /** Un vector no tiene la dimensión que espera el embedder o el store. */
   DimensionMismatch: 'DIMENSION_MISMATCH',
+  /** Un documento de una fuente no se pudo leer, parsear o validar. */
+  IngestDocumentInvalid: 'INGEST_DOCUMENT_INVALID',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -65,5 +67,18 @@ export class DimensionMismatchError extends AppError {
     );
     this.expected = expected;
     this.actual = actual;
+  }
+}
+
+/** Un documento concreto no se pudo ingerir. La ingesta lo reporta y continúa con el resto. */
+export class IngestError extends AppError {
+  readonly sourceId: string;
+  /** Ruta o identificador del documento en la fuente. */
+  readonly location: string;
+
+  constructor(sourceId: string, location: string, reason: string, options?: { cause?: unknown }) {
+    super(ErrorCode.IngestDocumentInvalid, `${sourceId}: ${location}: ${reason}`, options);
+    this.sourceId = sourceId;
+    this.location = location;
   }
 }

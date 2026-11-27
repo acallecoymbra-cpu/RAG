@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-import { ProjectIdSchema, SourceTypeSchema } from '../domain/types.js';
+import { ClassificationSchema, ProjectIdSchema, SourceTypeSchema } from '../domain/types.js';
 import type { Profile } from '../env.js';
 import { formatIssuePath } from '../validation.js';
 import {
@@ -49,19 +49,105 @@ const PiiSchema = z
   })
   .meta({ description: 'Enmascarado de datos personales de esta fuente.' });
 
+/**
+ * Identificadores del dominio de QA que el enmascarado NUNCA toca (ADR 0005). Un dato personal
+ * solo se respeta si queda ENTERO dentro de una de estas coincidencias.
+ */
+export const DEFAULT_PROTECTED_PATTERNS = [
+  // Claves de ticket / test case / story / bug: TC-45, US-12, BUG-123, QA-1024…
+  '\\b[A-Z][A-Z0-9]{1,9}-\\d+\\b',
+  // Referencias con almohadilla: #231
+  '#\\d+\\b',
+  // Montos con moneda: 5.000 €, 1,250.00 USD, € 30, $15
+  '(?:[€$£]\\s?\\d[\\d.,]*|\\b\\d[\\d.,]*\\s?(?:€|EUR|USD|GBP|\\$|£))',
+  // Fechas: 2026-11-27, 2026-11-27T10:00:00Z, 27/11/2026
+  '\\b\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z?)?\\b',
+  '\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b',
+  // Versiones con prefijo explícito: v2.3.1, versión 1.4, version 2.0.0, @1.2.3
+  '(?:\\bv|\\bversi[oó]n\\s+|\\bversion\\s+|@)\\d{1,4}(?:\\.\\d{1,4}){1,3}\\b',
+] as const;
+
+/** Detecta grupos con cuantificador anidado, la causa típica de ReDoS: `(a+)+`, `(\\w*)*`. */
+const NESTED_QUANTIFIER = /\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)[+*{]/;
+
+const RegexPatternSchema = z
+  .string()
+  .min(1)
+  .max(300)
+  .superRefine((pattern, ctx) => {
+    try {
+      new RegExp(pattern, 'gu');
+    } catch {
+      ctx.addIssue({ code: 'custom', message: 'no es una expresión regular válida' });
+      return;
+    }
+    if (NESTED_QUANTIFIER.test(pattern)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'contiene un cuantificador anidado (riesgo de ReDoS); simplifica el patrón',
+      });
+    }
+  });
+
+const ProjectPiiSchema = z
+  .strictObject({
+    protectedPatterns: z
+      .array(RegexPatternSchema)
+      .default([...DEFAULT_PROTECTED_PATTERNS])
+      .meta({
+        description:
+          'Expresiones regulares de identificadores de QA que nunca se enmascaran (IDs de test case, bug, story, ticket, montos, fechas, versiones). Sustituye a la lista por defecto.',
+      }),
+    personFields: z.array(z.string().min(1)).default([]).meta({
+      description:
+        'Campos del front-matter cuyo valor es un nombre de persona (reporter, assignee…). Se enmascaran ahí y en todo el documento.',
+    }),
+    personLabels: z
+      .array(z.string().min(1).max(40))
+      .default(['Cliente', 'Titular', 'Customer', 'Account holder'])
+      .meta({
+        description:
+          'Etiquetas tras las que aparece un nombre de persona: «Cliente: Ana Pérez». Los nombres en texto libre sin etiqueta NO se detectan.',
+      }),
+  })
+  .meta({ description: 'Reglas de PII comunes a todas las fuentes del proyecto.' });
+
+const FieldMappingSchema = z.strictObject({
+  externalId: z.string().min(1).default('id').meta({
+    description: 'Campo con el ID externo; si falta, se usa la ruta relativa del archivo.',
+  }),
+  title: z.string().min(1).default('title').meta({
+    description: 'Campo con el título; si falta, el primer encabezado # o el nombre del archivo.',
+  }),
+  body: z.string().min(1).optional().meta({
+    description: 'JSON/YAML: campo con el texto. Si se omite, el texto es el archivo completo.',
+  }),
+});
+
 const SourceSchema = z
   .strictObject({
     id: SlugSchema.meta({ description: 'ID único de la fuente dentro del proyecto.' }),
     type: SourceTypeSchema,
-    classification: z.enum(['synthetic', 'real']).meta({
+    classification: ClassificationSchema.meta({
       description:
         'synthetic: datos inventados. real: datos de un sistema real; nunca se envían a proveedores externos.',
     }),
     connector: z.discriminatedUnion('kind', [
       z.strictObject({
-        kind: z.literal('filesystem'),
+        kind: z.literal('filesystem').meta({
+          description: 'Markdown con front-matter YAML (.md), JSON (.json) o YAML (.yaml/.yml).',
+        }),
         path: z.string().min(1).meta({ description: 'Ruta relativa a la carpeta del proyecto.' }),
-        include: z.array(z.string().min(1)).min(1).default(['**/*']),
+        include: z.array(z.string().min(1)).min(1).default(['**/*.md']),
+        fields: FieldMappingSchema.default({ externalId: 'id', title: 'title' }),
+      }),
+      z.strictObject({
+        kind: z.literal('typescript-tests').meta({
+          description:
+            'Tests de Playwright/Vitest: un documento por test, extraído con el AST de TypeScript.',
+        }),
+        path: z.string().min(1),
+        include: z.array(z.string().min(1)).min(1).default(['**/*.spec.ts']),
       }),
     ]),
     enabled: z.boolean().default(true),
@@ -249,6 +335,11 @@ export const ProjectConfigSchema = z
     }),
     e2e: E2eSchema.optional(),
     integrations: IntegrationsSchema.optional(),
+    pii: ProjectPiiSchema.default({
+      protectedPatterns: [...DEFAULT_PROTECTED_PATTERNS],
+      personFields: [],
+      personLabels: ['Cliente', 'Titular', 'Customer', 'Account holder'],
+    }),
     dataPolicy: DataPolicySchema.default({ externalProviders: { allowedSources: [] } }),
   })
   .meta({ title: 'QA Knowledge Agent: project.yaml' });

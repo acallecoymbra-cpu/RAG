@@ -29,11 +29,24 @@ export interface CallOptions {
 /** Documento tal como sale de la fuente, antes de normalizar y enmascarar. */
 export interface RawSourceDocument {
   readonly externalId: string;
+  /** Ruta o ubicación en la fuente, para reportar errores. */
+  readonly location?: string;
   readonly title: string;
   readonly text: string;
   readonly metadata?: Readonly<Record<string, string | number | boolean | readonly string[]>>;
   readonly uri?: string;
   readonly updatedAt?: string;
+}
+
+/** Un elemento de la fuente que no se pudo leer o parsear. */
+export interface SourceItemError {
+  readonly location: string;
+  readonly reason: string;
+}
+
+export interface ListOptions extends CallOptions {
+  /** Recibe los elementos que no se pudieron leer: el conector los reporta y sigue. */
+  readonly onError?: (error: SourceItemError) => void;
 }
 
 /**
@@ -48,26 +61,40 @@ export interface SourceConnector {
    * Recorre todos los documentos de la fuente. El orden debe ser estable entre ejecuciones
    * para que la ingesta sea determinista.
    */
-  list(options?: CallOptions): AsyncIterable<RawSourceDocument>;
+  list(options?: ListOptions): AsyncIterable<RawSourceDocument>;
 }
 
 /** Tipo de dato personal detectado. */
 export type PiiKind = 'email' | 'phone' | 'iban' | 'card' | 'national_id' | 'person_name';
 
+/** Entrada del enmascarado: todos los textos de UN documento (título, cuerpo, metadatos). */
+export interface PiiMaskInput {
+  readonly texts: readonly string[];
+  /** Nombres de persona conocidos (por ejemplo, de campos `reporter`): se enmascaran donde aparezcan. */
+  readonly personNames?: readonly string[];
+}
+
 /** Resultado del enmascarado: nunca incluye los valores originales. */
 export interface PiiMaskResult {
-  readonly text: string;
+  /** Los textos enmascarados, en el mismo orden. */
+  readonly texts: readonly string[];
   /** Cuántas ocurrencias de cada tipo se enmascararon. */
   readonly findings: Readonly<Partial<Record<PiiKind, number>>>;
 }
 
 /**
  * Enmascara datos personales. Se aplica ANTES del chunking y no se puede desactivar en `prod`
- * (CLAUDE.md §2.6). Debe ser determinista: el mismo texto produce el mismo resultado, para que
- * el `contentHash` sea estable.
+ * (CLAUDE.md §2.6).
+ *
+ * - Determinista: el mismo texto produce el mismo resultado, para que el hash sea estable.
+ * - Reemplazo consistente dentro de un documento: el mismo valor recibe el mismo marcador
+ *   (`<EMAIL_1>`) en todos sus textos.
+ * - Nunca enmascara identificadores protegidos del dominio de QA (TC-45, #231…).
  */
 export interface PiiMasker {
-  mask(text: string): Promise<PiiMaskResult>;
+  /** Versión de las reglas efectivas: forma parte del hash de los documentos (ADR 0005). */
+  readonly version: string;
+  mask(input: PiiMaskInput): Promise<PiiMaskResult>;
 }
 
 // ───────────────────────────── Chunking ─────────────────────────────

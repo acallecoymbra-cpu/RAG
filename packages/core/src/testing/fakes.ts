@@ -1,7 +1,6 @@
-import { chunkId, contentHash, documentId } from '../domain/ids.js';
+import { chunkId, contentHash, documentHash, documentId } from '../domain/ids.js';
 import type { Chunk, RetrievedChunk, SourceDocument, SourceType } from '../domain/types.js';
 import type {
-  CallOptions,
   Chunker,
   CiProvider,
   CiRun,
@@ -14,6 +13,8 @@ import type {
   LlmRequest,
   LlmResponse,
   PiiKind,
+  ListOptions,
+  PiiMaskInput,
   PiiMasker,
   PiiMaskResult,
   RawSourceDocument,
@@ -69,7 +70,7 @@ export class FakeSourceConnector implements SourceConnector {
     this.documents = documents;
   }
 
-  async *list(options?: CallOptions): AsyncIterable<RawSourceDocument> {
+  async *list(options?: ListOptions): AsyncIterable<RawSourceDocument> {
     for (const doc of this.documents) {
       options?.signal?.throwIfAborted();
       yield await Promise.resolve(doc);
@@ -78,25 +79,29 @@ export class FakeSourceConnector implements SourceConnector {
 }
 
 /**
- * Enmascarado sencillo y determinista por expresiones regulares (emails y teléfonos).
- * Solo para tests: el enmascarador real llega en la etapa 3.
+ * Enmascarado sencillo por expresiones regulares (emails y teléfonos), con `[EMAIL]` y `[PHONE]`.
+ * Solo para tests: el real es `RuleBasedPiiMasker` (@qakb/ingest).
  */
 export class FakePiiMasker implements PiiMasker {
+  readonly version = 'fake-pii-v1';
   private static readonly RULES: readonly (readonly [PiiKind, RegExp, string])[] = [
     ['email', /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[EMAIL]'],
     ['phone', /\+?\d[\d -]{7,}\d/g, '[PHONE]'],
   ];
 
-  mask(text: string): Promise<PiiMaskResult> {
-    let out = text;
+  mask(input: PiiMaskInput): Promise<PiiMaskResult> {
     const findings: Partial<Record<PiiKind, number>> = {};
-    for (const [kind, regex, token] of FakePiiMasker.RULES) {
-      out = out.replace(regex, () => {
-        findings[kind] = (findings[kind] ?? 0) + 1;
-        return token;
-      });
-    }
-    return Promise.resolve({ text: out, findings });
+    const texts = input.texts.map((text) => {
+      let out = text;
+      for (const [kind, regex, token] of FakePiiMasker.RULES) {
+        out = out.replace(regex, () => {
+          findings[kind] = (findings[kind] ?? 0) + 1;
+          return token;
+        });
+      }
+      return out;
+    });
+    return Promise.resolve({ texts, findings });
   }
 }
 
@@ -259,9 +264,10 @@ export function makeDocument(
     projectId,
     sourceType,
     externalId,
+    classification: 'synthetic',
     title: 'Documento de prueba',
     text,
-    contentHash: contentHash(text),
+    contentHash: documentHash('test-rules-v1', text),
     metadata: {},
     ...overrides,
   };

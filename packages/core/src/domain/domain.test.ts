@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { ErrorCode } from '../errors.js';
-import { chunkId, contentHash, documentId, parseDocumentId, sha256Hex } from './ids.js';
+import {
+  chunkId,
+  contentHash,
+  documentHash,
+  documentId,
+  parseDocumentId,
+  sha256Hex,
+} from './ids.js';
 import {
   ChunkSchema,
   QuerySchema,
@@ -60,6 +67,7 @@ describe('esquemas de dominio', () => {
     projectId: 'demo-bank',
     sourceType: 'bug',
     externalId: 'BUG-12',
+    classification: 'synthetic',
     title: 'Transferencia duplicada',
     text: 'Al pulsar dos veces…',
     contentHash: HASH,
@@ -68,6 +76,10 @@ describe('esquemas de dominio', () => {
   it('SourceDocument aplica valores por defecto y rechaza campos desconocidos', () => {
     expect(SourceDocumentSchema.parse(doc).metadata).toEqual({});
     expect(SourceDocumentSchema.safeParse({ ...doc, extra: 1 }).success).toBe(false);
+    const withoutClassification: Record<string, unknown> = { ...doc };
+    delete withoutClassification['classification'];
+    expect(SourceDocumentSchema.safeParse(withoutClassification).success).toBe(false);
+    expect(SourceDocumentSchema.safeParse({ ...doc, classification: 'mixed' }).success).toBe(false);
     expect(SourceDocumentSchema.safeParse({ ...doc, contentHash: 'abc' }).success).toBe(false);
     expect(
       SourceDocumentSchema.safeParse({ ...doc, updatedAt: '2026-11-27T10:00:00+01:00' }).success,
@@ -97,5 +109,19 @@ describe('esquemas de dominio', () => {
     expect(
       QuerySchema.safeParse({ projectId: 'demo-bank', text: 'x', budget: { epic: 1 } }).success,
     ).toBe(false);
+  });
+});
+
+describe('documentHash (ADR 0005)', () => {
+  it('incluye la versión de las reglas en la entrada', () => {
+    const a = documentHash('norm-v1|pii-v1:aaaa', 'texto');
+    expect(a).toBe(sha256Hex('norm-v1|pii-v1:aaaa\0texto'));
+    expect(documentHash('norm-v1|pii-v1:bbbb', 'texto')).not.toBe(a);
+    expect(documentHash('norm-v1|pii-v1:aaaa', 'texto')).toBe(a);
+  });
+
+  it('rechaza una versión vacía o con caracteres nulos', () => {
+    expect(() => documentHash(' ', 'x')).toThrowError(/rulesVersion/);
+    expect(() => documentHash('a\0b', 'x')).toThrowError(/rulesVersion/);
   });
 });

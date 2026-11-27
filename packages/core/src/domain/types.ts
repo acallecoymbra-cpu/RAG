@@ -31,6 +31,10 @@ export const MetadataValueSchema = z.union([
 export const MetadataSchema = z.record(z.string(), MetadataValueSchema);
 export type Metadata = z.output<typeof MetadataSchema>;
 
+/** Procedencia de los datos: inventados (synthetic) o de un sistema real (real). */
+export const ClassificationSchema = z.enum(['synthetic', 'real']);
+export type Classification = z.output<typeof ClassificationSchema>;
+
 /** sha256 en hexadecimal (64 caracteres). */
 export const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/, { error: 'debe ser un sha256 hex' });
 
@@ -42,9 +46,14 @@ export const SourceDocumentSchema = z.strictObject({
   sourceType: SourceTypeSchema,
   /** ID en el sistema de origen (ruta del archivo, clave del ticket…). */
   externalId: z.string().min(1),
+  /** Heredada de la fuente en project.yaml (no se puede declarar por documento). */
+  classification: ClassificationSchema,
   title: z.string(),
   text: z.string(),
-  /** sha256 del texto normalizado: decide si el documento cambió (ingesta incremental). */
+  /**
+   * `documentHash(rulesVersion, texto)`: sha256 del texto normalizado Y enmascarado, con la versión
+   * de las reglas en la entrada (ADR 0005). Nunca se calcula sobre el texto original.
+   */
   contentHash: Sha256Schema,
   metadata: MetadataSchema.default({}),
   /** Enlace al original, si existe. */

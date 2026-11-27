@@ -5,6 +5,7 @@ import {
   ConfigError,
   DimensionMismatchError,
   ErrorCode,
+  IngestError,
   InvalidArgumentError,
   ProjectNotFoundError,
 } from './errors.js';
@@ -40,6 +41,18 @@ describe('errores específicos', () => {
       expected: 3,
       actual: 2,
       message: 'store: se esperaban 3 dimensiones y llegaron 2',
+    });
+  });
+});
+
+describe('IngestError', () => {
+  it('lleva la fuente, la ubicación y el código INGEST_DOCUMENT_INVALID', () => {
+    const error = new IngestError('bugs', 'corpus/bugs/x.md', 'front-matter inválido');
+    expect(error).toMatchObject({
+      code: 'INGEST_DOCUMENT_INVALID',
+      sourceId: 'bugs',
+      location: 'corpus/bugs/x.md',
+      message: 'bugs: corpus/bugs/x.md: front-matter inválido',
     });
   });
 });

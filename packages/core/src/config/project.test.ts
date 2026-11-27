@@ -11,6 +11,7 @@ import { parseOrThrow } from '../validation.js';
 import { PROJECT_JSON_SCHEMA_PATH, projectJsonSchemaText } from './json-schema.js';
 import { interpolateEnv, loadProjectConfig } from './load-project.js';
 import {
+  DEFAULT_PROTECTED_PATTERNS,
   ProjectConfigSchema,
   checkProjectRules,
   externalProviders,
@@ -125,8 +126,12 @@ describe('esquema: estructura y valores por defecto', () => {
     expect(config.sources[0]?.connector).toEqual({
       kind: 'filesystem',
       path: 'corpus',
-      include: ['**/*'],
+      include: ['**/*.md'],
+      fields: { externalId: 'id', title: 'title' },
     });
+    expect(config.pii.protectedPatterns).toEqual([...DEFAULT_PROTECTED_PATTERNS]);
+    expect(config.pii.personFields).toEqual([]);
+    expect(config.pii.personLabels).toEqual(['Cliente', 'Titular', 'Customer', 'Account holder']);
     expect(config.retrieval).toMatchObject({ topK: 10, candidates: 50, rrfK: 60, budget: {} });
     expect(config.store).toEqual({ kind: 'pgvector', databaseUrlEnv: 'DATABASE_URL' });
     expect(config.dataPolicy.externalProviders.allowedSources).toEqual([]);
@@ -158,6 +163,44 @@ describe('esquema: estructura y valores por defecto', () => {
     expect(problems({ ...minimal(), languages: ['spanish'] })).toEqual([
       'debe ser un código ISO 639-1',
     ]);
+  });
+});
+
+describe('pii del proyecto y clasificación', () => {
+  it('una fuente sin classification se rechaza con su ruta', () => {
+    const input = minimal();
+    const source: Record<string, unknown> = { ...input.sources[0] };
+    delete source['classification'];
+    const error = configError(() =>
+      parseOrThrow(ProjectConfigSchema, { ...input, sources: [source] }, 'x'),
+    );
+    expect(error.issues).toEqual([
+      'sources[0].classification: Opción inválida: se esperaba una de "synthetic"|"real"',
+    ]);
+  });
+
+  it('valida los patrones protegidos: regex válida y sin cuantificadores anidados', () => {
+    const error = configError(() =>
+      parseOrThrow(
+        ProjectConfigSchema,
+        {
+          ...minimal(),
+          pii: { protectedPatterns: [String.raw`TC-\d+`, '([a-z', String.raw`(\w+)+$`] },
+        },
+        'x',
+      ),
+    );
+    expect(error.issues).toEqual([
+      'pii.protectedPatterns[1]: no es una expresión regular válida',
+      'pii.protectedPatterns[2]: contiene un cuantificador anidado (riesgo de ReDoS); simplifica el patrón',
+    ]);
+  });
+
+  it('los patrones por defecto compilan y no se consideran ReDoS', () => {
+    expect(
+      problems({ ...minimal(), pii: { protectedPatterns: [...DEFAULT_PROTECTED_PATTERNS] } }),
+    ).toEqual([]);
+    for (const p of DEFAULT_PROTECTED_PATTERNS) expect(() => new RegExp(p, 'gu')).not.toThrow();
   });
 });
 
