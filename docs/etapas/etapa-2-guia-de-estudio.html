@@ -1,0 +1,1971 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guía Etapa 2 · QA Knowledge Agent</title>
+    <style>
+      :root {
+        --bg: #f7f7f5;
+        --surface: #ffffff;
+        --text: #1d1d1f;
+        --muted: #5b5b60;
+        --line: #e3e3e0;
+        --accent: #2f5fd0;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --todo: #6b4fbb;
+        --code-bg: #f0f0ec;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #141416;
+          --surface: #1d1d21;
+          --text: #ececef;
+          --muted: #a2a2aa;
+          --line: #303036;
+          --accent: #8eaaff;
+          --ok: #6fd3a0;
+          --warn: #f0b860;
+          --todo: #b9a4ff;
+          --code-bg: #26262b;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #141416;
+        --surface: #1d1d21;
+        --text: #ececef;
+        --muted: #a2a2aa;
+        --line: #303036;
+        --accent: #8eaaff;
+        --ok: #6fd3a0;
+        --warn: #f0b860;
+        --todo: #b9a4ff;
+        --code-bg: #26262b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.65 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+      nav.toc {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        max-height: 100vh;
+        overflow-y: auto;
+        padding: 32px 16px 32px 20px;
+        border-right: 1px solid var(--line);
+        font-size: 14px;
+      }
+      nav.toc ol {
+        padding-left: 18px;
+        margin: 8px 0;
+      }
+      nav.toc li {
+        margin: 4px 0;
+      }
+      nav.toc a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+      nav.toc a:hover {
+        color: var(--accent);
+      }
+      main {
+        padding: 40px 32px 96px;
+        min-width: 0;
+      }
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        nav.toc {
+          position: static;
+          max-height: none;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+          padding: 24px 16px;
+        }
+        main {
+          padding: 28px 16px 72px;
+        }
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.2;
+        margin: 6px 0 12px;
+      }
+      h2 {
+        font-size: 24px;
+        margin: 56px 0 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 19px;
+        margin: 32px 0 8px;
+      }
+      h4 {
+        font-size: 16px;
+        margin: 22px 0 6px;
+      }
+      p,
+      li {
+        max-width: 78ch;
+      }
+      a {
+        color: var(--accent);
+      }
+      code {
+        font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+        font-size: 0.9em;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      pre {
+        background: var(--code-bg);
+        padding: 14px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 12px 0 20px;
+        font-size: 14.5px;
+        display: block;
+        overflow-x: auto;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 7px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--surface);
+      }
+      .lead {
+        font-size: 18px;
+        color: var(--muted);
+      }
+      .box {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--accent);
+        border-radius: 8px;
+        padding: 12px 16px;
+        margin: 16px 0;
+      }
+      .box.ok {
+        border-left-color: var(--ok);
+      }
+      .box.warn {
+        border-left-color: var(--warn);
+      }
+      .box.todo {
+        border-left-color: var(--todo);
+      }
+      .box > :first-child {
+        margin-top: 0;
+      }
+      .box > :last-child {
+        margin-bottom: 0;
+      }
+      .label {
+        font-weight: 700;
+      }
+      details {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin: 10px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 14px;
+      }
+      .card h4 {
+        margin-top: 0;
+      }
+      .muted {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <nav class="toc" aria-label="Índice">
+        <div class="eyebrow">Índice</div>
+        <ol>
+          <li><a href="#intro">Cómo usar esta guía</a></li>
+          <li><a href="#mapa">El mapa: qué se construyó</a></li>
+          <li><a href="#conceptos">Conceptos desde cero</a></li>
+          <li><a href="#dominio">El modelo de dominio</a></li>
+          <li><a href="#ids">IDs deterministas</a></li>
+          <li><a href="#puertos">Los 12 puertos</a></li>
+          <li><a href="#fakes">Fakes deterministas</a></li>
+          <li><a href="#errores">Errores con código estable</a></li>
+          <li><a href="#validacion">Validación en español</a></li>
+          <li><a href="#esquema">El esquema de project.yaml</a></li>
+          <li><a href="#reglas">Reglas, perfiles y política de datos</a></li>
+          <li><a href="#embedder">Embedder, catálogo y pgvector</a></li>
+          <li><a href="#cargador">El cargador</a></li>
+          <li><a href="#jsonschema">JSON Schema para el editor</a></li>
+          <li><a href="#cli">qakb doctor --project</a></li>
+          <li><a href="#tests">Los tests y sus pruebas negativas</a></li>
+          <li><a href="#envexample">.env.example y su guarda</a></li>
+          <li><a href="#vistas">Los puntos de vista</a></li>
+          <li><a href="#decisiones">Decisiones y alternativas</a></li>
+          <li><a href="#problemas">Problemas reales y su solución</a></li>
+          <li><a href="#cierre">Criterios y evidencia</a></li>
+          <li><a href="#laboratorio">Laboratorio práctico</a></li>
+          <li><a href="#autoevaluacion">Autoevaluación</a></li>
+          <li><a href="#glosario">Glosario</a></li>
+          <li><a href="#referencias">Referencias</a></li>
+        </ol>
+      </nav>
+      <main>
+        <header>
+          <div class="eyebrow">QA Knowledge Agent · Guía de estudio</div>
+          <h1>Etapa 2: modelo de dominio, puertos y configuración por proyecto</h1>
+          <p class="lead">
+            Lo que se construyó en la etapa 2, explicado desde cero: los contratos de los que
+            dependen todas las etapas siguientes, cómo se configura un proyecto y qué impide que
+            datos reales salgan hacia APIs externas.
+          </p>
+          <p class="muted">
+            Estado del repo: commit <code>13ec8a4</code> · 2026-11-27 · CI en verde (run
+            <code>46057663998</code>). Incluye los ajustes hechos antes de planificar la etapa 3.
+          </p>
+        </header>
+
+        <!-- ===================================================== -->
+        <h2 id="intro">1. Cómo usar esta guía</h2>
+        <ol>
+          <li>
+            <strong>Primera pasada (1 hora):</strong> secciones 2, 3 y 6. Entenderás qué es un
+            puerto, qué es un adaptador y por qué el núcleo no conoce a Voyage ni a pgvector.
+          </li>
+          <li>
+            <strong>Segunda pasada (3 horas):</strong> secciones 4 a 17 con el código abierto. Todas
+            las rutas son de <code>packages/core/src/</code> salvo que se indique otra.
+          </li>
+          <li>
+            <strong>Tercera pasada (práctica):</strong> secciones 22 y 23. Edita
+            <code>projects/demo-bank/project.yaml</code> para romper reglas y lee los errores.
+          </li>
+        </ol>
+        <div class="box">
+          <p>
+            <span class="label">Idea central de la etapa 2.</span> Antes de escribir un solo
+            conector o adaptador, se fijan los <em>contratos</em>: qué forma tiene un documento, qué
+            operaciones ofrece un almacén vectorial, cómo se describe un proyecto. Si estos
+            contratos están mal, todas las etapas siguientes heredan el error; por eso el
+            <code>PROGRESS.md</code> marca como riesgo principal de esta etapa «un mal diseño de los
+            puertos».
+          </p>
+        </div>
+
+        <!-- ===================================================== -->
+        <h2 id="mapa">2. El mapa: qué se construyó</h2>
+        <h3>2.1 Las piezas</h3>
+        <table>
+          <tr>
+            <th>Pieza</th>
+            <th>Archivo</th>
+            <th>Para qué</th>
+          </tr>
+          <tr>
+            <td>Tipos de dominio</td>
+            <td><code>domain/types.ts</code></td>
+            <td>Forma de documentos, fragmentos, resultados y consultas (zod)</td>
+          </tr>
+          <tr>
+            <td>IDs</td>
+            <td><code>domain/ids.ts</code></td>
+            <td><code>documentId</code>, <code>chunkId</code>, <code>contentHash</code></td>
+          </tr>
+          <tr>
+            <td>Puertos</td>
+            <td><code>ports/index.ts</code></td>
+            <td>12 interfaces con TSDoc</td>
+          </tr>
+          <tr>
+            <td>Fakes</td>
+            <td><code>testing/*.ts</code> → <code>@qakb/core/testing</code></td>
+            <td>Implementaciones deterministas para tests</td>
+          </tr>
+          <tr>
+            <td>Errores</td>
+            <td><code>errors.ts</code></td>
+            <td>4 códigos estables y sus clases</td>
+          </tr>
+          <tr>
+            <td>Validación</td>
+            <td><code>validation.ts</code></td>
+            <td><code>parseOrThrow</code> con mensajes en español y rutas exactas</td>
+          </tr>
+          <tr>
+            <td>Esquema y reglas</td>
+            <td><code>config/project.ts</code></td>
+            <td><code>ProjectConfigSchema</code> y <code>checkProjectRules</code></td>
+          </tr>
+          <tr>
+            <td>Catálogo de embeddings</td>
+            <td><code>config/embedding-models.ts</code></td>
+            <td>Límites verificados de Voyage 4</td>
+          </tr>
+          <tr>
+            <td>Cargador</td>
+            <td><code>config/load-project.ts</code></td>
+            <td>Leer, interpolar, validar y congelar <code>project.yaml</code></td>
+          </tr>
+          <tr>
+            <td>JSON Schema</td>
+            <td>
+              <code>config/json-schema.ts</code>, <code>scripts/generate-project-schema.ts</code>,
+              <code>projects/_schema/project.schema.json</code>
+            </td>
+            <td>Autocompletado en el editor</td>
+          </tr>
+          <tr>
+            <td>Proyectos</td>
+            <td><code>projects/demo-bank</code>, <code>projects/_template</code></td>
+            <td>Ejemplo real y plantilla comentada</td>
+          </tr>
+          <tr>
+            <td>CLI</td>
+            <td><code>apps/cli/src/run.ts</code></td>
+            <td><code>qakb doctor --project &lt;id&gt;</code></td>
+          </tr>
+          <tr>
+            <td>Guardas</td>
+            <td><code>architecture.test.ts</code>, <code>env-example*.test.ts</code></td>
+            <td>Núcleo sin SDKs; <code>.env.example</code> coherente y bien acotado</td>
+          </tr>
+          <tr>
+            <td>Documentación</td>
+            <td>
+              <code>docs/architecture.md</code>, ADR 0004, <code>CLAUDE.md</code> §6.4 y §7, README
+            </td>
+            <td>Diagramas Mermaid y decisiones</td>
+          </tr>
+        </table>
+
+        <h3>2.2 Cómo encajan</h3>
+        <pre><code>                 projects/demo-bank/project.yaml
+                              │ loadProjectConfig()
+                              ▼
+   ┌──────────────────────── @qakb/core ─────────────────────────┐
+   │  Configuración validada (zod + reglas por perfil)            │
+   │  Dominio: SourceDocument · Chunk · RetrievedChunk · Query    │
+   │  Puertos: SourceConnector · PiiMasker · Chunker · Embedder   │
+   │           VectorStore · Reranker · LlmClient · …             │
+   └──────────────▲─────────────────────────────▲─────────────────┘
+                  │ implementan                 │ implementan
+     Adaptadores reales (etapas 3-10)    @qakb/core/testing (fakes)
+     ingest, embeddings, store, llm…     usados por los tests</code></pre>
+
+        <h3>2.3 Los números</h3>
+        <table>
+          <tr>
+            <th>Métrica</th>
+            <th>Valor</th>
+          </tr>
+          <tr>
+            <td>Tests unitarios del repo</td>
+            <td><strong>128</strong> en <strong>26</strong> archivos (antes: 51 en 19)</td>
+          </tr>
+          <tr>
+            <td>Tests de <code>@qakb/core</code></td>
+            <td><strong>86</strong></td>
+          </tr>
+          <tr>
+            <td>Cobertura de líneas de <code>core</code></td>
+            <td><strong>99,41 %</strong> (338/340; umbral 80 %)</td>
+          </tr>
+          <tr>
+            <td>Cobertura global</td>
+            <td><strong>98,84 %</strong></td>
+          </tr>
+          <tr>
+            <td>Commits</td>
+            <td>
+              <code>82201ef</code>, <code>a24d063</code>, <code>4f75828</code>,
+              <code>ca1e7b1</code>, <code>9caffe4</code>, <code>3266777</code>,
+              <code>6c601eb</code> (tuyo), <code>13ec8a4</code>
+            </td>
+          </tr>
+          <tr>
+            <td>CI</td>
+            <td>run <code>46057663998</code>: verify 124/124, integración 4/4</td>
+          </tr>
+        </table>
+
+        <!-- ===================================================== -->
+        <h2 id="conceptos">3. Conceptos desde cero</h2>
+
+        <h3>3.1 Arquitectura hexagonal: puertos y adaptadores</h3>
+        <p>
+          Imagina el núcleo de la aplicación como un aparato con <strong>enchufes</strong>. Cada
+          enchufe (<em>puerto</em>) define una forma: «aquí se conecta algo que convierte textos en
+          vectores». Cualquier aparato con esa forma (<em>adaptador</em>) encaja: Voyage, OpenAI, un
+          servidor local o un fake para tests. El núcleo nunca sabe cuál está conectado.
+        </p>
+        <ul>
+          <li>
+            <strong>Puerto</strong> = una <code>interface</code> de TypeScript en <code>core</code>.
+            Ejemplo: <code>Embedder</code>.
+          </li>
+          <li>
+            <strong>Adaptador</strong> = una clase en otro paquete que implementa la interfaz.
+            Ejemplo futuro: <code>VoyageEmbedder</code> en <code>@qakb/embeddings</code>.
+          </li>
+          <li>
+            <strong>Composición</strong> = el lugar (CLI, servidor MCP) que decide qué adaptador
+            conectar, según <code>project.yaml</code>.
+          </li>
+        </ul>
+        <p>
+          Ganancias: cambiar de proveedor no toca el núcleo; los tests no necesitan red; y una regla
+          mecánica (el núcleo no importa SDKs) protege todo el diseño.
+        </p>
+
+        <h3>3.2 Fake, mock y stub</h3>
+        <table>
+          <tr>
+            <th>Término</th>
+            <th>Qué es</th>
+            <th>Uso aquí</th>
+          </tr>
+          <tr>
+            <td>Stub</td>
+            <td>Devuelve respuestas fijas</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>Mock</td>
+            <td>Verifica que se llamó de cierta forma</td>
+            <td>Se evita: tiende a ocultar el comportamiento real (<code>CLAUDE.md</code> §6.5)</td>
+          </tr>
+          <tr>
+            <td>Fake</td>
+            <td>Implementación real pero simplificada, con comportamiento coherente</td>
+            <td>
+              Todos los de <code>@qakb/core/testing</code>: un almacén en memoria que busca de
+              verdad, un embedder que genera vectores de verdad
+            </td>
+          </tr>
+        </table>
+        <p>
+          Un fake <strong>determinista</strong> da siempre la misma salida para la misma entrada, en
+          cualquier máquina: sin reloj real, sin aleatoriedad real, sin red.
+        </p>
+
+        <h3>3.3 Esquema como fuente de verdad</h3>
+        <p>
+          En lugar de escribir un tipo TypeScript y aparte una función que valide, se escribe
+          <strong>un esquema zod</strong> y de él se derivan ambas cosas. zod 4 distingue dos tipos
+          derivados:
+        </p>
+        <ul>
+          <li>
+            <code>z.input&lt;S&gt;</code>: lo que se <em>escribe</em> (los campos con
+            <code>.default()</code> son opcionales).
+          </li>
+          <li>
+            <code>z.output&lt;S&gt;</code>: lo que se <em>obtiene</em> tras validar (los valores por
+            defecto ya están puestos, así que no son opcionales).
+          </li>
+        </ul>
+        <p>
+          Por eso hay <code>ProjectConfigInput</code> (para escribir tests y YAML) y
+          <code>ProjectConfig</code> (para el código que usa la configuración).
+        </p>
+
+        <h3>3.4 Embeddings, dimensiones y similitud</h3>
+        <p>
+          Un <strong>embedding</strong> convierte un texto en un vector de números (por ejemplo,
+          1024). Textos de significado parecido producen vectores que apuntan en direcciones
+          parecidas. La <strong>similitud coseno</strong> mide el ángulo: 1 = misma dirección, 0 =
+          perpendiculares. Más dimensiones guardan más matices, pero ocupan más y algunos índices
+          tienen un máximo (pgvector HNSW: 2000 con el tipo <code>vector</code>).
+        </p>
+
+        <h3>3.5 Perfiles</h3>
+        <p>
+          Un <strong>perfil</strong> (<code>QAKB_PROFILE</code>: <code>dev</code>, <code>ci</code>,
+          <code>prod</code>) es el mismo código con reglas más o menos estrictas.
+          <code>prod</code> no permite fakes y exige enmascarar PII. Se lee del entorno, no del
+          YAML: el mismo <code>project.yaml</code> sirve en los tres entornos.
+        </p>
+
+        <h3>3.6 JSON Schema</h3>
+        <p>
+          Un estándar para describir la forma de un JSON (y de un YAML, que es un superconjunto).
+          Los editores lo usan para autocompletar y subrayar errores mientras escribes. No sustituye
+          a la validación del programa: es ayuda para la persona.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="dominio">4. El modelo de dominio (<code>domain/types.ts</code>)</h2>
+        <h3>4.1 El ciclo de vida de un dato</h3>
+        <pre><code>RawSourceDocument   lo que da la fuente (puerto SourceConnector)
+      │ normalizar + enmascarar PII (etapa 3)
+      ▼
+SourceDocument      id, projectId, sourceType, externalId, title, text, contentHash…
+      │ trocear (etapa 4)
+      ▼
+Chunk               id, documentId, index, text, context?, contentHash…
+      │ embeber (etapa 5)
+      ▼
+EmbeddedChunk       chunk + embedding + embeddingModel  → VectorStore
+      │ buscar (etapa 6)
+      ▼
+RetrievedChunk      chunk + score + rank + matchedBy + scores   (contenido NO confiable)</code></pre>
+
+        <h3>4.2 Campo a campo</h3>
+        <h4>SourceType</h4>
+        <p>
+          <code>user_story</code>, <code>test_case</code>, <code>bug</code>,
+          <code>business_rule</code>, <code>api_spec</code>, <code>test_code</code>. Es un
+          <code>z.enum</code>: un tipo nuevo exige cambiar el esquema (y por tanto pensar en su
+          chunking y su presupuesto de recuperación).
+        </p>
+        <h4>SourceDocument</h4>
+        <ul>
+          <li><code>id</code>: <code>documentId</code> (sección 5).</li>
+          <li><code>projectId</code>: slug validado. Aislar por proyecto empieza en el tipo.</li>
+          <li><code>externalId</code>: ID en el origen (ruta, clave de ticket).</li>
+          <li><code>title</code>, <code>text</code>: el texto ya normalizado y enmascarado.</li>
+          <li>
+            <code>contentHash</code>: sha256 hexadecimal; el esquema exige 64 caracteres
+            hexadecimales.
+          </li>
+          <li>
+            <code>metadata</code>: diccionario de escalares o listas de textos (filtrables). Por
+            defecto <code>{}</code>.
+          </li>
+          <li>
+            <code>uri</code>, <code>language</code> (ISO 639-1), <code>updatedAt</code> (ISO 8601
+            con zona horaria), opcionales.
+          </li>
+        </ul>
+        <p>
+          Es un <code>z.strictObject</code>: un campo desconocido es un error. Así una errata
+          (<code>tittle</code>) no pasa en silencio.
+        </p>
+        <h4>Chunk</h4>
+        <p>
+          Añade <code>documentId</code>, <code>index</code> (posición desde 0),
+          <code>context</code> (texto situacional que se antepone al embeber, etapa 4) y
+          <code>tokenCount</code>.
+        </p>
+        <h4>EmbeddedChunk</h4>
+        <p>
+          Es una <code>interface</code>, no un esquema zod: no cruza ninguna frontera externa (lo
+          construye el propio sistema). Guarda <code>embeddingModel</code> para no mezclar vectores
+          de modelos distintos en un índice: compararlos no tiene sentido.
+        </p>
+        <h4>RetrievedChunk</h4>
+        <ul>
+          <li><code>score</code> (mayor es mejor) y <code>rank</code> (desde 1).</li>
+          <li>
+            <code>matchedBy</code>: <code>vector</code>, <code>lexical</code> o ambos (al menos
+            uno).
+          </li>
+          <li>
+            <code>scores</code>: puntuaciones parciales (vector, léxica, fusionada, rerank) para
+            depurar y para la evaluación de la etapa 9.
+          </li>
+        </ul>
+        <h4>Query</h4>
+        <ul>
+          <li><code>text</code>: se recorta (<code>trim</code>) y no puede quedar vacío.</li>
+          <li><code>topK</code>: 1-100, por defecto 10.</li>
+          <li>
+            <code>filters</code>: tipos de fuente y metadatos (igualdad; si el metadato es lista,
+            basta con que la contenga).
+          </li>
+          <li>
+            <code>budget</code>: máximo de fragmentos por tipo (por ejemplo, como mucho 4 bugs),
+            para que un tipo no acapare el resultado.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="ids">5. IDs deterministas (<code>domain/ids.ts</code>)</h2>
+        <pre><code>documentId('demo-bank', 'bug', 'BUG-12')        → 'demo-bank:bug:BUG-12'
+contentHash('hola')                              → 'b221d9db…ddb79' (sha256)
+chunkId('demo-bank:bug:BUG-12', 3, hash)          → 'demo-bank:bug:BUG-12#3@b221d9db'</code></pre>
+        <ul>
+          <li>
+            <strong>Por qué deterministas:</strong> la ingesta incremental compara el
+            <code>contentHash</code> guardado con el nuevo. Si coinciden, no hay nada que hacer. Si
+            el ID cambiara entre ejecuciones, cada ingesta duplicaría todo.
+          </li>
+          <li>
+            <strong>El <code>externalId</code> puede contener <code>:</code></strong> (por ejemplo
+            <code>e2e/a:b.spec.ts</code>). <code>parseDocumentId</code> toma los dos primeros
+            segmentos y une el resto: por eso <code>projectId</code> y <code>sourceType</code> sí
+            tienen prohibidos los dos puntos (el slug y el enum lo garantizan).
+          </li>
+          <li>
+            <strong><code>chunkId</code> lleva el hash:</strong> si el texto del fragmento cambia,
+            cambia su ID, y el almacén puede detectar fragmentos obsoletos.
+          </li>
+          <li>
+            Los argumentos inválidos lanzan <code>InvalidArgumentError</code>
+            (<code>INVALID_ARGUMENT</code>), no un error genérico.
+          </li>
+        </ul>
+        <div class="box todo">
+          <p>
+            <span class="label">Cambio previsto en la etapa 3.</span> El plan propone que
+            <code>contentHash</code> incluya la versión de las reglas de normalización y de PII, y
+            que se calcule siempre sobre el texto ya enmascarado. Así cambiar las reglas fuerza la
+            reindexación y nunca se guarda un hash del texto original (reversible por fuerza bruta
+            si son datos de baja entropía, como un teléfono). Se registrará en el ADR 0005.
+          </p>
+        </div>
+
+        <!-- ===================================================== -->
+        <h2 id="puertos">6. Los 12 puertos (<code>ports/index.ts</code>)</h2>
+        <table>
+          <tr>
+            <th>Puerto</th>
+            <th>Contrato principal</th>
+            <th>Decisión de diseño</th>
+          </tr>
+          <tr>
+            <td><code>SourceConnector</code></td>
+            <td><code>list(): AsyncIterable&lt;RawSourceDocument&gt;</code></td>
+            <td>
+              Iterador asíncrono: recorre miles de documentos sin cargarlos todos en memoria. Orden
+              estable. Solo lectura.
+            </td>
+          </tr>
+          <tr>
+            <td><code>PiiMasker</code></td>
+            <td><code>mask(text): Promise&lt;{ text, findings }&gt;</code></td>
+            <td>
+              <code>findings</code> solo cuenta ocurrencias por tipo: nunca devuelve los valores
+              originales. Debe ser determinista.
+            </td>
+          </tr>
+          <tr>
+            <td><code>Chunker</code></td>
+            <td><code>chunk(doc): readonly Chunk[]</code></td>
+            <td>Síncrono y puro: trocear no necesita red.</td>
+          </tr>
+          <tr>
+            <td><code>Contextualizer</code></td>
+            <td><code>contextualize(doc, chunks)</code></td>
+            <td>Usa un LLM; debe cachear por <code>contentHash</code> para no pagar dos veces.</td>
+          </tr>
+          <tr>
+            <td><code>Embedder</code></td>
+            <td>
+              <code>modelId</code>, <code>dimensions</code>, <code>embed(texts, inputType)</code>
+            </td>
+            <td>
+              <code>inputType</code> <code>query</code>/<code>document</code>: Voyage optimiza
+              distinto cada caso. Debe lanzar <code>DimensionMismatchError</code> si el proveedor
+              devuelve otra dimensión.
+            </td>
+          </tr>
+          <tr>
+            <td><code>VectorStore</code></td>
+            <td>
+              <code>upsert</code>, <code>deleteByDocument</code>, <code>searchVector</code>,
+              <code>searchLexical</code>, <code>getDocumentHashes</code>, <code>stats</code>
+            </td>
+            <td>
+              Todo recibe <code>projectId</code>: el aislamiento entre proyectos es parte del
+              contrato. <code>getDocumentHashes</code> es la base de la ingesta incremental;
+              <code>stats.embeddingModels</code> detecta mezclas de modelos.
+            </td>
+          </tr>
+          <tr>
+            <td><code>Reranker</code></td>
+            <td><code>rerank(query, candidates, topK)</code></td>
+            <td>Recalcula <code>rank</code> y añade <code>scores.rerank</code>.</td>
+          </tr>
+          <tr>
+            <td><code>LlmClient</code></td>
+            <td><code>complete({ messages, maxTokens, … })</code></td>
+            <td>Devuelve <code>usage</code> para medir coste y <code>stopReason</code>.</td>
+          </tr>
+          <tr>
+            <td><code>TicketTracker</code></td>
+            <td><code>getWorkItem</code>, <code>createDraft</code></td>
+            <td>
+              Escribir solo crea <strong>borradores</strong> <code>pending_approval</code> (<code
+                >CLAUDE.md</code
+              >
+              §2.6). No existe un método «crear ticket».
+            </td>
+          </tr>
+          <tr>
+            <td><code>CiProvider</code></td>
+            <td><code>getRun</code>, <code>requestRun</code></td>
+            <td>Igual: lanzar un pipeline es una petición pendiente de aprobación.</td>
+          </tr>
+          <tr>
+            <td><code>Clock</code></td>
+            <td><code>now()</code></td>
+            <td>Inyectar el tiempo hace los tests reproducibles.</td>
+          </tr>
+          <tr>
+            <td><code>IdGenerator</code></td>
+            <td><code>next()</code></td>
+            <td>Para IDs no deterministas (correlationId, borradores); en tests, secuenciales.</td>
+          </tr>
+        </table>
+        <p>
+          Casi todos los métodos aceptan <code>CallOptions</code> con un <code>AbortSignal</code>:
+          cancelar una operación larga (por ejemplo, al cerrar el servidor MCP) es parte del
+          contrato desde el principio. El TSDoc del archivo recuerda las reglas comunes de todos los
+          adaptadores: timeout, reintentos con backoff y jitter, límite de concurrencia y validación
+          con zod de las respuestas externas.
+        </p>
+        <p>
+          En <code>index.ts</code> se exportan con
+          <code>export type * from './ports/index.js'</code>: son solo tipos, no generan código.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="fakes">7. Fakes deterministas (<code>@qakb/core/testing</code>)</h2>
+
+        <h3>7.1 FakeEmbedder</h3>
+        <pre><code>semilla = sha256(modelId + '\0' + inputType + '\0' + texto) → primeros 4 bytes
+PRNG    = mulberry32(semilla)           → números en [0, 1)
+vector  = dimensions valores en [-1, 1)
+vector  = vector / ‖vector‖             → norma L2 = 1</code></pre>
+        <ul>
+          <li>
+            <strong>mulberry32</strong> es un generador pseudoaleatorio de 32 bits: rápido y
+            reproducible. No es criptográfico, ni falta que hace.
+          </li>
+          <li>
+            <strong>Normalizar</strong> hace que el producto escalar sea igual al coseno, como en
+            los modelos reales.
+          </li>
+          <li>
+            <strong>Limitación importante:</strong> dos textos distintos dan vectores casi
+            perpendiculares, aunque signifiquen lo mismo. Sirve para probar el
+            <em>flujo</em> (dimensiones, lotes, orden), no la <em>calidad semántica</em>. Para tests
+            de relevancia se pasan vectores fijos a mano al almacén.
+          </li>
+          <li><code>calls</code> registra cada llamada para hacer aserciones.</li>
+        </ul>
+
+        <h3>7.2 InMemoryVectorStore</h3>
+        <ul>
+          <li>Búsqueda vectorial <strong>exacta</strong> por coseno (sin índice aproximado).</li>
+          <li>
+            Búsqueda léxica que imita <code>simple</code> + <code>unaccent</code>: minúsculas, sin
+            tildes (<code>normalize('NFD')</code> y quitar diacríticos) y cuenta de términos
+            coincidentes.
+          </li>
+          <li>
+            <strong>Desempate por <code>chunk.id</code></strong
+            >: con puntuaciones iguales, el orden siempre es el mismo. Sin esto, un test podría
+            pasar o fallar según el orden de inserción.
+          </li>
+          <li>
+            Aísla proyectos, aplica filtros y lanza <code>DimensionMismatchError</code> si llega un
+            vector de otra dimensión.
+          </li>
+        </ul>
+
+        <h3>7.3 El resto</h3>
+        <table>
+          <tr>
+            <th>Fake</th>
+            <th>Comportamiento</th>
+          </tr>
+          <tr>
+            <td><code>FakeClock</code></td>
+            <td>Fecha fija (2026-01-01 por defecto) y <code>advance(ms)</code></td>
+          </tr>
+          <tr>
+            <td><code>SequentialIdGenerator</code></td>
+            <td><code>id-1</code>, <code>id-2</code>…</td>
+          </tr>
+          <tr>
+            <td><code>FakeSourceConnector</code></td>
+            <td>Devuelve una lista dada, en orden, respetando la cancelación</td>
+          </tr>
+          <tr>
+            <td><code>FakePiiMasker</code></td>
+            <td>Enmascara correos y teléfonos con <code>[EMAIL]</code> y <code>[PHONE]</code></td>
+          </tr>
+          <tr>
+            <td><code>FakeChunker</code></td>
+            <td>Trocea por párrafos y genera <code>chunkId</code> reales</td>
+          </tr>
+          <tr>
+            <td><code>FakeContextualizer</code></td>
+            <td>Contexto «Documento: &lt;título&gt;» y cuenta llamadas (para probar cachés)</td>
+          </tr>
+          <tr>
+            <td><code>FakeReranker</code></td>
+            <td>Ordena por términos de la consulta presentes</td>
+          </tr>
+          <tr>
+            <td><code>FakeLlm</code></td>
+            <td>
+              Respuestas registradas o eco <code>[fake] …</code>; trunca por <code>maxTokens</code>
+            </td>
+          </tr>
+          <tr>
+            <td><code>FakeTicketTracker</code>, <code>FakeCiProvider</code></td>
+            <td>Guardan borradores en memoria</td>
+          </tr>
+          <tr>
+            <td><code>makeDocument()</code></td>
+            <td>Construye un <code>SourceDocument</code> válido para tests</td>
+          </tr>
+        </table>
+
+        <h3>7.4 Cómo se publica la subruta <code>/testing</code></h3>
+        <pre><code>"exports": {
+  ".":         { "@qakb/source": "./src/index.ts",         "types": "./dist/index.d.ts",         "default": "./dist/index.js" },
+  "./testing": { "@qakb/source": "./src/testing/index.ts", "types": "./dist/testing/index.d.ts", "default": "./dist/testing/index.js" }
+}</code></pre>
+        <ul>
+          <li>
+            La regla <code>qakb/import-boundaries</code> ya admitía subrutas publicadas en
+            <code>exports</code>: <code>@qakb/core/testing</code> es legal;
+            <code>@qakb/core/src/testing/fakes</code> no.
+          </li>
+          <li>
+            <code>vitest.config.ts</code> se generalizó: ahora lee el <code>exports</code> de cada
+            paquete y crea un alias por cada entrada con la condición <code>@qakb/source</code>. Una
+            subruta nueva funciona en los tests sin tocar la configuración.
+          </li>
+          <li>
+            Los fakes viven en <code>core</code> y no en un paquete aparte para que cualquier
+            paquete los use sin declarar otra dependencia.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="errores">8. Errores con código estable (<code>errors.ts</code>)</h2>
+        <table>
+          <tr>
+            <th>Código</th>
+            <th>Clase</th>
+            <th>Cuándo</th>
+          </tr>
+          <tr>
+            <td><code>CONFIG_INVALID</code></td>
+            <td><code>ConfigError</code> (con <code>issues</code>)</td>
+            <td>Entorno o <code>project.yaml</code> inválidos</td>
+          </tr>
+          <tr>
+            <td><code>PROJECT_NOT_FOUND</code></td>
+            <td><code>ProjectNotFoundError</code> (con <code>projectId</code>)</td>
+            <td>No existe <code>projects/&lt;id&gt;/project.yaml</code></td>
+          </tr>
+          <tr>
+            <td><code>INVALID_ARGUMENT</code></td>
+            <td><code>InvalidArgumentError</code></td>
+            <td>Un argumento rompe el contrato (ID mal formado, dimensión 0)</td>
+          </tr>
+          <tr>
+            <td><code>DIMENSION_MISMATCH</code></td>
+            <td>
+              <code>DimensionMismatchError</code> (con <code>expected</code>, <code>actual</code>)
+            </td>
+            <td>Un vector no tiene la dimensión esperada</td>
+          </tr>
+        </table>
+        <p>
+          Los campos extra (<code>projectId</code>, <code>expected</code>…) existen para que un
+          programa reaccione sin parsear el mensaje.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="validacion">9. Validación en español (<code>validation.ts</code>)</h2>
+        <pre><code>const ES = z.locales.es();
+const result = schema.safeParse(data, { error: ES.localeError });</code></pre>
+        <ul>
+          <li>
+            zod 4 trae traducciones oficiales (<em>locales</em>). Se aplican
+            <strong>por llamada</strong>, no con <code>z.config()</code> global, para no cambiar el
+            comportamiento de zod para cualquier otro código del proceso.
+          </li>
+          <li>
+            Precedencia de mensajes en zod 4: el del esquema (<code
+              >{ error: 'es obligatoria' }</code
+            >) gana al de la llamada, que gana al global. Lo prueba un test.
+          </li>
+          <li>
+            <code>formatIssuePath(['sources', 2, 'pii', 'enabled'])</code> →
+            <code>sources[2].pii.enabled</code>. Índices entre corchetes, claves con punto; la raíz
+            se muestra como <code>(raíz)</code>.
+          </li>
+          <li>
+            Nunca se usa <code>issue.input</code>: los mensajes no contienen valores. Por eso un
+            <code>DATABASE_URL</code> o un <code>${VAR}</code> interpolado con un secreto no se
+            filtran.
+          </li>
+        </ul>
+        <p>Antes y después:</p>
+        <pre><code>antes:   LOG_LEVEL: Invalid option: expected one of "fatal"|"error"|…
+después: LOG_LEVEL: Opción inválida: se esperaba una de "fatal"|"error"|…</code></pre>
+
+        <!-- ===================================================== -->
+        <h2 id="esquema">
+          10. El esquema de <code>project.yaml</code> (<code>config/project.ts</code>)
+        </h2>
+        <h3>10.1 Recorrido por bloques</h3>
+        <table>
+          <tr>
+            <th>Bloque</th>
+            <th>Contenido</th>
+            <th>Por defecto</th>
+          </tr>
+          <tr>
+            <td><code>id</code>, <code>name</code></td>
+            <td>Slug igual a la carpeta; nombre legible</td>
+            <td>obligatorios</td>
+          </tr>
+          <tr>
+            <td><code>languages</code></td>
+            <td>Códigos ISO 639-1</td>
+            <td><code>[es]</code></td>
+          </tr>
+          <tr>
+            <td><code>sources[]</code></td>
+            <td>
+              <code>id</code>, <code>type</code>,
+              <code>classification</code> (<strong>obligatorio</strong>), <code>connector</code>,
+              <code>enabled</code>,
+              <code>pii</code>
+            </td>
+            <td>al menos 1; <code>pii.enabled: true</code> con todos los detectores</td>
+          </tr>
+          <tr>
+            <td><code>chunking</code></td>
+            <td>Por tipo de fuente: estrategia, <code>maxTokens</code>, solape, contextualizar</td>
+            <td>structural / 512 / 64 / false</td>
+          </tr>
+          <tr>
+            <td><code>embedder</code></td>
+            <td>
+              <code>voyage</code> · <code>openai</code> · <code>local</code> · <code>fake</code>
+            </td>
+            <td>voyage / voyage-4 / 1024</td>
+          </tr>
+          <tr>
+            <td><code>store</code></td>
+            <td><code>pgvector</code> y el nombre de la variable con la URL</td>
+            <td><code>DATABASE_URL</code></td>
+          </tr>
+          <tr>
+            <td><code>retrieval</code></td>
+            <td>
+              <code>topK</code>, <code>candidates</code>, <code>rrfK</code>, <code>rerank</code>,
+              <code>budget</code>
+            </td>
+            <td>10 / 50 / 60 / desactivado / {}</td>
+          </tr>
+          <tr>
+            <td><code>llm</code></td>
+            <td><code>anthropic</code> (modelo y modelo masivo) o <code>fake</code></td>
+            <td>ausente = no se usa LLM</td>
+          </tr>
+          <tr>
+            <td><code>e2e</code></td>
+            <td><code>baseUrl</code> y <code>allowlist</code></td>
+            <td>opcional</td>
+          </tr>
+          <tr>
+            <td><code>integrations</code></td>
+            <td>tracker (Azure DevOps, Jira) y CI (GitHub Actions, Azure Pipelines, Jenkins)</td>
+            <td>opcional</td>
+          </tr>
+          <tr>
+            <td><code>dataPolicy</code></td>
+            <td><code>externalProviders.allowedSources</code></td>
+            <td><code>[]</code></td>
+          </tr>
+        </table>
+
+        <h3>10.2 Técnicas de zod que aparecen</h3>
+        <ul>
+          <li>
+            <strong><code>z.strictObject</code></strong> en todos los bloques: un campo mal escrito
+            es un error, no se ignora.
+          </li>
+          <li>
+            <strong><code>z.discriminatedUnion('provider', […])</code></strong
+            >: el campo <code>provider</code> decide qué forma tiene el resto. Con
+            <code>local</code> es obligatorio <code>baseUrl</code>; con <code>voyage</code>, no
+            existe.
+          </li>
+          <li>
+            <strong><code>z.partialRecord(SourceTypeSchema, …)</code></strong
+            >: un diccionario cuyas claves solo pueden ser tipos de fuente, sin obligar a escribir
+            todos.
+          </li>
+          <li>
+            <strong><code>z.literal([256, 512, 1024, 2048])</code></strong
+            >: las dimensiones de Voyage como lista cerrada (aparece como <code>enum</code> en el
+            JSON Schema y el editor las sugiere).
+          </li>
+          <li>
+            <strong><code>.meta({ description })</code></strong
+            >: el texto que verás al pasar el ratón en el editor.
+          </li>
+          <li>
+            <strong>Campos <code>*Env</code></strong> (<code>apiKeyEnv</code>,
+            <code>tokenEnv</code>…): guardan el <em>nombre</em> de la variable, nunca el secreto. El
+            esquema exige forma de nombre de variable (<code>^[A-Z_][A-Z0-9_]*$</code>).
+          </li>
+        </ul>
+
+        <h3>10.3 <code>demo-bank</code> y <code>_template</code></h3>
+        <ul>
+          <li>
+            <code>demo-bank</code>: 6 fuentes <code>synthetic</code> (stories, test cases, bugs,
+            reglas, API y tests E2E), Voyage <code>voyage-4</code>/1024, presupuesto de 4 bugs y 4
+            test cases, e2e en <code>localhost:4173</code>, y las 6 fuentes autorizadas para
+            proveedores externos.
+          </li>
+          <li>
+            <code>_template</code>: cada campo comentado, con las alternativas (embedder local, LLM,
+            integraciones) en comentarios listos para descomentar. Un test garantiza que la
+            plantilla es válida en los tres perfiles.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="reglas">11. Reglas, perfiles y política de datos</h2>
+        <p>
+          <code>checkProjectRules(config, profile)</code> devuelve una lista de
+          <code>ruta: mensaje</code>. Va aparte del esquema porque estas reglas relacionan campos
+          entre sí o dependen del perfil, y eso no se puede expresar en JSON Schema.
+        </p>
+        <h3>11.1 En todos los perfiles</h3>
+        <table>
+          <tr>
+            <th>Regla</th>
+            <th>Ejemplo de error</th>
+          </tr>
+          <tr>
+            <td>IDs de fuente únicos</td>
+            <td><code>sources[1].id: ID de fuente duplicado 'stories'</code></td>
+          </tr>
+          <tr>
+            <td><code>allowedSources</code> solo referencia fuentes existentes</td>
+            <td>
+              <code
+                >dataPolicy.externalProviders.allowedSources[0]: la fuente 'nope' no existe en
+                sources</code
+              >
+            </td>
+          </tr>
+          <tr>
+            <td>Una fuente <code>real</code> nunca va a un proveedor externo</td>
+            <td>
+              <code
+                >…allowedSources[0]: la fuente 'stories' es real: los datos reales nunca se envían a
+                proveedores externos; usa un embedder local</code
+              >
+            </td>
+          </tr>
+          <tr>
+            <td>Con un proveedor externo, toda fuente habilitada debe estar autorizada</td>
+            <td>
+              <code
+                >sources[0].id: la fuente 'stories' no está en … allowedSources, pero el proyecto
+                usa proveedores externos (embedder voyage)</code
+              >
+            </td>
+          </tr>
+          <tr>
+            <td>Dimensiones del catálogo (Voyage) y máximo 2000</td>
+            <td>
+              <code>embedder.dimensions: pgvector indexa con HNSW hasta 2000 dimensiones…</code>
+            </td>
+          </tr>
+          <tr>
+            <td><code>candidates ≥ topK</code></td>
+            <td><code>retrieval.candidates: debe ser mayor o igual que retrieval.topK</code></td>
+          </tr>
+          <tr>
+            <td>El origen de <code>e2e.baseUrl</code> está en la allowlist</td>
+            <td><code>e2e.baseUrl: su origen debe estar en e2e.allowlist</code></td>
+          </tr>
+        </table>
+        <h3>11.2 Solo en <code>prod</code></h3>
+        <ul>
+          <li>PII habilitada en todas las fuentes.</li>
+          <li>Ninguna fuente sin enmascarar hacia un proveedor externo.</li>
+          <li>Sin fakes: embedder, LLM ni reranker.</li>
+        </ul>
+        <h3>11.3 Por qué una lista de permitidas y no de prohibidas</h3>
+        <p>
+          Si se usara «fuentes prohibidas», una fuente nueva quedaría permitida por olvido. Con
+          <code>allowedSources</code>, olvidarla hace que el proyecto
+          <strong>no arranque</strong> mientras haya un proveedor externo. Es el principio de
+          <em>seguro por defecto</em>: el error de omisión lleva al estado seguro.
+        </p>
+        <p>
+          ¿Qué cuenta como proveedor externo? <code>externalProviders(config)</code> lo calcula:
+          embedder <code>voyage</code> u <code>openai</code>, LLM <code>anthropic</code> y reranker
+          <code>voyage</code> activado. El embedder <code>local</code> y los fakes no lo son.
+        </p>
+        <p>
+          La decisión de que una fuente <code>real</code> falle en <strong>todos</strong> los
+          perfiles (no solo en <code>prod</code>) es tuya (2026-11-27) y está en el ADR 0004: los
+          datos reales no deben salir ni siquiera en una prueba en desarrollo.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="embedder">12. Embedder, catálogo verificado y el límite de pgvector</h2>
+        <p>
+          <code>KNOWN_EMBEDDING_MODELS</code> (en <code>config/embedding-models.ts</code>) guarda lo
+          verificado en la documentación de Voyage el 2026-11-27:
+        </p>
+        <table>
+          <tr>
+            <th>Modelo</th>
+            <th>Dimensiones</th>
+            <th>Contexto</th>
+            <th>Textos/petición</th>
+            <th>Tokens/petición</th>
+          </tr>
+          <tr>
+            <td><code>voyage-4</code></td>
+            <td>256, 512, 1024 (defecto), 2048</td>
+            <td>32 000</td>
+            <td>1 000</td>
+            <td>320 000</td>
+          </tr>
+          <tr>
+            <td><code>voyage-4-lite</code></td>
+            <td>ídem</td>
+            <td>32 000</td>
+            <td>1 000</td>
+            <td>1 000 000</td>
+          </tr>
+          <tr>
+            <td><code>voyage-4-large</code></td>
+            <td>ídem</td>
+            <td>32 000</td>
+            <td>1 000</td>
+            <td>120 000</td>
+          </tr>
+        </table>
+        <ul>
+          <li>
+            <code>satisfies Record&lt;string, EmbeddingModelSpec&gt;</code> comprueba la forma sin
+            perder los tipos literales (<code>'voyage-4'</code> sigue siendo un literal, y de ahí
+            sale el enum del esquema).
+          </li>
+          <li>
+            <strong>pgvector:</strong> el índice HNSW sobre <code>vector</code> llega a 2000
+            dimensiones; <code>halfvec</code> (media precisión) a 4000. Voyage 2048 se rechaza hasta
+            que la etapa 5 decida si usa <code>halfvec</code>. Sin índice, cada búsqueda recorrería
+            todos los vectores.
+          </li>
+          <li>
+            <strong>No verificado</strong> (dicho en el ADR 0004): dimensiones de OpenAI y modelo de
+            rerank de Voyage. Por eso el rerank no tiene modelo por defecto: un valor inventado
+            habría sido peor que ninguno.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="cargador">13. El cargador (<code>config/load-project.ts</code>)</h2>
+        <ol>
+          <li>
+            <strong>ID seguro:</strong> se valida como slug <em>antes</em> de construir la ruta.
+            <code>loadProjectConfig({ projectId: '../demo-bank' })</code> lanza
+            <code>INVALID_ARGUMENT</code>: sin esto, un ID con <code>..</code> leería archivos fuera
+            de <code>projects/</code> (<em>path traversal</em>).
+          </li>
+          <li>
+            <strong>Existe:</strong> si no hay <code>project.yaml</code>,
+            <code>ProjectNotFoundError</code>.
+          </li>
+          <li>
+            <strong>YAML:</strong> con <code>yaml</code> 2.9.1. Un error de sintaxis da
+            <code>(yaml) línea L, columna C: CÓDIGO</code>.
+          </li>
+          <li>
+            <strong>Interpolación:</strong> <code>${VAR}</code> se sustituye por la variable de
+            entorno en cualquier texto, recorriendo objetos y listas. <code>$${VAR}</code> deja el
+            literal. Una variable ausente da
+            <code>embedder.baseUrl: la variable de entorno EMBED_URL no está definida</code>.
+          </li>
+          <li><strong>Esquema</strong> con <code>parseOrThrow</code> (rutas y español).</li>
+          <li>
+            <strong>Reglas:</strong> <code>id</code> igual a la carpeta, más
+            <code>checkProjectRules</code> del perfil.
+          </li>
+          <li>
+            <strong>Congelado profundo</strong> (<code>Object.freeze</code> recursivo): ningún
+            código puede modificar la configuración una vez cargada.
+          </li>
+        </ol>
+        <div class="box warn">
+          <p>
+            <span class="label">Un detalle de seguridad.</span> La interpolación ocurre antes de
+            validar, así que el valor de una variable (que podría ser un secreto) pasa por el
+            esquema. Si es inválido, el mensaje dice <em>qué campo</em> falló pero no su valor. Hay
+            un test con <code>ftp://user:S3cret0@host</code> que lo comprueba.
+          </p>
+        </div>
+
+        <!-- ===================================================== -->
+        <h2 id="jsonschema">14. JSON Schema para el editor</h2>
+        <pre><code>z.toJSONSchema(ProjectConfigSchema, { io: 'input', target: 'draft-2020-12' })</code></pre>
+        <ul>
+          <li>
+            <strong><code>io: 'input'</code></strong
+            >: describe lo que una persona escribe. En modo <code>output</code>, todo campo con
+            valor por defecto aparecería como obligatorio y el editor exigiría escribirlo.
+            Resultado: <code>required</code> es solo <code>["id", "name", "sources"]</code>.
+          </li>
+          <li>
+            <code>pnpm schema:generate</code> compila <code>core</code> y escribe
+            <code>projects/_schema/project.schema.json</code>. El script importa
+            <code>dist</code> porque Node no puede ejecutar el código fuente directamente (los
+            imports internos usan <code>.js</code> y los archivos son <code>.ts</code>).
+          </li>
+          <li>
+            <strong>Test de desactualización:</strong> compara el archivo versionado con el generado
+            en el momento. Si cambias el esquema y olvidas regenerar, falla. Normaliza CRLF a LF
+            para no depender del sistema operativo.
+          </li>
+          <li>
+            El archivo está en <code>.prettierignore</code>: es generado, y Prettier reformatearía
+            las listas y rompería la comparación.
+          </li>
+          <li>
+            La primera línea de cada <code>project.yaml</code>:
+            <code># yaml-language-server: $schema=../_schema/project.schema.json</code>. La
+            extensión YAML de Red Hat la reconoce. Un test comprueba que está.
+          </li>
+          <li>
+            Lo que el editor <strong>no</strong> te avisará: las reglas de la sección 11. Para eso
+            está <code>qakb doctor --project</code>.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="cli">15. <code>qakb doctor --project &lt;id&gt;</code></h2>
+        <pre><code>$ DATABASE_URL=postgres://qakb:qakb@localhost:5432/qakb QAKB_PROFILE=prod node apps/cli/dist/main.js doctor --project demo-bank
+✓ Entorno válido (perfil prod, log info).
+✓ Proyecto 'demo-bank' válido en el perfil prod: 6 fuentes, embedder voyage (1024 dimensiones), proveedores externos: embedder voyage.</code></pre>
+        <ul>
+          <li>
+            Usa <code>parseArgs</code> de <code>node:util</code> con <code>strict: true</code>: una
+            opción desconocida (<code>--nope</code>) es un error, no se ignora.
+          </li>
+          <li>El perfil sale de <code>QAKB_PROFILE</code>, validado por el esquema de entorno.</li>
+          <li>
+            Errores de la aplicación (<code>AppError</code>) → mensaje y código de salida 1. Un
+            error inesperado se relanza (no se traga).
+          </li>
+          <li>
+            <code>CliContext.projectsDir</code> permite que los tests apunten a otra carpeta sin
+            cambiar el directorio de trabajo.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="tests">16. Los tests y sus pruebas negativas</h2>
+        <p>
+          Un test que nunca ha fallado no demuestra nada. En esta etapa, varias guardas se
+          comprobaron rompiendo el código a propósito:
+        </p>
+        <table>
+          <tr>
+            <th>Test</th>
+            <th>Qué protege</th>
+            <th>Prueba negativa hecha</th>
+          </tr>
+          <tr>
+            <td><code>architecture.test.ts</code></td>
+            <td>
+              <code>core</code> solo declara <code>pino</code>, <code>yaml</code>,
+              <code>zod</code> e importa solo <code>node:*</code>, relativos y esas tres
+            </td>
+            <td>
+              Import temporal de <code>@anthropic-ai/sdk</code> → falló con
+              <code>src\ports\index.ts → @anthropic-ai/sdk</code>; revertido
+            </td>
+          </tr>
+          <tr>
+            <td><code>env-example.guard.test.ts</code></td>
+            <td><code>env-example.test.ts</code> solo lee <code>.env.example</code></td>
+            <td>Ruta cambiada a <code>.env</code> → 2 tests fallaron; revertido</td>
+          </tr>
+          <tr>
+            <td><code>config/project.test.ts</code> (31)</td>
+            <td>Esquema, reglas, cargador, JSON Schema</td>
+            <td>Cada regla tiene su caso inválido con el mensaje exacto</td>
+          </tr>
+          <tr>
+            <td><code>testing/testing.test.ts</code></td>
+            <td>Todos los fakes</td>
+            <td>Dimensiones erróneas, cancelación, filtros sin resultados</td>
+          </tr>
+          <tr>
+            <td><code>domain/domain.test.ts</code></td>
+            <td>IDs y esquemas de dominio</td>
+            <td>IDs inválidos, campos extra, hash mal formado</td>
+          </tr>
+        </table>
+        <p>
+          El detector de imports de <code>architecture.test.ts</code> tiene a su vez su propio test
+          (que reconozca <code>import</code>, <code>import type</code>, <code>export * from</code>,
+          <code>import()</code> e <code>import 'x'</code>): una guarda con un detector defectuoso
+          pasaría siempre.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="envexample">17. <code>.env.example</code> y su guarda</h2>
+        <ul>
+          <li>
+            <code>env-example.test.ts</code> extrae los <strong>nombres</strong> de las líneas
+            <code>NOMBRE=…</code> y los compara con las claves de <code>BaseEnvSchema</code> en los
+            dos sentidos (faltan, sobran, duplicadas). Nunca guarda ni muestra valores.
+          </li>
+          <li>
+            <code>env-example.guard.test.ts</code> lee el <em>código</em> de ese test (no ningún
+            archivo de entorno) y exige: única ruta <code>.env.example</code>, construida con un
+            literal fijo; ninguna lectura salvo la de esa constante; nada de
+            <code>process.env</code>, <code>loadEnvFile</code>, <code>readdirSync</code>, glob ni
+            <code>console</code>.
+          </li>
+          <li>
+            <code>CLAUDE.md</code> §6.4 registra que el agente ejecuta
+            <code>pnpm verify</code> completo y que <code>.env</code> y otros
+            <code>.env.*</code> siguen fuera de su alcance, y la nueva regla: toda afirmación sobre
+            qué se ejecutó o se excluyó va con evidencia.
+          </li>
+          <li>El README ya no duplica las variables: enlaza a <code>.env.example</code>.</li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="vistas">18. Los puntos de vista</h2>
+        <h3>18.1 Arquitecto</h3>
+        <ul>
+          <li>
+            Tres capas de protección del núcleo: el lint de límites, el test de arquitectura y las
+            project references (cada paquete ve solo el <code>.d.ts</code> de los demás).
+          </li>
+          <li>
+            Los puertos están pensados para las etapas que vienen:
+            <code>getDocumentHashes</code> para la ingesta incremental,
+            <code>embeddingModel</code> para migraciones de modelo, <code>projectId</code> en cada
+            operación para el uso multiproyecto (etapa 11).
+          </li>
+          <li>
+            Riesgo vigente: un puerto mal diseñado obliga a cambiar todos sus adaptadores. Se mitiga
+            porque cada adaptador real llega con su etapa y puede ajustar el puerto antes de que
+            haya muchos.
+          </li>
+        </ul>
+        <h3>18.2 Seguridad</h3>
+        <table>
+          <tr>
+            <th>Amenaza</th>
+            <th>Defensa de la etapa 2</th>
+          </tr>
+          <tr>
+            <td>Datos reales enviados a Voyage/OpenAI/Anthropic</td>
+            <td>
+              <code>classification</code> obligatoria + <code>allowedSources</code> + regla en todos
+              los perfiles
+            </td>
+          </tr>
+          <tr>
+            <td>PII desactivada en producción</td>
+            <td>Regla de <code>prod</code></td>
+          </tr>
+          <tr>
+            <td>Secretos en el YAML</td>
+            <td>
+              Campos <code>*Env</code> con nombre de variable; interpolación <code>${VAR}</code>
+            </td>
+          </tr>
+          <tr>
+            <td>Secretos en mensajes de error</td>
+            <td>Nunca se usa <code>issue.input</code>; test con un secreto interpolado</td>
+          </tr>
+          <tr>
+            <td>Path traversal con el ID de proyecto</td>
+            <td>Slug validado antes de construir la ruta</td>
+          </tr>
+          <tr>
+            <td>E2E contra producción</td>
+            <td><code>e2e.allowlist</code> y regla de origen</td>
+          </tr>
+          <tr>
+            <td>Acciones con efectos sin aprobación</td>
+            <td>Puertos que solo crean borradores</td>
+          </tr>
+          <tr>
+            <td>Configuración modificada en ejecución</td>
+            <td>Congelado profundo</td>
+          </tr>
+        </table>
+        <h3>18.3 QA</h3>
+        <ul>
+          <li>
+            Los fakes son implementaciones de verdad, no mocks: un test con
+            <code>InMemoryVectorStore</code> prueba búsqueda, filtros y aislamiento reales.
+          </li>
+          <li>
+            Aserciones exactas de mensajes de error: si un mensaje cambia, el test lo dice. Una
+            aserción débil (<code>expect.any(String)</code>) que se coló se reforzó (sección 20).
+          </li>
+          <li>Cada regla de negocio de la configuración tiene su caso positivo y negativo.</li>
+        </ul>
+        <h3>18.4 Persona que configura un proyecto</h3>
+        <ol>
+          <li>Copia <code>projects/_template</code> a <code>projects/&lt;id&gt;</code>.</li>
+          <li>Edita con VS Code + extensión YAML: autocompletado y errores de forma.</li>
+          <li>
+            <code>pnpm build &amp;&amp; pnpm qakb doctor --project &lt;id&gt;</code> con el perfil
+            que vayas a usar: reglas entre campos y de perfil.
+          </li>
+        </ol>
+        <h3>18.5 DevOps</h3>
+        <ul>
+          <li>
+            El CI ejecuta todo esto en cada push (run <code>46057663998</code> en verde); el JSON
+            Schema desactualizado o un <code>.env.example</code> incoherente rompen el CI.
+          </li>
+          <li>
+            Nueva dependencia de <code>core</code>: <code>yaml</code> 2.9.1, versión exacta (lo
+            vigila <code>infra-consistency.test.ts</code>).
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="decisiones">19. Decisiones y alternativas (ADR 0004)</h2>
+        <table>
+          <tr>
+            <th>Decisión</th>
+            <th>Alternativa descartada</th>
+            <th>Por qué</th>
+          </tr>
+          <tr>
+            <td>Reglas fuera del esquema (<code>checkProjectRules</code>)</td>
+            <td><code>superRefine</code> dentro del esquema</td>
+            <td>Habría que generar un esquema por perfil y no se exportarían a JSON Schema</td>
+          </tr>
+          <tr>
+            <td>JSON Schema con <code>io: 'input'</code></td>
+            <td><code>io: 'output'</code></td>
+            <td>Exigiría escribir los campos con valor por defecto</td>
+          </tr>
+          <tr>
+            <td>Locale español por llamada</td>
+            <td><code>z.config(z.locales.es())</code> global</td>
+            <td>Efecto global en todo el proceso</td>
+          </tr>
+          <tr>
+            <td>Máximo 2000 dimensiones</td>
+            <td>Admitir 2048 con <code>vector</code></td>
+            <td>pgvector no puede indexarlo con HNSW</td>
+          </tr>
+          <tr>
+            <td>Lista de fuentes permitidas</td>
+            <td>Lista de prohibidas</td>
+            <td>Seguro por defecto: olvidar algo falla al arrancar</td>
+          </tr>
+          <tr>
+            <td>Fakes en <code>core/testing</code></td>
+            <td>Paquete <code>@qakb/testing</code> aparte</td>
+            <td>Sin dependencia extra; viven junto a los puertos que implementan</td>
+          </tr>
+          <tr>
+            <td><code>EmbeddedChunk</code> como interfaz</td>
+            <td>Esquema zod</td>
+            <td>No cruza ninguna frontera externa: validar no aportaría nada</td>
+          </tr>
+          <tr>
+            <td>Sin modelo de rerank por defecto</td>
+            <td>Poner un nombre plausible</td>
+            <td>No estaba verificado; un valor inventado es peor que ninguno</td>
+          </tr>
+        </table>
+
+        <!-- ===================================================== -->
+        <h2 id="problemas">20. Problemas reales y su solución</h2>
+        <details>
+          <summary>
+            <code>erasableSyntaxOnly</code> prohibió las propiedades en parámetros del constructor
+          </summary>
+          <p>
+            Los fakes se escribieron primero con
+            <code>constructor(private readonly prefix = 'id') {}</code>. Esa sintaxis genera código
+            (asigna el campo), así que la opción del tsconfig la prohíbe. Se reescribieron con
+            campos explícitos y asignación en el constructor. <strong>Lección:</strong> una opción
+            del compilador elegida en la etapa 1 condiciona el estilo para siempre; conviene
+            conocerla.
+          </p>
+        </details>
+        <details>
+          <summary>Errores síncronos en métodos que devuelven Promise</summary>
+          <p>
+            <code>expect(store.searchVector(…)).rejects</code> falló porque el método lanzaba
+            <em>antes</em> de devolver la promesa. Un método que devuelve <code>Promise</code> debe
+            <em>rechazar</em>, no lanzar. Solución: declararlos <code>async</code>, que convierte
+            cualquier <code>throw</code> en rechazo.
+          </p>
+        </details>
+        <details>
+          <summary><code>tools/</code> no podía importar <code>@qakb/core</code></summary>
+          <p>
+            El test de <code>.env.example</code> se escribió en <code>tools/</code>, pero la raíz
+            del repo no depende de <code>@qakb/core</code>, así que el typecheck no lo resolvía. Se
+            movió a <code>packages/core/src/</code>, donde además tiene sentido: comprueba el
+            esquema de <code>core</code>.
+          </p>
+        </details>
+        <details>
+          <summary>Una aserción débil que se coló</summary>
+          <p>
+            Un test de dimensiones inválidas terminó comparando con
+            <code>expect.any(String)</code>: habría pasado con cualquier mensaje. Se reescribió para
+            exigir el mensaje exacto
+            <code>embedder.dimensions: Opción inválida: se esperaba una de 256|512|1024|2048</code>.
+            <code>CLAUDE.md</code> §6.5 prohíbe las aserciones debilitadas.
+          </p>
+        </details>
+        <details>
+          <summary>Afirmé que un test estaba excluido y no lo estaba</summary>
+          <p>
+            Al bloquear el clasificador de permisos la ejecución de
+            <code>env-example.test.ts</code>, ejecuté los demás tests con
+            <code>--exclude '**/env-example.test.ts'</code> y lo di por excluido. No lo verifiqué:
+            con la configuración de <em>projects</em> de Vitest el filtro no tuvo efecto, y el
+            recuento (25 archivos con y sin filtro) lo demostró después. De ahí nace la regla de
+            <code>CLAUDE.md</code> §6.4: toda afirmación sobre qué se ejecutó o excluyó lleva la
+            lista real (por ejemplo, <code>vitest list --project unit --filesOnly</code>).
+          </p>
+        </details>
+        <details>
+          <summary><code>git push</code> colgado</summary>
+          <p>
+            Git Credential Manager esperaba una ventana de login. Se usó la sesión de
+            <code>gh</code> como ayudante de credenciales solo para ese comando:
+            <code
+              >git -c credential.helper= -c "credential.helper=!gh auth git-credential" push</code
+            >.
+          </p>
+        </details>
+        <details>
+          <summary><code>.env.example</code> con CRLF</summary>
+          <p>
+            Git avisó de que convertiría CRLF a LF: es <code>.gitattributes</code> (<code
+              >* text=auto eol=lf</code
+            >) haciendo su trabajo. El test de nombres ya aceptaba ambos
+            (<code>split(/\r?\n/)</code>).
+          </p>
+        </details>
+
+        <!-- ===================================================== -->
+        <h2 id="cierre">21. Criterios de aceptación y evidencia</h2>
+        <table>
+          <tr>
+            <th>Criterio</th>
+            <th>Estado</th>
+            <th>Evidencia</th>
+          </tr>
+          <tr>
+            <td>Tests del esquema</td>
+            <td>✅</td>
+            <td>31 tests en <code>config/project.test.ts</code></td>
+          </tr>
+          <tr>
+            <td><code>core</code> no importa SDKs externos</td>
+            <td>✅</td>
+            <td><code>architecture.test.ts</code> + prueba negativa</td>
+          </tr>
+          <tr>
+            <td>Cobertura de <code>core</code> ≥ 80 %</td>
+            <td>✅</td>
+            <td>99,41 % (338/340)</td>
+          </tr>
+          <tr>
+            <td><code>docs/architecture.md</code> con Mermaid</td>
+            <td>✅</td>
+            <td>Diagrama de puertos y adaptadores y de flujo de datos</td>
+          </tr>
+          <tr>
+            <td>Ajuste 1: CI en verde en el remoto</td>
+            <td>✅</td>
+            <td>runs <code>46053209870</code> y <code>46057663998</code></td>
+          </tr>
+          <tr>
+            <td>Ajuste 2: <code>.env.example</code> ↔ esquema; README enlaza</td>
+            <td>✅</td>
+            <td>
+              <code>env-example.test.ts</code> + guarda; <code>.env.example</code> versionado en
+              <code>6c601eb</code>
+            </td>
+          </tr>
+          <tr>
+            <td>Ajuste 3: JSON Schema con zod 4</td>
+            <td>✅</td>
+            <td><code>schema:generate</code> + test de desactualización + enlace en los YAML</td>
+          </tr>
+          <tr>
+            <td>Ajuste 4: Voyage verificado</td>
+            <td>✅</td>
+            <td>Catálogo y ADR 0004 (OpenAI y rerank declarados como no verificados)</td>
+          </tr>
+          <tr>
+            <td>Ajuste 5: política de datos</td>
+            <td>✅</td>
+            <td>
+              <code>allowedSources</code>, <code>classification</code>, reglas de <code>prod</code>
+            </td>
+          </tr>
+          <tr>
+            <td><code>pnpm verify</code> completo</td>
+            <td>✅</td>
+            <td>exit 0; 26 archivos, 128 tests (lista real con <code>vitest list</code>)</td>
+          </tr>
+        </table>
+
+        <!-- ===================================================== -->
+        <h2 id="laboratorio">22. Laboratorio práctico</h2>
+        <p>
+          Trabaja en una rama (<code>git switch -c lab2</code>). Compila una vez con
+          <code>pnpm build</code>. Para cada ejercicio, predice el mensaje antes de ejecutar
+          <code>pnpm qakb doctor --project demo-bank</code> (con <code>DATABASE_URL</code> en tu
+          <code>.env</code>).
+        </p>
+        <ol>
+          <li>
+            En <code>demo-bank</code>, cambia <code>classification</code> de <code>bugs</code> a
+            <code>real</code>. ¿Qué ruta sale en el error? ¿Pasa algo distinto con
+            <code>$env:QAKB_PROFILE="dev"</code> y <code>"prod"</code>?
+          </li>
+          <li>
+            Quita <code>bugs</code> de <code>allowedSources</code>. Luego pon el embedder
+            <code>local</code>. ¿Por qué desaparece el error?
+          </li>
+          <li>
+            Pon <code>dimensions: 2048</code> y después <code>dimensions: 300</code>. ¿Por qué los
+            mensajes vienen de capas distintas?
+          </li>
+          <li>Escribe <code>embeder:</code> (con una sola d). ¿Qué dice zod? ¿Y el editor?</li>
+          <li>
+            Añade <code>pii: { enabled: false }</code> a una fuente y prueba en <code>dev</code> y
+            <code>prod</code>.
+          </li>
+          <li>
+            Pon <code>baseUrl: '${MI_URL}'</code> en <code>e2e</code> sin definir la variable; luego
+            defínela con un valor que no sea URL. ¿Aparece el valor en algún mensaje?
+          </li>
+          <li>
+            Ejecuta <code>pnpm qakb doctor --project ../demo-bank</code>. ¿Qué código de error sale
+            y por qué es importante?
+          </li>
+          <li>
+            Cambia un <code>.meta({ description })</code> en <code>config/project.ts</code> y
+            ejecuta <code>pnpm test</code>. ¿Qué test falla? Arréglalo con
+            <code>pnpm schema:generate</code>.
+          </li>
+          <li>
+            Abre <code>projects/_template/project.yaml</code> en VS Code con la extensión YAML y
+            escribe una fuente nueva usando solo el autocompletado.
+          </li>
+          <li>
+            En un test, crea dos <code>FakeEmbedder</code> y comprueba que el coseno entre
+            «transferencia» y «transferencia bancaria» es casi 0. ¿Qué te dice eso sobre lo que
+            puede probar este fake?
+          </li>
+          <li>
+            Añade <code>import 'pg';</code> a cualquier archivo de <code>core</code> y ejecuta
+            <code>pnpm lint</code> y <code>pnpm test</code>. ¿Cuál de las dos guardas lo detecta?
+          </li>
+        </ol>
+
+        <!-- ===================================================== -->
+        <h2 id="autoevaluacion">23. Autoevaluación</h2>
+        <details>
+          <summary>
+            1. ¿Qué diferencia hay entre un puerto y un adaptador? Pon un ejemplo de este repo.
+          </summary>
+          <p>
+            El puerto es la interfaz en <code>core</code> (<code>Embedder</code>); el adaptador es
+            la implementación concreta en otro paquete (<code>VoyageEmbedder</code>, etapa 5) o el
+            fake (<code>FakeEmbedder</code>).
+          </p>
+        </details>
+        <details>
+          <summary>
+            2. ¿Por qué <code>FakeEmbedder</code> no sirve para probar la calidad de la
+            recuperación?
+          </summary>
+          <p>
+            Sus vectores dependen del hash del texto: dos textos con el mismo significado dan
+            vectores casi perpendiculares. Prueba el flujo, no la semántica.
+          </p>
+        </details>
+        <details>
+          <summary>
+            3. ¿Por qué el <code>InMemoryVectorStore</code> desempata por <code>chunk.id</code>?
+          </summary>
+          <p>
+            Para que el orden sea determinista con puntuaciones iguales; si no, los tests serían
+            inestables.
+          </p>
+        </details>
+        <details>
+          <summary>
+            4. ¿Qué diferencia hay entre <code>z.input</code> y <code>z.output</code>?
+          </summary>
+          <p>
+            El primero es lo que se escribe (los campos con valor por defecto son opcionales); el
+            segundo, lo que se obtiene tras validar (ya tienen su valor).
+          </p>
+        </details>
+        <details>
+          <summary>
+            5. ¿Por qué las reglas de perfil no están dentro de <code>ProjectConfigSchema</code>?
+          </summary>
+          <p>
+            Dependen del perfil y relacionan campos; no se pueden exportar a JSON Schema y
+            obligarían a un esquema por perfil.
+          </p>
+        </details>
+        <details>
+          <summary>
+            6. Un proyecto con embedder <code>local</code> y una fuente <code>real</code>, ¿arranca
+            en <code>prod</code>?
+          </summary>
+          <p>
+            Sí, si la fuente tiene PII habilitada y no está en <code>allowedSources</code>: no hay
+            proveedores externos, así que los datos no salen de la máquina.
+          </p>
+        </details>
+        <details>
+          <summary>7. ¿Por qué se valida el ID del proyecto antes de construir la ruta?</summary>
+          <p>Para impedir <em>path traversal</em> (<code>../otra-cosa</code>).</p>
+        </details>
+        <details>
+          <summary>
+            8. ¿Qué pasa si cambias el esquema y no ejecutas <code>pnpm schema:generate</code>?
+          </summary>
+          <p>Falla el test de desactualización del JSON Schema, en local y en el CI.</p>
+        </details>
+        <details>
+          <summary>
+            9. ¿Por qué <code>allowedSources</code> es más seguro que una lista de fuentes
+            prohibidas?
+          </summary>
+          <p>
+            Porque una fuente olvidada queda bloqueada (fallo al arrancar) en lugar de permitida.
+          </p>
+        </details>
+        <details>
+          <summary>
+            10. ¿Por qué un método que devuelve <code>Promise</code> no debe lanzar de forma
+            síncrona?
+          </summary>
+          <p>
+            Quien hace <code>await</code> o <code>.catch()</code> espera un rechazo; un
+            <code>throw</code> síncrono escapa antes y rompe ese contrato. <code>async</code> lo
+            convierte en rechazo.
+          </p>
+        </details>
+        <details>
+          <summary>
+            11. ¿Qué garantiza <code>env-example.guard.test.ts</code> y cómo lo hace sin abrir
+            ningún archivo de entorno?
+          </summary>
+          <p>
+            Que <code>env-example.test.ts</code> solo lee <code>.env.example</code>. Analiza el
+            texto de su código fuente: rutas mencionadas, lecturas e imports.
+          </p>
+        </details>
+        <details>
+          <summary>12. ¿Por qué el rerank no tiene modelo por defecto?</summary>
+          <p>
+            Porque el nombre no se pudo verificar en la documentación oficial; lo fijará el
+            adaptador de la etapa 6.
+          </p>
+        </details>
+
+        <!-- ===================================================== -->
+        <h2 id="glosario">24. Glosario</h2>
+        <table>
+          <tr>
+            <th>Término</th>
+            <th>Definición</th>
+          </tr>
+          <tr>
+            <td>Puerto / adaptador</td>
+            <td>Interfaz del núcleo / implementación concreta que la cumple</td>
+          </tr>
+          <tr>
+            <td>Fake determinista</td>
+            <td>
+              Implementación simplificada que da siempre la misma salida para la misma entrada
+            </td>
+          </tr>
+          <tr>
+            <td>Unión discriminada</td>
+            <td>
+              Varias formas posibles que se distinguen por un campo (<code>provider</code>,
+              <code>kind</code>)
+            </td>
+          </tr>
+          <tr>
+            <td>Objeto estricto</td>
+            <td>Esquema que rechaza campos no declarados</td>
+          </tr>
+          <tr>
+            <td>Locale</td>
+            <td>Conjunto de traducciones de los mensajes de zod</td>
+          </tr>
+          <tr>
+            <td>Interpolación</td>
+            <td>Sustituir <code>${VAR}</code> por el valor de una variable de entorno</td>
+          </tr>
+          <tr>
+            <td>Path traversal</td>
+            <td>Usar <code>..</code> en una ruta para salir de la carpeta permitida</td>
+          </tr>
+          <tr>
+            <td>Congelado profundo</td>
+            <td><code>Object.freeze</code> aplicado a todos los niveles de un objeto</td>
+          </tr>
+          <tr>
+            <td>Similitud coseno</td>
+            <td>Medida de cuánto apuntan dos vectores en la misma dirección (1, 0, −1)</td>
+          </tr>
+          <tr>
+            <td>HNSW</td>
+            <td>
+              Índice de vecinos aproximados de pgvector; con <code>vector</code>, hasta 2000
+              dimensiones
+            </td>
+          </tr>
+          <tr>
+            <td><code>halfvec</code></td>
+            <td>
+              Tipo de pgvector con números de media precisión; indexable hasta 4000 dimensiones
+            </td>
+          </tr>
+          <tr>
+            <td>PRNG</td>
+            <td>Generador de números pseudoaleatorios: reproducible a partir de una semilla</td>
+          </tr>
+          <tr>
+            <td>Seguro por defecto</td>
+            <td>Diseño en el que olvidar algo deja el sistema en el estado seguro</td>
+          </tr>
+          <tr>
+            <td>Proveedor externo</td>
+            <td>Servicio fuera de la máquina que recibe contenido: Voyage, OpenAI, Anthropic</td>
+          </tr>
+        </table>
+
+        <!-- ===================================================== -->
+        <h2 id="referencias">25. Referencias</h2>
+        <h3>En el repo</h3>
+        <ul>
+          <li><code>docs/architecture.md</code>: diagramas</li>
+          <li><code>docs/adr/0004-dominio-config-y-politica-de-datos.md</code></li>
+          <li><code>projects/_template/project.yaml</code>: la plantilla comentada</li>
+          <li><code>CLAUDE.md</code> §2, §5, §6.4 y §7; <code>PROGRESS.md</code></li>
+          <li><code>docs/etapas/etapa-1-guia-de-estudio.html</code>: la guía anterior</li>
+        </ul>
+        <h3>Documentación oficial</h3>
+        <ul>
+          <li>
+            <a href="https://zod.dev/json-schema">zod 4: JSON Schema</a> y
+            <a href="https://zod.dev/error-customization">personalización de errores</a>
+          </li>
+          <li><a href="https://docs.voyageai.com/docs/embeddings">Voyage AI: embeddings</a></li>
+          <li>
+            <a href="https://github.com/pgvector/pgvector">pgvector</a> (límites de HNSW,
+            <code>halfvec</code>)
+          </li>
+          <li><a href="https://eemeli.org/yaml/">yaml (eemeli)</a></li>
+          <li>
+            <a href="https://github.com/redhat-developer/yaml-language-server"
+              >yaml-language-server</a
+            >
+            (comentario <code>$schema</code>)
+          </li>
+          <li>
+            <a href="https://nodejs.org/api/util.html#utilparseargsconfig"
+              >Node.js: <code>util.parseArgs</code></a
+            >
+          </li>
+          <li>
+            <a href="https://alistair.cockburn.us/hexagonal-architecture/"
+              >Alistair Cockburn: Hexagonal Architecture</a
+            >
+          </li>
+        </ul>
+      </main>
+    </div>
+  </body>
+</html>
