@@ -6,3 +6,5 @@ files
 files.zip
 tools/eslint-rules/fixtures
 projects/_schema/project.schema.json
+# Corpus de proyectos: datos con ruido intencionado; no se reformatean.
+projects/*/corpus

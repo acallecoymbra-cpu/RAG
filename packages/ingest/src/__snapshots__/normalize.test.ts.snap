@@ -1,0 +1,62 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`normalizeText: snapshots > documento de QA con ruido típico 1`] = `
+"# Bug #231: la transferencia se duplica
+
+Pasos:
+1. Pulsar «Transferir» dos veces"
+`;
+
+exports[`normalizeText: snapshots > log enorme dentro de un bloque de código 1`] = `
+"Salida del job:
+\`\`\`
+2026-11-27T10:00:00 INFO paso 0
+2026-11-27T10:00:01 INFO paso 1
+2026-11-27T10:00:02 INFO paso 2
+2026-11-27T10:00:03 INFO paso 3
+2026-11-27T10:00:04 INFO paso 4
+2026-11-27T10:00:05 INFO paso 5
+2026-11-27T10:00:06 INFO paso 6
+2026-11-27T10:00:07 INFO paso 7
+2026-11-27T10:00:08 INFO paso 8
+2026-11-27T10:00:09 INFO paso 9
+[… 40 líneas de log omitidas …]
+2026-11-27T10:00:50 INFO paso 50
+2026-11-27T10:00:51 INFO paso 51
+2026-11-27T10:00:52 INFO paso 52
+2026-11-27T10:00:53 INFO paso 53
+2026-11-27T10:00:54 INFO paso 54
+2026-11-27T10:00:55 INFO paso 55
+2026-11-27T10:00:56 INFO paso 56
+2026-11-27T10:00:57 INFO paso 57
+2026-11-27T10:00:58 INFO paso 58
+2026-11-27T10:00:59 INFO paso 59
+\`\`\`
+Fin."
+`;
+
+exports[`normalizeText: snapshots > log enorme sin bloque de código (stack trace) 1`] = `
+"Traza:
+ERROR TypeError: x is undefined
+    at fn0 (app.js:0:1)
+    at fn1 (app.js:1:1)
+    at fn2 (app.js:2:1)
+    at fn3 (app.js:3:1)
+    at fn4 (app.js:4:1)
+    at fn5 (app.js:5:1)
+    at fn6 (app.js:6:1)
+    at fn7 (app.js:7:1)
+    at fn8 (app.js:8:1)
+[… 31 líneas de log omitidas …]
+    at fn40 (app.js:40:1)
+    at fn41 (app.js:41:1)
+    at fn42 (app.js:42:1)
+    at fn43 (app.js:43:1)
+    at fn44 (app.js:44:1)
+    at fn45 (app.js:45:1)
+    at fn46 (app.js:46:1)
+    at fn47 (app.js:47:1)
+    at fn48 (app.js:48:1)
+    at fn49 (app.js:49:1)
+Siguiente párrafo."
+`;

@@ -1,0 +1,19 @@
+{
+  "x-qakb-id": "API-BENEFICIARIES",
+  "x-qakb-title": "API de beneficiarios (OpenAPI)",
+  "openapi": "3.1.0",
+  "info": { "title": "Demo Bank Beneficiaries API", "version": "1.4.0" },
+  "paths": {
+    "/api/beneficiaries": {
+      "get": { "summary": "List beneficiaries (max 50, BR-008)" },
+      "post": {
+        "summary": "Add a beneficiary",
+        "description": "Requires strong customer authentication (RN-006). Support contact: soporte.pagos@example.com",
+        "responses": { "201": { "description": "Created" }, "409": { "description": "Limit of 50 reached" } }
+      }
+    },
+    "/api/beneficiaries/{id}/trust": {
+      "put": { "summary": "Mark as trusted: transfers under 250 € skip SCA (BR-008)" }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+x-qakb-id: API-TRANSFERS
+x-qakb-title: API de transferencias (OpenAPI)
+openapi: 3.1.0
+info:
+  title: Demo Bank Transfers API
+  version: 2.3.1
+paths:
+  /api/transfers:
+    post:
+      summary: Crear una transferencia
+      description: >
+        Crea una transferencia. Requiere la cabecera Idempotency-Key (RN-009, Bug #231).
+        Aplica el límite diario de RN-001 y la validación de cuenta destino de RN-002.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sourceAccountId, destinationIban, amount]
+              properties:
+                sourceAccountId: { type: string }
+                destinationIban: { type: string, description: IBAN validado con mod 97 }
+                amount: { type: number, minimum: 0.01, description: Importe en euros }
+                concept: { type: string, maxLength: 140 }
+                mode: { type: string, enum: [ordinary, instant], default: ordinary }
+      responses:
+        '201': { description: Transferencia creada; devuelve referencia y fecha valor }
+        '409': { description: Posible duplicado en menos de 60 s (RN-009) }
+        '422':
+          description: >
+            Validación fallida. Códigos DAILY_LIMIT_EXCEEDED (RN-001), INVALID_IBAN y
+            SAME_ACCOUNT (RN-002), INSTANT_LIMIT_EXCEEDED (más de 1.000 € en inmediata).
+  /api/transfers/daily-limit:
+    get:
+      summary: Disponible del límite diario
+      description: Devuelve el límite, lo consumido hoy y el disponible (US-12).
+      responses:
+        '200': { description: 'Ejemplo: { "limit": 6000, "used": 2500, "available": 3500 }' }

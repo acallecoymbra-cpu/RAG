@@ -39,8 +39,8 @@ describe('qakb (otros casos)', () => {
 
   it('un comando desconocido sale con 1', async () => {
     const t = io();
-    expect(await run(['ingest'], {}, t)).toBe(1);
-    expect(t.errLines[0]).toContain('Comando desconocido: ingest');
+    expect(await run(['search'], {}, t)).toBe(1);
+    expect(t.errLines[0]).toContain('Comando desconocido: search');
   });
 
   it('rechaza opciones desconocidas', async () => {
@@ -85,5 +85,58 @@ describe('qakb doctor --project', () => {
     const t = io();
     expect(await run(['doctor', '--project', 'no-existe'], env, t, { projectsDir })).toBe(1);
     expect(t.errLines[0]).toMatch(/^✗ PROJECT_NOT_FOUND: No existe el proyecto 'no-existe'/);
+  });
+});
+
+describe('qakb ingest --dry-run', () => {
+  const projectsDir = join(import.meta.dirname, '..', '..', '..', 'projects');
+
+  it('muestra documentos por tipo, PII enmascarada, marcados y errores', async () => {
+    const t = io();
+    const code = await run(['ingest', '--project', 'demo-bank', '--dry-run'], {}, t, {
+      projectsDir,
+    });
+    expect(t.errLines).toEqual([]);
+    expect(code).toBe(0);
+    const out = t.outLines.join('\n');
+    expect(out).toContain("Ingesta (dry-run) del proyecto 'demo-bank', perfil dev");
+    expect(out).toContain('Documentos: 97');
+    expect(out).toMatch(/ {2}test_case +42/);
+    expect(out).toMatch(
+      /PII: \d+ documentos enmascarados \(card 1, email 4, iban \d+, national_id 1/,
+    );
+    expect(out).toContain('Marcados como posible inyección de prompts: 3');
+    expect(out).toContain('  - demo-bank:bug:BUG-299 (ignore-previous)');
+    expect(out).toContain('Errores: 0');
+  });
+
+  it('--projects-dir sustituye a la carpeta por defecto', async () => {
+    const t = io();
+    expect(
+      await run(
+        ['ingest', '--project', 'demo-bank', '--dry-run', '--projects-dir', projectsDir],
+        {},
+        t,
+      ),
+    ).toBe(0);
+  });
+
+  it('exige --project y --dry-run, y valida el perfil', async () => {
+    const t = io();
+    expect(await run(['ingest', '--dry-run'], {}, t)).toBe(1);
+    expect(t.errLines[0]).toContain('Falta --project');
+    expect(await run(['ingest', '--project', 'demo-bank'], {}, t, { projectsDir })).toBe(1);
+    expect(t.errLines[1]).toContain('etapa 5');
+    expect(await run(['ingest', '--nope'], {}, t)).toBe(1);
+    expect(
+      await run(['ingest', '--project', 'demo-bank', '--dry-run'], { QAKB_PROFILE: 'qa' }, t, {
+        projectsDir,
+      }),
+    ).toBe(1);
+    expect(t.errLines.at(-1)).toContain('QAKB_PROFILE');
+    expect(
+      await run(['ingest', '--project', 'no-existe', '--dry-run'], {}, t, { projectsDir }),
+    ).toBe(1);
+    expect(t.errLines.at(-1)).toContain('PROJECT_NOT_FOUND');
   });
 });

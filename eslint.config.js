@@ -15,6 +15,8 @@ export default tseslint.config(
       'reports/**',
       'files/**',
       'tools/eslint-rules/fixtures/**',
+      // Corpus de proyectos: son DATOS (incluye código de ejemplo con ruido intencionado).
+      'projects/*/corpus/**',
     ],
   },
   eslint.configs.recommended,

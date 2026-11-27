@@ -24,7 +24,11 @@ sources:
   - id: api
     type: api_spec
     classification: synthetic
-    connector: { kind: filesystem, path: corpus/api, include: ['**/*.yaml', '**/*.json'] }
+    connector:
+      kind: filesystem
+      path: corpus/api
+      include: ['**/*.yaml', '**/*.json']
+      fields: { externalId: x-qakb-id, title: x-qakb-title }
   # Specs sintéticas de ejemplo hasta la etapa 8, cuando se apuntará a apps/e2e/tests.
   - id: e2e-tests
     type: test_code

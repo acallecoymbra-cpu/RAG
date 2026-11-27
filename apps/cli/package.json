@@ -15,6 +15,7 @@
     "dist"
   ],
   "dependencies": {
-    "@qakb/core": "workspace:*"
+    "@qakb/core": "workspace:*",
+    "@qakb/ingest": "workspace:*"
   }
 }
