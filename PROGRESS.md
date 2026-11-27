@@ -59,7 +59,7 @@
 - Tests:
   - `env-example.test.ts` compara los nombres de `.env.example` con `BaseEnvSchema`. `env-example.guard.test.ts` analiza su código y garantiza que solo lee `.env.example`;
   - `architecture.test.ts` impide que `core` dependa de SDKs.
-- Documentación: `docs/architecture.md` (diagramas Mermaid), ADR 0004, README y guías de estudio de las etapas 1 y 2 (`docs/etapas/etapa-1-guia-de-estudio.html` y `etapa-2-guia-de-estudio.html`).
+- Documentación: `docs/architecture.md` (diagramas Mermaid), ADR 0004, README y guías de estudio de las etapas 1 y 2 (`docs/etapas/`).
 
 ### Etapa 3 — Ingesta, normalización y PII
 

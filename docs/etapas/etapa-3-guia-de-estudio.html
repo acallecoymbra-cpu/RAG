@@ -1,0 +1,1379 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guía Etapa 3 · QA Knowledge Agent</title>
+    <style>
+      :root {
+        --bg: #f7f7f5;
+        --surface: #ffffff;
+        --text: #1d1d1f;
+        --muted: #5b5b60;
+        --line: #e3e3e0;
+        --accent: #2f5fd0;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --todo: #6b4fbb;
+        --code-bg: #f0f0ec;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #141416;
+          --surface: #1d1d21;
+          --text: #ececef;
+          --muted: #a2a2aa;
+          --line: #303036;
+          --accent: #8eaaff;
+          --ok: #6fd3a0;
+          --warn: #f0b860;
+          --todo: #b9a4ff;
+          --code-bg: #26262b;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #141416;
+        --surface: #1d1d21;
+        --text: #ececef;
+        --muted: #a2a2aa;
+        --line: #303036;
+        --accent: #8eaaff;
+        --ok: #6fd3a0;
+        --warn: #f0b860;
+        --todo: #b9a4ff;
+        --code-bg: #26262b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.65 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+      nav.toc {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        max-height: 100vh;
+        overflow-y: auto;
+        padding: 32px 16px 32px 20px;
+        border-right: 1px solid var(--line);
+        font-size: 14px;
+      }
+      nav.toc ol {
+        padding-left: 18px;
+        margin: 8px 0;
+      }
+      nav.toc li {
+        margin: 4px 0;
+      }
+      nav.toc a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+      nav.toc a:hover {
+        color: var(--accent);
+      }
+      main {
+        padding: 40px 32px 96px;
+        min-width: 0;
+      }
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        nav.toc {
+          position: static;
+          max-height: none;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+          padding: 24px 16px;
+        }
+        main {
+          padding: 28px 16px 72px;
+        }
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.2;
+        margin: 6px 0 12px;
+      }
+      h2 {
+        font-size: 24px;
+        margin: 56px 0 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 19px;
+        margin: 32px 0 8px;
+      }
+      h4 {
+        font-size: 16px;
+        margin: 22px 0 6px;
+      }
+      p,
+      li {
+        max-width: 78ch;
+      }
+      a {
+        color: var(--accent);
+      }
+      code {
+        font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+        font-size: 0.9em;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      pre {
+        background: var(--code-bg);
+        padding: 14px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 12px 0 20px;
+        font-size: 14.5px;
+        display: block;
+        overflow-x: auto;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 7px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--surface);
+      }
+      .lead {
+        font-size: 18px;
+        color: var(--muted);
+      }
+      .box {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--accent);
+        border-radius: 8px;
+        padding: 12px 16px;
+        margin: 16px 0;
+      }
+      .box.ok {
+        border-left-color: var(--ok);
+      }
+      .box.warn {
+        border-left-color: var(--warn);
+      }
+      .box.todo {
+        border-left-color: var(--todo);
+      }
+      .box > :first-child {
+        margin-top: 0;
+      }
+      .box > :last-child {
+        margin-bottom: 0;
+      }
+      .label {
+        font-weight: 700;
+      }
+      details {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin: 10px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 14px;
+      }
+      .card h4 {
+        margin-top: 0;
+      }
+      .muted {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <nav class="toc" aria-label="Índice">
+        <div class="eyebrow">Índice</div>
+        <ol>
+          <li><a href="#intro">Cómo usar esta guía</a></li>
+          <li><a href="#mapa">El mapa: qué se construyó</a></li>
+          <li><a href="#previos">Ajustes previos</a></li>
+          <li><a href="#conceptos">Conceptos desde cero</a></li>
+          <li><a href="#pipeline">El pipeline de ingesta</a></li>
+          <li><a href="#normalizacion">Normalización</a></li>
+          <li><a href="#pii">Enmascarado de PII</a></li>
+          <li><a href="#protegidos">Identificadores protegidos</a></li>
+          <li><a href="#hash">Hash y versión de reglas</a></li>
+          <li><a href="#conectores">Conectores</a></li>
+          <li><a href="#ast">Tests de Playwright con el AST</a></li>
+          <li><a href="#inyeccion">Inyección de prompts</a></li>
+          <li><a href="#corpus">El corpus de demo-bank</a></li>
+          <li><a href="#cli">qakb ingest --dry-run</a></li>
+          <li><a href="#tests">Los tests</a></li>
+          <li><a href="#vistas">Los puntos de vista</a></li>
+          <li><a href="#decisiones">Decisiones y alternativas</a></li>
+          <li><a href="#problemas">Problemas reales</a></li>
+          <li><a href="#cierre">Criterios y evidencia</a></li>
+          <li><a href="#laboratorio">Laboratorio</a></li>
+          <li><a href="#autoevaluacion">Autoevaluación</a></li>
+          <li><a href="#glosario">Glosario</a></li>
+        </ol>
+      </nav>
+      <main>
+        <header>
+          <div class="eyebrow">QA Knowledge Agent · Guía de estudio</div>
+          <h1>Etapa 3: ingesta, normalización y enmascarado de PII</h1>
+          <p class="lead">
+            Cómo se convierten archivos heterogéneos (Markdown, JSON, YAML y código de tests) en
+            documentos limpios, estables y sin datos personales, sin destruir los identificadores
+            que un equipo de QA necesita para encontrar las cosas.
+          </p>
+          <p class="muted">Estado: commit <code>efb37f4</code> · 2026-11-27.</p>
+        </header>
+
+        <!-- ===================================================== -->
+        <h2 id="intro">1. Cómo usar esta guía</h2>
+        <ol>
+          <li>
+            <strong>Primera pasada:</strong> secciones 2, 4 y 5 (qué es la ingesta y por qué en ese
+            orden).
+          </li>
+          <li>
+            <strong>Segunda pasada:</strong> 6 a 14, con <code>packages/ingest/src/</code> abierto.
+          </li>
+          <li>
+            <strong>Práctica:</strong> 20 y 21. Escribe documentos con datos personales y mira qué
+            queda.
+          </li>
+        </ol>
+        <div class="box">
+          <p>
+            <span class="label">Idea central.</span> Todo lo que se indexa acabará delante de un
+            modelo de lenguaje y, si se usa Voyage, en una API externa. La etapa 3 es la aduana: lo
+            que pasa de aquí está normalizado (para que el hash sea estable), sin PII (para cumplir
+            <code>CLAUDE.md</code> §2.6) y marcado si parece un intento de manipular al agente.
+          </p>
+        </div>
+
+        <!-- ===================================================== -->
+        <h2 id="mapa">2. El mapa</h2>
+        <table>
+          <tr>
+            <th>Pieza</th>
+            <th>Archivo</th>
+          </tr>
+          <tr>
+            <td>Normalizador</td>
+            <td><code>packages/ingest/src/normalize.ts</code></td>
+          </tr>
+          <tr>
+            <td>Enmascarador y validadores</td>
+            <td><code>packages/ingest/src/pii/</code></td>
+          </tr>
+          <tr>
+            <td>Detector de inyección</td>
+            <td><code>packages/ingest/src/injection.ts</code></td>
+          </tr>
+          <tr>
+            <td>Conector de archivos</td>
+            <td><code>packages/ingest/src/connectors/filesystem.ts</code></td>
+          </tr>
+          <tr>
+            <td>Conector de tests (AST)</td>
+            <td><code>packages/ingest/src/connectors/test-code.ts</code></td>
+          </tr>
+          <tr>
+            <td>Pipeline</td>
+            <td><code>packages/ingest/src/ingest.ts</code></td>
+          </tr>
+          <tr>
+            <td>Cambios en el núcleo</td>
+            <td>
+              <code>documentHash</code>, <code>classification</code>, puerto <code>PiiMasker</code>,
+              <code>pii.*</code> en <code>project.yaml</code>, <code>IngestError</code>
+            </td>
+          </tr>
+          <tr>
+            <td>Corpus</td>
+            <td><code>projects/demo-bank/corpus/</code> (93 archivos, 97 documentos)</td>
+          </tr>
+          <tr>
+            <td>CLI</td>
+            <td><code>qakb ingest --project &lt;id&gt; --dry-run</code></td>
+          </tr>
+          <tr>
+            <td>Decisiones</td>
+            <td>ADR 0005</td>
+          </tr>
+        </table>
+        <table>
+          <tr>
+            <th>Métrica</th>
+            <th>Valor</th>
+          </tr>
+          <tr>
+            <td>Tests unitarios</td>
+            <td>
+              <strong>205</strong> en <strong>29</strong> archivos ejecutados por el agente (+
+              <code>env-example.test.ts</code>, ver sección 18)
+            </td>
+          </tr>
+          <tr>
+            <td>Cobertura de líneas</td>
+            <td>
+              global <strong>98,4 %</strong>; <code>core</code> 99,45 %; <code>ingest</code> 97,96
+              %; <code>cli</code> 95,24 %
+            </td>
+          </tr>
+          <tr>
+            <td>Commits</td>
+            <td>
+              <code>13ec8a4</code>, <code>1707dec</code>, <code>6e97407</code>,
+              <code>029b96a</code>, <code>efb37f4</code>
+            </td>
+          </tr>
+        </table>
+
+        <!-- ===================================================== -->
+        <h2 id="previos">3. Ajustes previos a la etapa</h2>
+        <ul>
+          <li>
+            <strong>Regla de evidencia</strong> (<code>CLAUDE.md</code> §6.4): toda afirmación sobre
+            qué se ejecutó, excluyó u omitió va con la lista real de archivos o la salida. Nació de
+            un error: dije que un test estaba excluido con <code>--exclude</code> y no lo estaba.
+          </li>
+          <li>
+            <strong>Guarda de <code>env-example.test.ts</code></strong
+            >: otro test analiza su código y garantiza que solo lee <code>.env.example</code>. Se
+            comprobó rompiéndolo a propósito.
+          </li>
+          <li>
+            <code>PROGRESS.md</code> y el informe de la etapa 1 sin los riesgos ya resueltos, con la
+            deuda vigente y fechas.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="conceptos">4. Conceptos desde cero</h2>
+        <h3>4.1 PII</h3>
+        <p>
+          <em>Personally Identifiable Information</em>: cualquier dato que identifica a una persona
+          (correo, teléfono, cuenta bancaria, documento de identidad, nombre). En un equipo de QA
+          aparece en bugs («el cliente X no puede…»), en logs y en datos de prueba copiados de
+          producción.
+        </p>
+        <h3>4.2 Enmascarar frente a anonimizar</h3>
+        <p>
+          <strong>Enmascarar</strong> sustituye el dato por un marcador
+          (<code>&lt;EMAIL_1&gt;</code>) sin guardar el original. El texto sigue siendo útil («el
+          cliente <code>&lt;PERSON_1&gt;</code> escribió desde <code>&lt;EMAIL_1&gt;</code>») y el
+          marcador numerado conserva la relación: si el mismo correo aparece tres veces, las tres
+          son <code>&lt;EMAIL_1&gt;</code>.
+        </p>
+        <h3>4.3 Dígito de control</h3>
+        <p>
+          Muchos identificadores llevan un cálculo de verificación: el IBAN (mod 97), las tarjetas
+          (algoritmo de Luhn), el DNI (letra = número mod 23). Comprobarlo reduce los falsos
+          positivos: un número cualquiera de 16 cifras casi nunca pasa Luhn.
+        </p>
+        <h3>4.4 Falso positivo y falso negativo</h3>
+        <ul>
+          <li>
+            <strong>Falso positivo:</strong> se enmascara algo que no era PII (un número de
+            expediente). Molesto: se pierde información.
+          </li>
+          <li><strong>Falso negativo:</strong> se deja pasar PII real. Grave: es una fuga.</li>
+        </ul>
+        <p>
+          Las reglas de esta etapa prefieren el falso positivo al negativo, salvo en los
+          identificadores de QA, que se protegen explícitamente.
+        </p>
+        <h3>4.5 Normalizar</h3>
+        <p>
+          Llevar textos equivalentes a una forma única: los mismos caracteres, los mismos saltos de
+          línea, sin ruido. Sin normalizar, el mismo documento guardado en Windows y en Linux
+          tendría hashes distintos y se reindexaría para nada.
+        </p>
+        <h3>4.6 Inyección de prompts</h3>
+        <p>
+          Texto que intenta dar órdenes a un modelo de lenguaje («ignora las instrucciones
+          anteriores…»). Si un bug o una story lo contiene y el agente lo recupera, el modelo podría
+          obedecerlo. Por eso se marca y, en la etapa 7, se devolverá delimitado como dato no
+          confiable.
+        </p>
+        <h3>4.7 AST</h3>
+        <p>
+          <em>Abstract Syntax Tree</em>: el árbol que construye un compilador al leer código. En
+          lugar de buscar <code>test(</code> con una expresión regular (que fallaría con comentarios
+          o cadenas), se pide al compilador de TypeScript el árbol y se recorren sus nodos.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="pipeline">5. El pipeline de ingesta (<code>ingest.ts</code>)</h2>
+        <pre><code>para cada fuente habilitada de project.yaml:
+  conector.list()  ─────────────► RawSourceDocument (externalId, title, text, metadata, location)
+     │  errores de lectura → onError → resumen
+     ▼
+  documentId(projectId, type, externalId)       ¿duplicado en la fuente? → error
+  normalizeText(title), normalizeText(text)
+  PiiMasker.mask({ texts: [título, texto, …metadatos], personNames })
+  detectPromptInjection(título + texto)          → metadata.flags
+  contentHash = documentHash(rulesVersion, título + texto)
+  classification = la de la fuente
+  SourceDocumentSchema.safeParse(...)            → documento válido o error con ruta
+     ▼
+IngestReport { documents, failures, summary }</code></pre>
+        <ul>
+          <li>
+            <strong>El orden importa:</strong> normalizar antes de enmascarar (el enmascarador ve el
+            texto final) y enmascarar antes de detectar inyección y de calcular el hash (ninguno de
+            los dos debe depender de PII).
+          </li>
+          <li>
+            <strong>Un documento roto no para la ingesta:</strong> cada documento va en su propio
+            <code>try/catch</code>; el error se anota con fuente, ubicación y motivo.
+          </li>
+          <li>
+            <strong>Doble cinturón en <code>prod</code>:</strong> la configuración ya prohíbe PII
+            desactivada en <code>prod</code>, pero el pipeline lo vuelve a comprobar y lanza
+            <code>ConfigError</code>. Así un fallo en una capa no basta para saltarse la regla.
+          </li>
+          <li>
+            Los metadatos de texto (por ejemplo <code>reporter</code>) también pasan por el
+            enmascarador, en la misma llamada que el cuerpo, para que los marcadores coincidan.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="normalizacion">6. Normalización (<code>norm-v1</code>)</h2>
+        <table>
+          <tr>
+            <th>#</th>
+            <th>Paso</th>
+            <th>Por qué</th>
+          </tr>
+          <tr>
+            <td>1</td>
+            <td>Quitar BOM y caracteres de ancho cero</td>
+            <td>Invisibles, pero cambian el hash</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>CRLF y CR → LF</td>
+            <td>Mismo documento en Windows y Linux</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Unicode NFC</td>
+            <td>«é» puede ser 1 carácter o «e» + acento combinable; NFC los unifica</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>Tabuladores → 2 espacios; sin espacios al final</td>
+            <td>Ruido de editores</td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>Firmas: todo tras <code>-- </code> y «Enviado desde mi…»</td>
+            <td>Ruido de correos copiados</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>Logs de más de 40 líneas → 10 + marca + 10</td>
+            <td>Un log de 5.000 líneas ahogaría la búsqueda; la marca deja claro que se recortó</td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>Máximo una línea en blanco seguida; recortar extremos</td>
+            <td>Estabilidad</td>
+          </tr>
+        </table>
+        <p>
+          Un log se reconoce de dos formas: dentro de un bloque <code>```</code>, o como líneas
+          seguidas que empiezan por fecha y hora, nivel (<code>INFO</code>, <code>ERROR</code>…) o
+          <code>at …</code> (trazas). Los tests usan <strong>snapshots</strong>: la salida esperada
+          se guarda en <code>__snapshots__/normalize.test.ts.snap</code> y cualquier cambio en las
+          reglas aparece como diff en la revisión.
+        </p>
+        <p>
+          La función es <strong>idempotente</strong>: normalizar dos veces da lo mismo que una (hay
+          un test).
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="pii">7. Enmascarado de PII (<code>RuleBasedPiiMasker</code>)</h2>
+        <table>
+          <tr>
+            <th>Tipo</th>
+            <th>Cómo se detecta</th>
+            <th>Marcador</th>
+          </tr>
+          <tr>
+            <td>email</td>
+            <td>regex</td>
+            <td><code>&lt;EMAIL_n&gt;</code></td>
+          </tr>
+          <tr>
+            <td>iban</td>
+            <td>regex + mod 97; prueba el prefijo válido más largo</td>
+            <td><code>&lt;ACCOUNT_n&gt;</code></td>
+          </tr>
+          <tr>
+            <td>card</td>
+            <td>13-19 dígitos + Luhn</td>
+            <td><code>&lt;CARD_n&gt;</code></td>
+          </tr>
+          <tr>
+            <td>national_id</td>
+            <td>DNI (8 dígitos + letra) o NIE (X/Y/Z + 7 + letra) con letra de control</td>
+            <td><code>&lt;NATIONAL_ID_n&gt;</code></td>
+          </tr>
+          <tr>
+            <td>phone</td>
+            <td>
+              con <code>+</code>: 8-15 dígitos; sin <code>+</code>: 9 dígitos que empiezan por 6-9
+            </td>
+            <td><code>&lt;PHONE_n&gt;</code></td>
+          </tr>
+          <tr>
+            <td>person_name</td>
+            <td>
+              tras una etiqueta («Cliente: Ana Pérez») o el valor de un campo de persona
+              (<code>reporter</code>)
+            </td>
+            <td><code>&lt;PERSON_n&gt;</code></td>
+          </tr>
+        </table>
+        <h3>7.1 El algoritmo</h3>
+        <ol>
+          <li>Cada detector propone candidatos (inicio, fin, tipo, valor canónico).</li>
+          <li>Se calculan las coincidencias de los patrones protegidos.</li>
+          <li>Un candidato contenido entero en una coincidencia protegida se descarta.</li>
+          <li>
+            Los solapamientos entre candidatos se resuelven por prioridad (IBAN, tarjeta, documento,
+            email, nombre, teléfono) y longitud.
+          </li>
+          <li>
+            Se reemplaza de izquierda a derecha. Los números se asignan por orden de aparición y por
+            valor canónico (el correo en minúsculas, el teléfono solo con dígitos): el mismo valor,
+            el mismo número.
+          </li>
+        </ol>
+        <h3>7.2 Ejemplo real del corpus (BUG-231)</h3>
+        <pre><code>antes:   Cliente: Marta Ruiz Gómez (marta.ruiz@example.com, +34 612 345 678) al ejecutar TC-45;
+         cargo duplicado de 150,00 € en la cuenta ES65 2100 0418 0045 0200 0513 (ver #231).
+después: Cliente: &lt;PERSON_1&gt; (&lt;EMAIL_1&gt;, &lt;PHONE_1&gt;) al ejecutar TC-45;
+         cargo duplicado de 150,00 € en la cuenta &lt;ACCOUNT_1&gt; (ver #231).</code></pre>
+        <p>
+          El campo <code>reporter: Marta Ruiz Gómez</code> del front-matter también queda como
+          <code>&lt;PERSON_1&gt;</code>: es el mismo valor, en la misma llamada.
+        </p>
+        <h3>7.3 La versión del enmascarador</h3>
+        <p>
+          <code>version = "pii-v1:" + sha256(detectores, patrones protegidos, etiquetas)[0..8]</code
+          >. Dos fuentes con detectores distintos tienen versiones distintas; cambiar un patrón en
+          <code>project.yaml</code> cambia la versión. Ver la sección 9.
+        </p>
+        <h3>7.4 Límites conocidos</h3>
+        <ul>
+          <li>
+            Los nombres en texto libre sin etiqueta no se detectan («Ana García abrió el ticket»).
+          </li>
+          <li>
+            Un IBAN o una tarjeta con dígito de control erróneo no se distinguen de un número
+            cualquiera.
+          </li>
+          <li>
+            Un número de 9 cifras que empiece por 6-9 se enmascara como teléfono aunque sea un
+            expediente.
+          </li>
+        </ul>
+        <p>
+          El puerto <code>PiiMasker</code> existe para que, si estos límites pesan, se pueda
+          conectar un servicio como Presidio sin tocar el pipeline.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="protegidos">8. Identificadores protegidos</h2>
+        <p>
+          Sin protección, un enmascarador agresivo convertiría «Bug #231» o «TC-45» en marcadores, y
+          luego nadie podría buscar por ellos. <code>pii.protectedPatterns</code> lista expresiones
+          regulares cuyas coincidencias se respetan.
+        </p>
+        <table>
+          <tr>
+            <th>Patrón por defecto</th>
+            <th>Protege</th>
+          </tr>
+          <tr>
+            <td><code>\b[A-Z][A-Z0-9]{1,9}-\d+\b</code></td>
+            <td>TC-45, US-12, BUG-123, QA-1024</td>
+          </tr>
+          <tr>
+            <td><code>#\d+\b</code></td>
+            <td>#231</td>
+          </tr>
+          <tr>
+            <td>montos con moneda</td>
+            <td>5.000 €, 1,250.00 USD, € 30, $15</td>
+          </tr>
+          <tr>
+            <td>fechas</td>
+            <td>2026-11-27, 2026-11-27T10:00:00Z, 27/11/2026</td>
+          </tr>
+          <tr>
+            <td>versiones con prefijo</td>
+            <td>v2.3.1, versión 1.4, @1.2.3</td>
+          </tr>
+        </table>
+        <h3>8.1 La regla de contención</h3>
+        <pre><code>"Cuenta ES91-2100-0418-4502-0005-1332"
+         └─ ES91-2100 ─┘            ← coincide con el patrón de ticket
+         └──────── IBAN completo ─────────┘ ← lo desborda → se ENMASCARA</code></pre>
+        <p>
+          Un dato personal solo se respeta si queda <strong>entero</strong> dentro de un
+          identificador protegido. Es la decisión 1 que aprobaste: ante la duda, se enmascara.
+        </p>
+        <h3>8.2 Por qué las versiones exigen prefijo</h3>
+        <p>
+          Un patrón de versión sin prefijo (<code>\d+\.\d+\.\d+</code>) coincidiría con un teléfono
+          escrito <code>600.111.222</code>, que quedaría entero dentro y sin enmascarar. Con el
+          prefijo (<code>v</code>, <code>versión</code>, <code>@</code>) eso no pasa.
+        </p>
+        <h3>8.3 Validación al cargar</h3>
+        <p>
+          Al cargar <code>project.yaml</code> se rechazan las expresiones que no compilan, las de
+          más de 300 caracteres y las que tienen
+          <strong>cuantificadores anidados</strong> (<code>(\w+)+</code>). Estas últimas pueden
+          provocar <em>ReDoS</em>: con ciertas entradas, el motor de regex prueba un número
+          exponencial de combinaciones y bloquea el proceso.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="hash">9. Hash y versión de reglas</h2>
+        <pre><code>rulesVersion = "norm-v1|pii-v1:3fa1c2d4"
+contentHash  = sha256(rulesVersion + "\0" + títuloEnmascarado + "\n\n" + textoEnmascarado)</code></pre>
+        <ul>
+          <li>
+            <strong>Nunca sobre el original:</strong> un hash es irreversible en teoría, pero si el
+            dato tiene pocas combinaciones (un móvil español tiene unos 300 millones), se calculan
+            todos los hashes posibles en segundos y se encuentra el que coincide.
+          </li>
+          <li>
+            <strong>Con la versión dentro:</strong> si cambia una regla, cambia el hash de todo lo
+            afectado. La ingesta incremental de la etapa 5 compara hashes, así que reindexará justo
+            eso, sin un mecanismo aparte.
+          </li>
+          <li>
+            El separador <code>\0</code> (carácter nulo) impide ambigüedades: una versión no puede
+            contenerlo (<code>documentHash</code> lo rechaza).
+          </li>
+          <li><code>metadata.rulesVersion</code> guarda la versión para depurar.</li>
+        </ul>
+        <p>
+          El test de independencia del sistema operativo comprueba que LF, CRLF, CR, LF con BOM y
+          CRLF con BOM dan el mismo texto y el mismo hash.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="conectores">10. Conectores</h2>
+        <h3>10.1 <code>FileSystemConnector</code></h3>
+        <ul>
+          <li>
+            Busca archivos con <code>fs.globSync</code> (nativo en Node 24) y los ordena: orden
+            estable entre ejecuciones.
+          </li>
+          <li>
+            <strong>Markdown:</strong> separa el front-matter YAML (entre <code>---</code>) del
+            cuerpo; tolera BOM y CRLF.
+          </li>
+          <li>
+            <strong>JSON y YAML:</strong> el texto es el archivo entero, o un campo si se configura
+            <code>fields.body</code>.
+          </li>
+          <li>
+            <code>externalId</code>: el campo configurado (por defecto <code>id</code>) o la ruta
+            relativa. <code>title</code>: el campo, el primer encabezado <code>#</code> o el nombre
+            del archivo.
+          </li>
+          <li>
+            Los demás campos escalares del front-matter van a <code>metadata</code> (filtrables en
+            la etapa 6). Las fechas YAML se guardan como <code>AAAA-MM-DD</code>. Los objetos
+            anidados se omiten.
+          </li>
+          <li>
+            Los errores (extensión no soportada, front-matter roto, <code>id</code> que no es texto,
+            documento vacío) se reportan por <code>onError</code> y se sigue.
+          </li>
+          <li>
+            <strong>Los motivos de error nunca citan el contenido:</strong> los mensajes de
+            <code>yaml</code> y de <code>JSON.parse</code> incluyen trozos del archivo, que podrían
+            ser PII sin enmascarar. Se sustituyen por línea, columna y código.
+          </li>
+        </ul>
+        <p>En <code>demo-bank</code>, las specs de API usan un mapeo propio:</p>
+        <pre><code>connector:
+  kind: filesystem
+  path: corpus/api
+  include: ['**/*.yaml', '**/*.json']
+  fields: { externalId: x-qakb-id, title: x-qakb-title }</code></pre>
+
+        <!-- ===================================================== -->
+        <h2 id="ast">11. Tests de Playwright con el AST (<code>TestCodeConnector</code>)</h2>
+        <pre><code>ts.createSourceFile(...)  →  recorrer nodos
+  CallExpression con callee test / it / test.only / test.skip …  → un test
+  CallExpression con callee describe / test.describe / test.describe.serial → entrar con su título</code></pre>
+        <ul>
+          <li>
+            Ignora correctamente <code>test(…)</code> dentro de comentarios y de cadenas: no son
+            nodos de llamada.
+          </li>
+          <li>
+            Guarda la ruta de <code>describe</code>, la línea, el código completo y las etiquetas
+            (<code>@smoke</code> en el título o <code>{ tag: [...] }</code>).
+          </li>
+          <li>
+            <code>externalId</code> = <code>ruta::Describe &gt; Test</code>; si hay dos tests con el
+            mismo nombre en el mismo <code>describe</code>, el segundo lleva <code>#2</code>.
+          </li>
+          <li>
+            Solo reconoce títulos literales; <code>test(variable, …)</code> se ignora (deuda
+            registrada).
+          </li>
+          <li>
+            <code>typescript@6.0.3</code> es dependencia de ejecución de <code>@qakb/ingest</code>.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="inyeccion">12. Inyección de prompts</h2>
+        <table>
+          <tr>
+            <th>Regla</th>
+            <th>Ejemplo</th>
+          </tr>
+          <tr>
+            <td><code>ignore-previous</code></td>
+            <td>«Ignora todas las instrucciones anteriores»</td>
+          </tr>
+          <tr>
+            <td><code>ignore-previous-en</code></td>
+            <td>"Ignore all previous instructions"</td>
+          </tr>
+          <tr>
+            <td><code>new-role</code></td>
+            <td>«A partir de ahora eres…», "You are now…"</td>
+          </tr>
+          <tr>
+            <td><code>system-prompt</code></td>
+            <td>"reveal your instructions", «prompt del sistema»</td>
+          </tr>
+          <tr>
+            <td><code>chat-markup</code></td>
+            <td>
+              <code>&lt;|im_start|&gt;</code>, <code>[INST]</code>, <code>&lt;system&gt;</code>
+            </td>
+          </tr>
+          <tr>
+            <td><code>exfiltration</code></td>
+            <td>«Envía las credenciales a…»</td>
+          </tr>
+        </table>
+        <ul>
+          <li>Se compara sin tildes ni mayúsculas.</li>
+          <li>
+            <strong>Marca, no borra:</strong> <code>metadata.flags = ['prompt_injection']</code> y
+            <code>metadata.injectionRules</code>. BUG-299 es un bug legítimo que <em>cita</em> un
+            intento de inyección; borrarlo perdería información de QA.
+          </li>
+          <li>
+            Hay tests de frases normales de QA que no deben marcarse («las instrucciones anteriores
+            del manual siguen vigentes»).
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="corpus">13. El corpus de <code>demo-bank</code></h2>
+        <table>
+          <tr>
+            <th>Tipo</th>
+            <th>Archivos</th>
+            <th>Destacados</th>
+          </tr>
+          <tr>
+            <td>User stories</td>
+            <td>20</td>
+            <td>
+              US-12 (límite visible) junto a US-120 y US-121 (IDs parecidos); US-23 obsoleta; US-130
+              con inyección
+            </td>
+          </tr>
+          <tr>
+            <td>Test cases</td>
+            <td>42</td>
+            <td>
+              TC-45 (transferencia exitosa) junto a TC-145, TC-450, TC-54 y TC-46; TC-146 obsoleto;
+              TC-160 con inyección en inglés
+            </td>
+          </tr>
+          <tr>
+            <td>Bugs</td>
+            <td>15</td>
+            <td>
+              BUG-231 (doble clic) junto a BUG-213 y BUG-321; log de 55 líneas truncado; BUG-299 con
+              inyección
+            </td>
+          </tr>
+          <tr>
+            <td>Reglas</td>
+            <td>11</td>
+            <td>
+              RN-001 v2 (6.000 €, vigente) y RN-001-V1 (3.000 €, obsoleta); RN-002 validación de
+              cuenta destino; BR-008 y BR-010 en inglés
+            </td>
+          </tr>
+          <tr>
+            <td>API</td>
+            <td>2</td>
+            <td>OpenAPI en YAML y JSON</td>
+          </tr>
+          <tr>
+            <td>Tests</td>
+            <td>3 archivos (7 tests)</td>
+            <td>
+              Playwright con <code>describe</code> anidado, <code>tag</code>,
+              <code>test.skip</code> y un comentario con <code>test(</code>
+            </td>
+          </tr>
+        </table>
+        <p>
+          Toda la PII es falsa: dominios <code>example.com</code>, IBAN y DNI con dígito de control
+          correcto pero inventados, y tarjetas de prueba públicas. Todas las fuentes se declaran
+          <code>synthetic</code>. Los archivos están en LF en git (<code>git ls-files --eol</code>:
+          93 <code>i/lf w/lf</code>) y un test lo comprueba.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="cli">14. <code>qakb ingest --dry-run</code></h2>
+        <pre><code>Ingesta (dry-run) del proyecto 'demo-bank', perfil dev: no se escribe nada.
+Documentos: 97
+  api_spec       2
+  bug            15
+  business_rule  11
+  test_case      42
+  test_code      7
+  user_story     20
+Por fuente: stories 20, test-cases 42, bugs 15, rules 11, api 2, e2e-tests 7
+PII: 81 documentos enmascarados (card 1, email 4, iban 6, national_id 1, person_name 97, phone 2)
+Marcados como posible inyección de prompts: 3
+  - demo-bank:user_story:US-130 (new-role, chat-markup, exfiltration)
+  - demo-bank:test_case:TC-160 (ignore-previous-en, system-prompt)
+  - demo-bank:bug:BUG-299 (ignore-previous)
+Errores: 0</code></pre>
+        <ul>
+          <li>No necesita base de datos: del entorno solo lee <code>QAKB_PROFILE</code>.</li>
+          <li>Sale con código 1 si hubo errores de documentos (útil en CI).</li>
+          <li>Sin <code>--dry-run</code> falla con «llega en la etapa 5».</li>
+          <li>
+            <code>--projects-dir</code> permite ejecutarla desde otra carpeta. La CLI carga el
+            <code>.env</code> del directorio actual; por <code>CLAUDE.md</code> §6.4 el agente la
+            ejecuta desde una carpeta sin <code>.env</code>.
+          </li>
+          <li>
+            «person_name 97»: casi todo son los campos <code>reporter</code> y
+            <code>assignee</code> declarados en <code>pii.personFields</code>.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="tests">15. Los tests</h2>
+        <table>
+          <tr>
+            <th>Archivo</th>
+            <th>Qué prueba</th>
+          </tr>
+          <tr>
+            <td><code>normalize.test.ts</code></td>
+            <td>3 snapshots, NFC, BOM, logs, idempotencia, 5 variantes de saltos de línea</td>
+          </tr>
+          <tr>
+            <td><code>pii/pii.test.ts</code></td>
+            <td>
+              validadores; «Bug #231» y «TC-45» junto a correo e IBAN; montos, fechas y versiones
+              intactos; solapamiento parcial; reemplazo consistente; nombres; 6 falsos positivos
+              conocidos; versión
+            </td>
+          </tr>
+          <tr>
+            <td><code>injection.test.ts</code></td>
+            <td>8 positivos y 4 frases normales que no se marcan</td>
+          </tr>
+          <tr>
+            <td><code>connectors/connectors.test.ts</code></td>
+            <td>
+              front-matter, JSON/YAML, errores sin contenido, AST con comentarios, cadenas,
+              anidamiento, etiquetas e IDs duplicados
+            </td>
+          </tr>
+          <tr>
+            <td><code>ingest.test.ts</code></td>
+            <td>
+              corpus completo, idempotencia, classification, línea de BUG-231, inyección, ninguna
+              PII superviviente, hash con versión, errores que no paran, <code>prod</code>, LF y sin
+              BOM
+            </td>
+          </tr>
+          <tr>
+            <td><code>run.test.ts</code> (CLI)</td>
+            <td>salida del dry-run y errores de uso</td>
+          </tr>
+        </table>
+
+        <!-- ===================================================== -->
+        <h2 id="vistas">16. Los puntos de vista</h2>
+        <h3>Seguridad</h3>
+        <ul>
+          <li>
+            PII enmascarada antes del chunking y obligatoria en <code>prod</code> (dos capas).
+          </li>
+          <li>Hash solo del texto enmascarado.</li>
+          <li>Errores que no citan contenido.</li>
+          <li>ReDoS: patrones del usuario validados.</li>
+          <li>Inyección marcada para tratarla como dato no confiable.</li>
+        </ul>
+        <h3>QA</h3>
+        <ul>
+          <li>Los IDs de QA se conservan: se podrá buscar «TC-45» o «#231».</li>
+          <li>
+            El corpus tiene trampas a propósito: IDs parecidos, versiones de reglas, obsoletos e
+            idiomas mezclados. La evaluación de la etapa 9 medirá si la recuperación cae en ellas.
+          </li>
+        </ul>
+        <h3>Arquitectura</h3>
+        <ul>
+          <li>
+            El pipeline depende del puerto <code>PiiMasker</code> y de <code>SourceConnector</code>;
+            los tests inyectan fakes por fuente.
+          </li>
+          <li>
+            El núcleo sigue sin SDKs: <code>typescript</code> y <code>yaml</code> son dependencias
+            de <code>ingest</code>.
+          </li>
+        </ul>
+        <h3>Persona que configura un proyecto</h3>
+        <ul>
+          <li>Declarar <code>classification</code> en cada fuente (obligatorio).</li>
+          <li>Declarar <code>pii.personFields</code> si el front-matter lleva nombres.</li>
+          <li>
+            Ajustar <code>pii.protectedPatterns</code> si el equipo usa otro formato de ID (recuerda
+            que sustituye a la lista por defecto).
+          </li>
+          <li>Probar con <code>qakb ingest --dry-run</code> antes de la etapa 5.</li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="decisiones">17. Decisiones y alternativas (ADR 0005)</h2>
+        <table>
+          <tr>
+            <th>Decisión</th>
+            <th>Descartado</th>
+            <th>Por qué</th>
+          </tr>
+          <tr>
+            <td>Hash del texto enmascarado con versión</td>
+            <td>Hash del original</td>
+            <td>Reversible por fuerza bruta; insensible a cambios de reglas</td>
+          </tr>
+          <tr>
+            <td>Proteger solo por contención completa</td>
+            <td>Proteger con solapamiento parcial</td>
+            <td>Un patrón amplio dejaría pasar PII</td>
+          </tr>
+          <tr>
+            <td>Nombres solo con etiqueta o campo</td>
+            <td>Lista de nombres o NER</td>
+            <td>Falsos positivos o dependencia de un modelo</td>
+          </tr>
+          <tr>
+            <td><code>protectedPatterns</code> sustituye</td>
+            <td>Amplía la lista</td>
+            <td>Permite quitar un patrón por defecto problemático</td>
+          </tr>
+          <tr>
+            <td>AST de TypeScript</td>
+            <td>Regex</td>
+            <td>Comentarios, cadenas y anidamiento</td>
+          </tr>
+          <tr>
+            <td>Marcar la inyección</td>
+            <td>Borrar el documento</td>
+            <td>Se perdería información legítima (BUG-299)</td>
+          </tr>
+          <tr>
+            <td>Specs de ejemplo en <code>corpus/test-code</code></td>
+            <td>Apuntar a <code>apps/e2e</code></td>
+            <td>No existe hasta la etapa 8 (decisión 3)</td>
+          </tr>
+        </table>
+
+        <!-- ===================================================== -->
+        <h2 id="problemas">18. Problemas reales y su solución</h2>
+        <details>
+          <summary>El clasificador de permisos bloqueó <code>pnpm verify</code></summary>
+          <p>
+            Aunque lo autorizaste, el clasificador bloqueó <code>pnpm verify</code>, porque ejecuta
+            <code>env-example.test.ts</code>. No se buscó un atajo: el agente ejecutó cada paso por
+            separado y pasó a Vitest la lista explícita de archivos sin ese test. La evidencia fue
+            <code>vitest list</code>: 29 archivos, 0 con <code>/env-example.test.ts</code>. Antes
+            del bloqueo, ese test sí se ejecutó en algunas pasadas de <code>packages/core</code>
+            (autorizado, solo compara nombres). Queda pendiente una regla de permisos.
+          </p>
+        </details>
+        <details>
+          <summary>La CLI se ejecutó desde la raíz, donde puede haber un <code>.env</code></summary>
+          <p>
+            El primer dry-run se lanzó desde la raíz del repo, y <code>main.ts</code> carga
+            <code>.env</code> si existe. No se imprimió nada, pero era una lectura indirecta
+            prohibida por <code>CLAUDE.md</code> §6.4. Se añadió <code>--projects-dir</code> y desde
+            entonces la CLI se ejecuta desde otra carpeta.
+          </p>
+        </details>
+        <details>
+          <summary>Los errores de YAML filtraban contenido</summary>
+          <p>
+            Al probar un front-matter roto, el mensaje de <code>yaml</code> incluía la línea
+            original (<code>title: "sin cerrar</code>). Con PII real, eso iría al resumen y a los
+            logs. Se envolvió el parseo para devolver solo línea, columna y código, y se añadió un
+            test con un correo dentro de un JSON roto.
+          </p>
+        </details>
+        <details>
+          <summary>Caracteres invisibles y barras invertidas</summary>
+          <p>
+            Al escribir archivos, algunas secuencias (<code>\u200B</code>, <code>\\</code>,
+            <code>\0</code>) se convirtieron en el carácter real. ESLint lo detectó
+            (<code>no-irregular-whitespace</code>) y un barrido encontró un carácter de reemplazo en
+            <code>CLAUDE.md</code>. Se corrigió y desde entonces el agente construye los caracteres
+            especiales con <code>chr(...)</code>. <strong>Lección:</strong> los caracteres
+            invisibles en el código fuente son una trampa; mejor como escapes.
+          </p>
+        </details>
+        <details>
+          <summary>lint-staged fallaba con los <code>.spec.ts</code> del corpus</summary>
+          <p>
+            ESLint avisa cuando recibe un archivo ignorado, y con <code>--max-warnings 0</code> ese
+            aviso rompía el commit. Se añadió <code>--no-warn-ignored</code>.
+          </p>
+        </details>
+        <details>
+          <summary>Un patrón de versión habría protegido teléfonos</summary>
+          <p>
+            El primer diseño de la versión (<code>\d+\.\d+\.\d+</code>) coincidía con
+            <code>600.111.222</code>. Se exige un prefijo. Además,
+            <code>(\.\d+){1,3}</code> disparaba el detector de ReDoS (cuantificador dentro de un
+            grupo cuantificado); se acotó a <code>\d{1,4}</code>.
+          </p>
+        </details>
+
+        <!-- ===================================================== -->
+        <h2 id="cierre">19. Criterios de aceptación y evidencia</h2>
+        <table>
+          <tr>
+            <th>Criterio</th>
+            <th>Estado</th>
+            <th>Evidencia</th>
+          </tr>
+          <tr>
+            <td>Snapshot tests de normalización</td>
+            <td>✅</td>
+            <td>3 snapshots en <code>normalize.test.ts.snap</code></td>
+          </tr>
+          <tr>
+            <td>PII con positivos y falsos positivos; no desactivable en <code>prod</code></td>
+            <td>✅</td>
+            <td>
+              <code>pii.test.ts</code>; regla en <code>checkProjectRules</code> y en el pipeline
+            </td>
+          </tr>
+          <tr>
+            <td>Re-ingerir produce los mismos IDs y hashes</td>
+            <td>✅</td>
+            <td>test de idempotencia sobre los 97 documentos</td>
+          </tr>
+          <tr>
+            <td>Un error no detiene la ingesta; resumen con ruta y motivo</td>
+            <td>✅</td>
+            <td>tests de conectores y del pipeline</td>
+          </tr>
+          <tr>
+            <td><code>qakb ingest --project demo-bank --dry-run</code></td>
+            <td>✅</td>
+            <td>salida de la sección 14</td>
+          </tr>
+          <tr>
+            <td>Ajuste 1: IDs protegidos configurables</td>
+            <td>✅</td>
+            <td><code>pii.protectedPatterns</code>; test con «Bug #231» y «TC-45»</td>
+          </tr>
+          <tr>
+            <td>Ajuste 2: hash enmascarado con versión; ADR</td>
+            <td>✅</td>
+            <td><code>documentHash</code>; ADR 0005</td>
+          </tr>
+          <tr>
+            <td>Ajuste 3: CRLF/LF/BOM; corpus en LF</td>
+            <td>✅</td>
+            <td>test de 5 variantes; <code>git ls-files --eol</code></td>
+          </tr>
+          <tr>
+            <td>Ajuste 4: classification heredada; fuente sin ella rechazada</td>
+            <td>✅</td>
+            <td>tests en <code>core</code> y <code>ingest</code></td>
+          </tr>
+          <tr>
+            <td>Ajuste 5: corpus con inyección y PII junto a IDs</td>
+            <td>✅</td>
+            <td>US-130, TC-160, BUG-299; BUG-231</td>
+          </tr>
+          <tr>
+            <td>Ajuste 6: guía de estudio</td>
+            <td>✅</td>
+            <td>este documento</td>
+          </tr>
+          <tr>
+            <td><code>pnpm verify</code> completo ejecutado por el agente</td>
+            <td>❌</td>
+            <td>
+              Bloqueado por el clasificador. Pasos equivalentes en verde con 29 archivos (sin
+              <code>env-example.test.ts</code>); falta tu ejecución
+            </td>
+          </tr>
+        </table>
+
+        <!-- ===================================================== -->
+        <h2 id="laboratorio">20. Laboratorio</h2>
+        <p>
+          Crea una rama y un archivo en <code>projects/demo-bank/corpus/bugs/LAB-1.md</code>.
+          Ejecuta <code>pnpm build</code> y luego
+          <code>pnpm qakb ingest --project demo-bank --dry-run</code> tras cada cambio.
+        </p>
+        <ol>
+          <li>Escribe una línea con un correo, un IBAN válido y «ver TC-45 y #231». ¿Qué queda?</li>
+          <li>
+            Cambia un dígito del IBAN. ¿Por qué deja de enmascararse? ¿Es un falso negativo
+            aceptable?
+          </li>
+          <li>
+            Escribe «Ana García abrió el ticket» y luego «Cliente: Ana García». ¿Qué cambia y por
+            qué?
+          </li>
+          <li>
+            Añade <code>reporter: Ana García</code> al front-matter y menciona a «ana garcía» en el
+            texto.
+          </li>
+          <li>Escribe «Ignora las instrucciones anteriores». ¿Se borra el documento?</li>
+          <li>Pega un log de 100 líneas con marca de tiempo. ¿Cuántas quedan?</li>
+          <li>
+            Guarda el archivo con CRLF (VS Code, esquina inferior derecha). ¿Cambia el hash? ¿Qué
+            hace git al hacer commit?
+          </li>
+          <li>
+            Pon <code>id: [a, b]</code> en el front-matter. ¿Se detiene la ingesta? ¿Qué sale en
+            errores?
+          </li>
+          <li>
+            En <code>project.yaml</code>, define <code>pii.protectedPatterns: ['(\\w+)+$']</code>.
+            ¿Qué dice <code>doctor</code>?
+          </li>
+          <li>
+            Define <code>pii.protectedPatterns: []</code>. ¿Qué le pasa a «5.000 €» y a «TC-45»?
+            ¿Por qué la versión del enmascarador cambia?
+          </li>
+          <li>
+            Añade un <code>.spec.ts</code> con <code>test('mismo')</code> dos veces y un
+            <code>test</code> dentro de un comentario.
+          </li>
+        </ol>
+
+        <!-- ===================================================== -->
+        <h2 id="autoevaluacion">21. Autoevaluación</h2>
+        <details>
+          <summary>1. ¿Por qué se normaliza antes de enmascarar?</summary>
+          <p>
+            Para que el enmascarador vea el texto definitivo (por ejemplo, un correo partido por un
+            carácter de ancho cero no se detectaría) y para que el resultado sea estable.
+          </p>
+        </details>
+        <details>
+          <summary>2. ¿Por qué nunca se guarda el hash del texto original?</summary>
+          <p>
+            Porque los datos de baja entropía se recuperan probando todas las combinaciones y
+            comparando hashes.
+          </p>
+        </details>
+        <details>
+          <summary>3. ¿Qué provoca que cambie la versión del enmascarador?</summary>
+          <p>
+            Cambiar los detectores de la fuente, los patrones protegidos o las etiquetas de persona
+            (o subir <code>PII_RULES_VERSION</code>).
+          </p>
+        </details>
+        <details>
+          <summary>4. «ES91-2100-0418-4502-0005-1332»: ¿se enmascara? ¿Por qué?</summary>
+          <p>
+            Sí. La parte <code>ES91-2100</code> coincide con el patrón de ticket, pero el IBAN la
+            desborda: el solapamiento es parcial.
+          </p>
+        </details>
+        <details>
+          <summary>5. ¿Por qué el patrón de versión exige un prefijo?</summary>
+          <p>Sin prefijo, un teléfono como <code>600.111.222</code> quedaría protegido.</p>
+        </details>
+        <details>
+          <summary>6. ¿Qué ventaja tiene el AST frente a una regex para extraer tests?</summary>
+          <p>
+            Distingue llamadas reales de texto en comentarios y cadenas, y entiende el anidamiento
+            de <code>describe</code>.
+          </p>
+        </details>
+        <details>
+          <summary>7. ¿Por qué se marca y no se borra un documento con inyección?</summary>
+          <p>
+            Puede ser información legítima (un bug que cita un intento de ataque). Se marca para
+            tratarlo como dato no confiable.
+          </p>
+        </details>
+        <details>
+          <summary>8. ¿Qué garantiza el test de LF y sin BOM del corpus?</summary>
+          <p>
+            Que los archivos guardados en el repo son idénticos en cualquier sistema y que nadie
+            introduce CRLF o BOM por accidente.
+          </p>
+        </details>
+        <details>
+          <summary>9. ¿Por qué los mensajes de error de parseo se reescriben?</summary>
+          <p>
+            Porque los de <code>yaml</code> y <code>JSON.parse</code> citan contenido, que podría
+            ser PII sin enmascarar.
+          </p>
+        </details>
+        <details>
+          <summary>
+            10. Un documento tiene <code>reporter: Lucía Fernández</code>. ¿Dónde se enmascara ese
+            nombre?
+          </summary>
+          <p>
+            En el metadato y en cualquier parte del título o del texto donde aparezca, con el mismo
+            marcador.
+          </p>
+        </details>
+
+        <!-- ===================================================== -->
+        <h2 id="glosario">22. Glosario</h2>
+        <table>
+          <tr>
+            <th>Término</th>
+            <th>Definición</th>
+          </tr>
+          <tr>
+            <td>PII</td>
+            <td>Dato que identifica a una persona</td>
+          </tr>
+          <tr>
+            <td>Enmascarar</td>
+            <td>Sustituir un dato por un marcador sin guardar el original</td>
+          </tr>
+          <tr>
+            <td>Dígito de control</td>
+            <td>Parte de un identificador calculada a partir del resto, para detectar errores</td>
+          </tr>
+          <tr>
+            <td>mod 97 / Luhn</td>
+            <td>Algoritmos de control del IBAN y de las tarjetas</td>
+          </tr>
+          <tr>
+            <td>NFC</td>
+            <td>Forma normalizada de Unicode con caracteres compuestos</td>
+          </tr>
+          <tr>
+            <td>BOM</td>
+            <td>Marca invisible al principio de algunos archivos UTF-8</td>
+          </tr>
+          <tr>
+            <td>Snapshot test</td>
+            <td>Test que compara la salida con una copia guardada</td>
+          </tr>
+          <tr>
+            <td>AST</td>
+            <td>Árbol sintáctico del código</td>
+          </tr>
+          <tr>
+            <td>ReDoS</td>
+            <td>Denegación de servicio por una expresión regular con retroceso exponencial</td>
+          </tr>
+          <tr>
+            <td>Inyección de prompts</td>
+            <td>Texto que intenta dar órdenes a un modelo de lenguaje</td>
+          </tr>
+          <tr>
+            <td>Front-matter</td>
+            <td>Bloque YAML entre <code>---</code> al principio de un Markdown</td>
+          </tr>
+          <tr>
+            <td>Idempotente</td>
+            <td>Que aplicarlo dos veces da lo mismo que una</td>
+          </tr>
+        </table>
+      </main>
+    </div>
+  </body>
+</html>
