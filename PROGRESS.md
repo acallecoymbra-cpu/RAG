@@ -1,6 +1,6 @@
 # PROGRESS — QA Knowledge Agent
 
-**Etapa actual:** 4 cerrada (chunking estructural y contextualización). A la espera de la instrucción de la etapa 5.
+**Etapa actual:** 5 cerrada (embeddings, pgvector e indexación incremental). A la espera de la instrucción de la etapa 6.
 **Última actualización:** 2026-11-27
 
 ## Hecho
@@ -99,10 +99,36 @@
 - Corpus de `demo-bank`: **102** chunks, ninguno por encima del límite.
 - Documentación: ADR 0006, README, `CLAUDE.md` §7, `docs/architecture.md`, informe y guía de estudio de la etapa 4.
 
+### Etapa 5 — Embeddings, pgvector e indexación incremental
+
+- `@qakb/embeddings`:
+  - Voyage, OpenAI y local (`/v1/embeddings` de TEI u Ollama);
+  - lotes, timeout, reintentos con backoff y jitter, `retry-after`, ritmo y concurrencia;
+  - respuestas validadas y dimensión comprobada;
+  - `createEmbedder` y `embedderModelId`;
+  - test `live` de Voyage (compara la estimación de tokens con el conteo real).
+- Migración `0002`: `documents`, `chunks` (vector sin dimensión fija, `tsv` generada con `qakb_unaccent`), `index_runs` y `project_index_meta`.
+- `PgVectorStore`:
+  - transacción por documento;
+  - índice HNSW parcial de expresión por dimensión (comprobado con `EXPLAIN`);
+  - búsqueda vectorial (escaneo iterativo) y léxica;
+  - filtros jsonb, tombstone, ejecuciones y `pg_try_advisory_lock`.
+- `indexProject`:
+  - incremental por hash, sin mezclar modelos (`INDEX_MODEL_MISMATCH`, `--reindex`) y reanudable;
+  - borra o marca los ausentes, nunca con `--since` ni con errores de ingesta;
+  - bloqueo `INDEX_LOCKED`.
+- CLI: `qakb ingest` escribe (`--reindex`, `--since`, `--dry-run`); `qakb doctor --project` comprueba base de datos, índice, conteos y última ejecución.
+- Defecto corregido: una carpeta de fuente inexistente devolvía 0 documentos sin error (podía vaciar el índice); ahora es un error y no se borra nada. `connector.path` admite rutas absolutas.
+- Ejecución real contra Postgres local con la CLI compilada:
+  - primera ingesta: **97** añadidos;
+  - segunda: **97** sin cambios;
+  - `doctor` en verde con **102** chunks.
+- Documentación: ADR 0007, README, `CLAUDE.md` §7, `docs/architecture.md`, informe y guía de estudio de la etapa 5.
+
 ## Pendiente
 
-- Etapa 5: embeddings, pgvector e ingesta incremental.
-- **`.env.example` y `ANTHROPIC_API_KEY`:** el LLM de Anthropic lee su clave de `llm.apiKeyEnv` (por defecto `ANTHROPIC_API_KEY`). Esa variable no está en `BaseEnvSchema` ni en `.env.example`. Decisión pendiente del humano: documentarla en `.env.example` (el agente no puede editarlo) y añadirla al esquema como opcional.
+- Etapa 6: recuperación híbrida, RRF, reranking y citas.
+- **`.env.example` y las claves de proveedores (`ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `OPENAI_API_KEY`):** el LLM de Anthropic lee su clave de `llm.apiKeyEnv` (por defecto `ANTHROPIC_API_KEY`). Esa variable no está en `BaseEnvSchema` ni en `.env.example`. Decisión pendiente del humano: documentarla en `.env.example` (el agente no puede editarlo) y añadirla al esquema como opcional.
 - **`pnpm verify` completo:** el clasificador de permisos bloquea su ejecución por el agente desde la etapa 3, aunque el humano lo autorizó. Hasta que se añada una regla de permisos, el agente ejecuta los pasos por separado sin `env-example.test.ts` (con la lista de archivos como evidencia) y el humano ejecuta `pnpm verify` al cerrar.
 
 ## Deuda técnica
@@ -114,7 +140,9 @@
 - Más de 2000 dimensiones (`halfvec`) pendiente de decidir en la etapa 5.
 - PII: los nombres en texto libre sin etiqueta no se detectan (ADR 0005); candidato a un adaptador tipo Presidio.
 - `TestCodeConnector` solo reconoce títulos literales; un `test(variable, …)` o una plantilla con interpolación se ignora.
-- Tokens estimados sin verificar contra el tokenizador de Voyage (ADR 0006); comprobarlo en la etapa 5 con un test `live`.
+- Tokens estimados sin verificar contra el tokenizador de Voyage (ADR 0006). Hay un test `live` que lo comprueba, pero solo se ejecuta con `VOYAGE_API_KEY`.
+- Límites de peticiones por minuto de Voyage y OpenAI sin verificar (ADR 0007); `requestsPerMinute` no tiene valor por defecto.
+- Búsqueda léxica básica (OR de términos + `ts_rank_cd`); se afinará en la etapa 6.
 - El prompt de contextualización repite el documento en cada chunk; prompt caching pendiente si se usa a escala.
 
 ## Riesgos abiertos
@@ -125,16 +153,16 @@
 
 ## Plan de etapas
 
-| #   | Etapa                                     | Depende de                     | Riesgo principal                                                         |
-| --- | ----------------------------------------- | ------------------------------ | ------------------------------------------------------------------------ |
-| 1   | Monorepo, calidad, infraestructura ✅     | 0                              | —                                                                        |
-| 2   | Dominio, puertos, project.yaml ✅         | 1                              | Un mal diseño de los puertos afecta a todas las etapas siguientes        |
-| 3   | Ingesta, normalización, PII ✅            | 2                              | Falsos positivos o negativos de PII; AST de tests                        |
-| 4   | Chunking y contextualización ✅           | 3                              | Coste del LLM; determinismo del caché                                    |
-| 5   | Embeddings, pgvector, ingesta incremental | 2, 4                           | Convergencia tras un fallo; bloqueo por advisory lock; mezcla de modelos |
-| 6   | Recuperación híbrida y citas              | 5                              | Calidad léxica con contenido mixto español/inglés; presupuesto por tipo  |
-| 7   | Servidor MCP `team-knowledge`             | 6                              | Cambios del SDK v2 y de la especificación 2026-07-28                     |
-| 8   | App demo, Playwright y Test Agents        | 7                              | Herramienta joven; el healer no debe relajar aserciones                  |
-| 9   | Evaluación continua                       | 6 (8 para los tests generados) | Tamaño del golden set; coste del embedder real                           |
-| 10  | Trackers, CI, OTel                        | 5, 9                           | APIs y permisos externos; escritura solo como borrador                   |
-| 11  | Multiproyecto y release 1.0               | todas                          | Fugas entre proyectos; benchmark de 10K documentos                       |
+| #   | Etapa                                        | Depende de                     | Riesgo principal                                                         |
+| --- | -------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------ |
+| 1   | Monorepo, calidad, infraestructura ✅        | 0                              | —                                                                        |
+| 2   | Dominio, puertos, project.yaml ✅            | 1                              | Un mal diseño de los puertos afecta a todas las etapas siguientes        |
+| 3   | Ingesta, normalización, PII ✅               | 2                              | Falsos positivos o negativos de PII; AST de tests                        |
+| 4   | Chunking y contextualización ✅              | 3                              | Coste del LLM; determinismo del caché                                    |
+| 5   | Embeddings, pgvector, ingesta incremental ✅ | 2, 4                           | Convergencia tras un fallo; bloqueo por advisory lock; mezcla de modelos |
+| 6   | Recuperación híbrida y citas                 | 5                              | Calidad léxica con contenido mixto español/inglés; presupuesto por tipo  |
+| 7   | Servidor MCP `team-knowledge`                | 6                              | Cambios del SDK v2 y de la especificación 2026-07-28                     |
+| 8   | App demo, Playwright y Test Agents           | 7                              | Herramienta joven; el healer no debe relajar aserciones                  |
+| 9   | Evaluación continua                          | 6 (8 para los tests generados) | Tamaño del golden set; coste del embedder real                           |
+| 10  | Trackers, CI, OTel                           | 5, 9                           | APIs y permisos externos; escritura solo como borrador                   |
+| 11  | Multiproyecto y release 1.0                  | todas                          | Fugas entre proyectos; benchmark de 10K documentos                       |

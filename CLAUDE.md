@@ -111,15 +111,16 @@ Los paquetes solo importan de `core` y de sus propias dependencias. Un paquete n
 
 ## 7. Comandos
 
-| Comando                                                       | Qué hace                                                                                       |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `pnpm verify`                                                 | doctor:env + lint + formato + typecheck + tests + build (puerta de calidad obligatoria)        |
-| `pnpm test` / `pnpm test:integration` / `pnpm test:live`      | unitarios / con contenedores / contra APIs reales (opcional)                                   |
-| `pnpm doctor:env`                                             | valida que Node y pnpm coinciden con lo fijado                                                 |
-| `pnpm db:up` / `pnpm db:down` / `pnpm db:migrate`             | infraestructura local y migraciones                                                            |
-| `pnpm schema:generate`                                        | regenera el JSON Schema de `project.yaml` (`projects/_schema/`)                                |
-| `pnpm qakb <comando> --project <id>`                          | CLI: `init`, `ingest`, `search`, `eval`, `doctor`                                              |
-| `pnpm qakb ingest --project <id> --dry-run [--contextualize]` | lee, normaliza, enmascara y trocea sin escribir; `--contextualize` llama al LLM (coste, caché) |
-| `pnpm e2e --project <id>`                                     | tests de Playwright del proyecto                                                               |
+| Comando                                                                     | Qué hace                                                                                               |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `pnpm verify`                                                               | doctor:env + lint + formato + typecheck + tests + build (puerta de calidad obligatoria)                |
+| `pnpm test` / `pnpm test:integration` / `pnpm test:live`                    | unitarios / con contenedores / contra APIs reales (opcional)                                           |
+| `pnpm doctor:env`                                                           | valida que Node y pnpm coinciden con lo fijado                                                         |
+| `pnpm db:up` / `pnpm db:down` / `pnpm db:migrate`                           | infraestructura local y migraciones                                                                    |
+| `pnpm schema:generate`                                                      | regenera el JSON Schema de `project.yaml` (`projects/_schema/`)                                        |
+| `pnpm qakb <comando> --project <id>`                                        | CLI: `init`, `ingest`, `search`, `eval`, `doctor`                                                      |
+| `pnpm qakb ingest --project <id> [--reindex] [--since <fecha>] [--dry-run]` | indexa en pgvector solo lo que cambió; `--dry-run` no escribe; `--reindex` reconstruye con otro modelo |
+| `pnpm qakb doctor --project <id>`                                           | entorno, `project.yaml`, base de datos, modelo del índice, conteos y última indexación                 |
+| `pnpm e2e --project <id>`                                                   | tests de Playwright del proyecto                                                                       |
 
 (Mantén esta tabla actualizada si cambian los scripts.)

@@ -53,21 +53,21 @@ flowchart LR
   FAKES -. implementa .-> ports
 ```
 
-| Puerto            | Adaptadores reales (etapa)                                                | Fake (`@qakb/core/testing`)               |
-| ----------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
-| `SourceConnector` | `FileSystemConnector` y `TestCodeConnector` (3); Azure DevOps y Jira (10) | `FakeSourceConnector`                     |
-| `PiiMasker`       | `RuleBasedPiiMasker` (3): regex + validadores, IDs protegidos             | `FakePiiMasker`                           |
-| `Chunker`         | `StructuralChunker` (4): por tipo, con fallback por secciones             | `FakeChunker`                             |
-| `Contextualizer`  | `LlmContextualizer` (4): caché `KeyValueCache` en disco, límite de coste  | `FakeContextualizer`                      |
-| `Embedder`        | Voyage `voyage-4` (por defecto), OpenAI, local TEI/Ollama (5)             | `FakeEmbedder` (hash + PRNG, normalizado) |
-| `VectorStore`     | pgvector (5), Qdrant (opcional)                                           | `InMemoryVectorStore`                     |
-| `Reranker`        | Voyage (6)                                                                | `FakeReranker`                            |
-| `LlmClient`       | `AnthropicLlmClient` (4), `@anthropic-ai/sdk` 1.14.0                      | `FakeLlm`                                 |
-| `KeyValueCache`   | `FileKeyValueCache` (4)                                                   | `InMemoryKeyValueCache`                   |
-| `TicketTracker`   | Azure DevOps (principal), Jira (10). Escritura solo como borrador         | `FakeTicketTracker`                       |
-| `CiProvider`      | GitHub Actions y Azure Pipelines (principales), Jenkins (10). Borrador    | `FakeCiProvider`                          |
-| `Clock`           | reloj del sistema                                                         | `FakeClock`                               |
-| `IdGenerator`     | `crypto.randomUUID`                                                       | `SequentialIdGenerator`                   |
+| Puerto            | Adaptadores reales (etapa)                                                                | Fake (`@qakb/core/testing`)               |
+| ----------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `SourceConnector` | `FileSystemConnector` y `TestCodeConnector` (3); Azure DevOps y Jira (10)                 | `FakeSourceConnector`                     |
+| `PiiMasker`       | `RuleBasedPiiMasker` (3): regex + validadores, IDs protegidos                             | `FakePiiMasker`                           |
+| `Chunker`         | `StructuralChunker` (4): por tipo, con fallback por secciones                             | `FakeChunker`                             |
+| `Contextualizer`  | `LlmContextualizer` (4): caché `KeyValueCache` en disco, límite de coste                  | `FakeContextualizer`                      |
+| `Embedder`        | Voyage, OpenAI y local `/v1/embeddings` (5), en `@qakb/embeddings`                        | `FakeEmbedder` (hash + PRNG, normalizado) |
+| `VectorStore`     | `PgVectorStore` (5): transacción por documento, HNSW parcial por dimensión, advisory lock | `InMemoryVectorStore`                     |
+| `Reranker`        | Voyage (6)                                                                                | `FakeReranker`                            |
+| `LlmClient`       | `AnthropicLlmClient` (4), `@anthropic-ai/sdk` 1.14.0                                      | `FakeLlm`                                 |
+| `KeyValueCache`   | `FileKeyValueCache` (4)                                                                   | `InMemoryKeyValueCache`                   |
+| `TicketTracker`   | Azure DevOps (principal), Jira (10). Escritura solo como borrador                         | `FakeTicketTracker`                       |
+| `CiProvider`      | GitHub Actions y Azure Pipelines (principales), Jenkins (10). Borrador                    | `FakeCiProvider`                          |
+| `Clock`           | reloj del sistema                                                                         | `FakeClock`                               |
+| `IdGenerator`     | `crypto.randomUUID`                                                                       | `SequentialIdGenerator`                   |
 
 ## Flujo de datos
 

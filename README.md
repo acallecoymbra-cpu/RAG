@@ -6,7 +6,7 @@ Plataforma multiproyecto que indexa el conocimiento de un equipo de QA (user sto
 - Estado de avance: [`PROGRESS.md`](PROGRESS.md)
 - Decisiones de arquitectura: [`docs/adr/`](docs/adr)
 
-> Estado: **etapa 4**, ingesta y chunking (dry-run): conectores, normalización, PII con identificadores de QA protegidos, detección de inyección, chunking estructural por tipo y contextualización opcional con Claude y caché persistente. Todavía no se escribe en la base vectorial.
+> Estado: **etapa 5**, indexación incremental en Postgres + pgvector: embeddings (Voyage, OpenAI o local), almacén con búsqueda vectorial y léxica, sin mezclar modelos, reanudable y con bloqueo por proyecto. La recuperación híbrida llega en la etapa 6.
 
 - Arquitectura (puertos y adaptadores): [`docs/architecture.md`](docs/architecture.md)
 
@@ -68,18 +68,19 @@ Si falta una variable obligatoria o es inválida, el proceso falla al arrancar c
 
 ## Comandos
 
-| Comando                                                       | Qué hace                                                                                                                           |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm verify`                                                 | doctor:env + lint + formato + typecheck + tests unitarios con cobertura + build                                                    |
-| `pnpm test` / `test:integration` / `test:live`                | unitarios / con contenedores / contra APIs reales (opcional, fuera de CI)                                                          |
-| `pnpm lint` / `format` / `format:check`                       | ESLint (incluye la regla de límites de importación) / Prettier                                                                     |
-| `pnpm typecheck` / `build`                                    | `tsc -b` con project references; los tests se tipan con `tsconfig.test.json`                                                       |
-| `pnpm db:up` / `db:down` / `db:migrate [up\|down] [n]`        | infraestructura local y migraciones SQL                                                                                            |
-| `pnpm doctor:env`                                             | valida las versiones de Node y pnpm                                                                                                |
-| `pnpm qakb doctor [--project <id>]`                           | valida el entorno y, si se indica, `projects/<id>/project.yaml` (requiere `pnpm build`)                                            |
-| `pnpm qakb ingest --project <id> --dry-run [--contextualize]` | normaliza, enmascara y trocea sin escribir; resumen de documentos, PII, marcados, errores y chunks; `--contextualize` llama al LLM |
-| `pnpm schema:generate`                                        | regenera `projects/_schema/project.schema.json` desde el esquema zod                                                               |
-| `pnpm clean`                                                  | borra `dist/` y `coverage/`                                                                                                        |
+| Comando                                                                                       | Qué hace                                                                                         |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm verify`                                                                                 | doctor:env + lint + formato + typecheck + tests unitarios con cobertura + build                  |
+| `pnpm test` / `test:integration` / `test:live`                                                | unitarios / con contenedores / contra APIs reales (opcional, fuera de CI)                        |
+| `pnpm lint` / `format` / `format:check`                                                       | ESLint (incluye la regla de límites de importación) / Prettier                                   |
+| `pnpm typecheck` / `build`                                                                    | `tsc -b` con project references; los tests se tipan con `tsconfig.test.json`                     |
+| `pnpm db:up` / `db:down` / `db:migrate [up\|down] [n]`                                        | infraestructura local y migraciones SQL                                                          |
+| `pnpm doctor:env`                                                                             | valida las versiones de Node y pnpm                                                              |
+| `pnpm qakb doctor [--project <id>]`                                                           | valida el entorno y, si se indica, `projects/<id>/project.yaml` (requiere `pnpm build`)          |
+| `pnpm qakb ingest --project <id> [--reindex] [--since <fecha>] [--dry-run] [--contextualize]` | indexa solo lo que cambió (o simula con `--dry-run`); `--reindex` al cambiar de modelo           |
+| `pnpm qakb doctor --project <id>`                                                             | comprueba entorno, `project.yaml`, base de datos, modelo del índice, conteos y última indexación |
+| `pnpm schema:generate`                                                                        | regenera `projects/_schema/project.schema.json` desde el esquema zod                             |
+| `pnpm clean`                                                                                  | borra `dist/` y `coverage/`                                                                      |
 
 ## Proyectos (`project.yaml`)
 
@@ -102,6 +103,20 @@ Cada proyecto vive en `projects/<id>/project.yaml`. Para crear uno, copia [`proj
 - Los tokens se estiman (1 cada 3 caracteres, con un margen del 10 %; ADR 0006).
 - **Contextualización (opcional, con coste):** `chunking.<tipo>.contextualize: true` y un bloque `llm`. El prefijo generado por Claude (`llm.bulkModel`, por defecto `claude-haiku-5-5`) se guarda aparte del texto. Una caché persistente en `.qakb-cache/` evita repetir llamadas, y `contextualization.maxCallsPerRun` limita el gasto por ejecución.
 - La clave de Anthropic se lee de la variable indicada en `llm.apiKeyEnv` (por defecto `ANTHROPIC_API_KEY`).
+
+### Indexación (etapa 5)
+
+```bash
+pnpm db:up && pnpm db:migrate        # Postgres + pgvector y el esquema del índice
+pnpm build
+pnpm qakb ingest --project demo-bank # indexa todo la primera vez; después, solo lo que cambió
+pnpm qakb doctor --project demo-bank # conexión, extensiones, modelo del índice, conteos, última ejecución
+```
+
+- **Claves:** `demo-bank` usa Voyage (`VOYAGE_API_KEY`). Sin clave, usa `embedder: { provider: local, … }` o `fake` en un proyecto propio. Las variables de las claves las indica cada `apiKeyEnv` de `project.yaml`.
+- **Sin mezclar modelos:** si cambias `embedder`, la ingesta falla hasta que ejecutes `--reindex`.
+- **Seguro ante fallos:** cada documento se guarda en su propia transacción; si se corta, la siguiente ejecución completa lo pendiente. Dos ingestas del mismo proyecto a la vez: la segunda falla con `INDEX_LOCKED`.
+- **Documentos borrados en la fuente:** se eliminan (o se marcan con `store.deletedDocuments: tombstone`). Nunca se borra nada con `--since` ni si la ingesta tuvo errores.
 
 ## Estructura
 
