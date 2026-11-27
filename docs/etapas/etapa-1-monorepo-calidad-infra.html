@@ -735,6 +735,11 @@ pnpm db:down</code></pre>
       </div>
 
       <h2>9. Riesgos, deuda y pendientes</h2>
+      <p>
+        Actualizado el 2026-11-27, tras la etapa 2. Resuelto: el CI se ejecutó en GitHub en verde
+        (run <code>46053209870</code>) y <code>.env.example</code> está versionado (commit
+        <code>6c601eb</code>).
+      </p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -747,39 +752,28 @@ pnpm db:down</code></pre>
             <tr>
               <td><span class="badge warn">▲ Riesgo</span></td>
               <td>
-                El workflow de GitHub nunca se ha ejecutado allí porque el repo no tiene remoto. Lo
-                que ejecuta sí se validó en local.
-              </td>
-            </tr>
-            <tr>
-              <td><span class="badge warn">▲ Riesgo</span></td>
-              <td>
                 <code>nvm use 24.22.3</code> cambió el Node <b>global</b>: los demás proyectos de la
                 máquina ahora usan Node 24.
-              </td>
-            </tr>
-            <tr>
-              <td><span class="badge todo">◆ Pendiente</span></td>
-              <td>
-                Falta <code>.env.example</code>: los permisos impiden que el agente escriba archivos
-                <code>.env*</code>. Su contenido está en el README, en "Variables de entorno".
               </td>
             </tr>
             <tr>
               <td><span class="badge todo">◆ Deuda</span></td>
               <td>
                 Excepción <code>minimumReleaseAgeExclude</code> para
-                <code>eslint-config-prettier@10.1.9</code>: se puede quitar cuando la versión supere
-                la antigüedad mínima.
+                <code>eslint-config-prettier@10.1.9</code>, publicada el 2026-11-27 08:39 UTC. El
+                valor por defecto de <code>minimumReleaseAge</code> de pnpm 12 no está verificado.
+                Revisar el 2026-12-04.
               </td>
             </tr>
             <tr>
               <td><span class="badge todo">◆ Deuda</span></td>
-              <td>TypeScript queda en 6.0.3 hasta que typescript-eslint soporte ≥ 6.1 o 7.</td>
+              <td>
+                TypeScript queda en 6.0.3 porque typescript-eslint 8.74 solo soporta TS &lt; 6.1.
+              </td>
             </tr>
             <tr>
               <td><span class="badge todo">◆ Deuda</span></td>
-              <td>El workflow no tiene lint propio (actionlint); se revisará en la etapa 10.</td>
+              <td>El workflow no tiene lint propio (actionlint): queda para la etapa 10.</td>
             </tr>
           </tbody>
         </table>

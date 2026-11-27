@@ -1,6 +1,6 @@
 # PROGRESS — QA Knowledge Agent
 
-**Etapa actual:** 2 cerrada (dominio, puertos y `project.yaml`). A la espera de la instrucción de la etapa 3.
+**Etapa actual:** 3 en planificación (ingesta, normalización y PII). Hechos los ajustes previos (reglas de evidencia y alcance de `.env*`).
 **Última actualización:** 2026-11-27
 
 ## Hecho
@@ -57,19 +57,18 @@
 - `pnpm schema:generate` escribe `projects/_schema/project.schema.json` con `z.toJSONSchema` (`io: input`). Un test falla si el archivo está desactualizado. `_template` y `demo-bank` lo enlazan con `yaml-language-server`.
 - CLI: `qakb doctor --project <id>`.
 - Tests:
-  - `env-example.test.ts` compara los nombres de `.env.example` con `BaseEnvSchema`;
+  - `env-example.test.ts` compara los nombres de `.env.example` con `BaseEnvSchema`. `env-example.guard.test.ts` analiza su código y garantiza que solo lee `.env.example`;
   - `architecture.test.ts` impide que `core` dependa de SDKs.
 - Documentación: `docs/architecture.md` (diagramas Mermaid), ADR 0004, guía de estudio de la etapa 1 (`docs/etapas/etapa-1-guia-de-estudio.html`) y README.
 
 ## Pendiente
 
-- **`.env.example` sin versionar:** el agente no puede leerlo ni hacer `git add` (permisos). El humano debe commitearlo; si no, `env-example.test.ts` fallará en el CI.
 - Etapa 3: ingesta, normalización y PII.
 
 ## Deuda técnica
 
-- `minimumReleaseAgeExclude: eslint-config-prettier@10.1.9` en `pnpm-workspace.yaml`. Se puede quitar cuando la versión supere la antigüedad mínima de pnpm.
-- `typescript` fijado en 6.0.3 hasta que typescript-eslint soporte TS ≥ 6.1 o 7.
+- `typescript` fijado en **6.0.3**: typescript-eslint 8.74 solo soporta TS < 6.1. Se sube cuando typescript-eslint soporte TS ≥ 6.1 o 7.
+- `minimumReleaseAgeExclude: eslint-config-prettier@10.1.9` en `pnpm-workspace.yaml`. La versión se publicó el **2026-11-27 08:39 UTC** (`npm view eslint-config-prettier time`). El repo no fija `minimumReleaseAge`, así que aplica el valor por defecto de pnpm 12, que **no está verificado**. Revisar el **2026-12-04**: quitar la excepción y comprobar que `pnpm install --frozen-lockfile` sigue funcionando.
 - El workflow de CI no tiene lint de sintaxis propio (actionlint). Se valorará en la etapa 10 junto con las demás plantillas.
 - Embeddings de OpenAI y modelo de rerank de Voyage sin verificar (ADR 0004): se verificarán al implementar sus adaptadores.
 - Más de 2000 dimensiones (`halfvec`) pendiente de decidir en la etapa 5.
