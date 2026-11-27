@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify (lint, typecheck, test, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # Lee la versión de pnpm del campo "packageManager" de package.json.
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify
+      - name: Publicar cobertura
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
+
+  integration:
+    name: integración (Postgres + pgvector)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        # Debe coincidir con infra/docker-compose.yml (lo comprueba tools/infra-consistency.test.ts).
+        image: pgvector/pgvector:0.8.7-pg18-trixie
+        env:
+          POSTGRES_USER: qakb
+          POSTGRES_PASSWORD: qakb
+          POSTGRES_DB: qakb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qakb -d qakb"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgres://qakb:qakb@localhost:5432/qakb
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm doctor:env
+      # Migraciones contra el servicio Postgres del job (mismo camino que en local).
+      - run: pnpm db:migrate
+      - run: pnpm db:migrate down 1
+      - run: pnpm db:migrate
+      # Tests de integración con testcontainers (Docker disponible en el runner).
+      - run: pnpm test:integration

@@ -1,6 +1,6 @@
 # ADR 0002 — Compatibilidad de toolchain para la etapa 1
 
-- **Estado:** propuesto (pendiente de que el humano apruebe el plan de la etapa 1)
+- **Estado:** aceptado (2026-11-27)
 - **Fecha:** 2026-11-26
 - **Etapa:** 1
 - **Decisores:** responsable del proyecto (humano) + agente
@@ -76,7 +76,7 @@ Además cambian estos valores por defecto: `strict` pasa a `true`, `module` a `e
 
 ## Decisión
 
-Se adopta el toolchain de las tablas anteriores con versiones exactas. El entorno de desarrollo queda pendiente de que el humano lo confirme (ver el plan de la etapa 1). Hasta entonces, la opción propuesta es **Windows nativo con nvm-windows + Docker Desktop**, con CI en Ubuntu.
+Se adopta el toolchain de las tablas anteriores con versiones exactas. El humano eligió como entorno de desarrollo **Windows nativo con nvm-windows + Docker Desktop**, sin Volta, con CI en Ubuntu (2026-11-27). WSL2 + fnm queda como alternativa documentada en el README.
 
 ## Alternativas consideradas
 

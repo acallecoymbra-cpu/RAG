@@ -109,12 +109,13 @@ Los paquetes solo importan de `core` y de sus propias dependencias. Un paquete n
 
 ## 7. Comandos
 
-| Comando                                                  | Qué hace                                                        |
-| -------------------------------------------------------- | --------------------------------------------------------------- |
-| `pnpm verify`                                            | lint + typecheck + test + build (puerta de calidad obligatoria) |
-| `pnpm test` / `pnpm test:integration` / `pnpm test:live` | unitarios / con contenedores / contra APIs reales (opcional)    |
-| `pnpm db:up` / `pnpm db:migrate`                         | infraestructura local y migraciones                             |
-| `pnpm qakb <comando> --project <id>`                     | CLI: `init`, `ingest`, `search`, `eval`, `doctor`               |
-| `pnpm e2e --project <id>`                                | tests de Playwright del proyecto                                |
+| Comando                                                  | Qué hace                                                                                |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `pnpm verify`                                            | doctor:env + lint + formato + typecheck + tests + build (puerta de calidad obligatoria) |
+| `pnpm test` / `pnpm test:integration` / `pnpm test:live` | unitarios / con contenedores / contra APIs reales (opcional)                            |
+| `pnpm doctor:env`                                        | valida que Node y pnpm coinciden con lo fijado                                          |
+| `pnpm db:up` / `pnpm db:down` / `pnpm db:migrate`        | infraestructura local y migraciones                                                     |
+| `pnpm qakb <comando> --project <id>`                     | CLI: `init`, `ingest`, `search`, `eval`, `doctor`                                       |
+| `pnpm e2e --project <id>`                                | tests de Playwright del proyecto                                                        |
 
 (Mantén esta tabla actualizada si cambian los scripts.)

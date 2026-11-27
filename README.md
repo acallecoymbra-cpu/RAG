@@ -1,0 +1,98 @@
+# QA Knowledge Agent
+
+Plataforma multiproyecto que indexa el conocimiento de un equipo de QA (user stories, test cases, bugs, reglas de negocio, specs de API y tests), lo recupera con búsqueda híbrida y lo expone como servidor MCP de solo lectura para los agentes de Playwright.
+
+- Reglas del proyecto: [`CLAUDE.md`](CLAUDE.md)
+- Estado de avance: [`PROGRESS.md`](PROGRESS.md)
+- Decisiones de arquitectura: [`docs/adr/`](docs/adr)
+
+> Estado: **etapa 1**, esqueleto del monorepo, puertas de calidad e infraestructura local. Todavía no hay lógica de negocio.
+
+## Requisitos
+
+| Herramienta | Versión                           | Cómo se fija                                      |
+| ----------- | --------------------------------- | ------------------------------------------------- |
+| Node.js     | 24.22.3 (LTS)                     | `.nvmrc` y `engines`                              |
+| pnpm        | 12.23.0                           | `packageManager` + corepack                       |
+| Docker      | Docker Desktop 4.x con motor ≥ 29 | necesario para `db:up` y los tests de integración |
+| git         | ≥ 2.40                            | —                                                 |
+
+`pnpm doctor:env` comprueba Node y pnpm y explica cómo corregirlos si no coinciden.
+
+### Windows (entorno principal de desarrollo)
+
+1. Node con **nvm-windows**:
+   ```powershell
+   nvm install 24.22.3
+   nvm use 24.22.3
+   ```
+   `nvm use` cambia la versión **global** de Node en la máquina.
+2. pnpm con **corepack** (incluido en Node 24):
+   ```powershell
+   corepack enable pnpm
+   corepack prepare pnpm@12.23.0 --activate
+   ```
+3. **Docker Desktop** con el backend WSL2 (por defecto en Windows 11). Requisitos para testcontainers:
+   - Docker Desktop **en marcha** antes de `pnpm db:up` o `pnpm test:integration`. Si no lo está, el error será `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine`.
+   - testcontainers detecta solo el named pipe de Docker Desktop; no hace falta exponer el daemon por TCP.
+   - El primer `pnpm test:integration` descarga la imagen `pgvector/pgvector:0.8.7-pg18-trixie` (~**150 MB**) y el contenedor auxiliar `testcontainers/ryuk`, que limpia los contenedores huérfanos. Necesita salida a Docker Hub.
+   - Si el puerto **5432** está ocupado por otro Postgres local, usa otro para `db:up`: `$env:QAKB_DB_PORT=5433; pnpm db:up`, y ajusta `DATABASE_URL`. A testcontainers no le afecta, porque usa puertos aleatorios.
+   - Podman Desktop no se usa en este proyecto. Si está instalado junto a Docker, comprueba que el contexto activo sea el de Docker (`docker context ls`).
+
+### Linux / macOS / WSL2
+
+Lo mismo, pero con `fnm use --install-if-missing` (lee `.nvmrc`) y Docker Engine o Docker Desktop. Los scripts del repo son multiplataforma: solo usan Node y Docker, sin bash.
+
+## Quickstart
+
+```bash
+pnpm install
+pnpm doctor:env          # Node y pnpm correctos
+pnpm verify              # lint + formato + typecheck + tests unitarios + build
+pnpm db:up               # Postgres + pgvector en Docker (espera al healthcheck)
+pnpm db:migrate          # crea las extensiones vector y unaccent
+pnpm test:integration    # tests con contenedores reales (testcontainers)
+pnpm build && pnpm qakb doctor   # valida la configuración de entorno
+```
+
+## Variables de entorno
+
+Los secretos y la configuración se leen **solo** del entorno o de un archivo `.env` en la raíz, que está en `.gitignore`. La plantilla documentada es `.env.example`:
+
+```dotenv
+# Obligatoria. Cadena de conexión a Postgres + pgvector (la de docker compose por defecto).
+DATABASE_URL=postgres://qakb:qakb@localhost:5432/qakb
+
+# Opcional. Nivel de log de pino: fatal | error | warn | info | debug | trace | silent. Por defecto: info.
+LOG_LEVEL=info
+
+# Opcional. Perfil de ejecución: dev | ci | prod. Por defecto: dev.
+QAKB_PROFILE=dev
+```
+
+Si falta una variable obligatoria o es inválida, el proceso falla al arrancar con un mensaje que nombra cada variable afectada, sin mostrar su valor.
+
+## Comandos
+
+| Comando                                                | Qué hace                                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `pnpm verify`                                          | doctor:env + lint + formato + typecheck + tests unitarios con cobertura + build |
+| `pnpm test` / `test:integration` / `test:live`         | unitarios / con contenedores / contra APIs reales (opcional, fuera de CI)       |
+| `pnpm lint` / `format` / `format:check`                | ESLint (incluye la regla de límites de importación) / Prettier                  |
+| `pnpm typecheck` / `build`                             | `tsc -b` con project references; los tests se tipan con `tsconfig.test.json`    |
+| `pnpm db:up` / `db:down` / `db:migrate [up\|down] [n]` | infraestructura local y migraciones SQL                                         |
+| `pnpm doctor:env`                                      | valida las versiones de Node y pnpm                                             |
+| `pnpm qakb <comando>`                                  | CLI (en la etapa 1, solo `doctor`)                                              |
+| `pnpm clean`                                           | borra `dist/` y `coverage/`                                                     |
+
+## Estructura
+
+Ver la sección 4 de [`CLAUDE.md`](CLAUDE.md#4-estructura-del-repositorio). Cada paquete `@qakb/<x>` solo puede importar `@qakb/core` o lo que declare en su `package.json`. La regla ESLint `qakb/import-boundaries` (`tools/eslint-rules/`) lo comprueba.
+
+## Convenciones de tests
+
+| Sufijo           | Suite         | Notas                                                                                                               |
+| ---------------- | ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `*.test.ts`      | `unit`        | sin red ni contenedores; cobertura mínima de líneas: **80 %** en core, chunking y retrieval, y **70 %** en el resto |
+| `*.int.test.ts`  | `integration` | testcontainers; requiere Docker                                                                                     |
+| `*.live.test.ts` | `live`        | APIs reales; opcional y excluida de CI                                                                              |
