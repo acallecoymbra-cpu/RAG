@@ -31,3 +31,4 @@ export {
   type IngestReport,
   type IngestSummary,
 } from './ingest.js';
+export { indexProject, type IndexProjectOptions, type IndexReport } from './index-project.js';

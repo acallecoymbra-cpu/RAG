@@ -67,10 +67,31 @@ describe('migraciones SQL (Postgres + pgvector real en contenedor)', () => {
     expect(await migrate('up')).toEqual([]);
   });
 
-  it('se puede revertir y volver a aplicar', async () => {
+  it('crea el esquema del índice (0002) con la columna tsv generada', async () => {
+    const tables = await client.query<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'
+         AND table_name IN ('documents', 'chunks', 'index_runs', 'project_index_meta') ORDER BY 1`,
+    );
+    expect(tables.rows.map((r) => r.table_name)).toEqual([
+      'chunks',
+      'documents',
+      'index_runs',
+      'project_index_meta',
+    ]);
+    const unaccented = await client.query<{ v: string }>("SELECT qakb_unaccent('Límite') AS v");
+    expect(unaccented.rows[0]?.v).toBe('Limite');
+  });
+
+  it('down 1 deshace solo el esquema del índice; down de todo y up vuelven al estado completo', async () => {
     await migrate('down', 1);
+    const noTables = await client.query("SELECT to_regclass('public.chunks') AS t");
+    expect(noTables.rows[0]).toEqual({ t: null });
+    const vector = await client.query("SELECT 1 FROM pg_extension WHERE extname = 'vector'");
+    expect(vector.rowCount).toBe(1);
+
+    await migrate('down', Infinity);
     const after = await client.query("SELECT 1 FROM pg_extension WHERE extname = 'vector'");
     expect(after.rowCount).toBe(0);
-    expect((await migrate('up')).length).toBe(1);
+    expect((await migrate('up')).length).toBe(2);
   });
 });

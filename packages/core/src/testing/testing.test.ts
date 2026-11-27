@@ -292,6 +292,14 @@ describe('InMemoryVectorStore: documentos, índice, ejecuciones y bloqueo', () =
     expect((await store.stats('p')).documents).toBe(0);
   });
 
+  it('replaceDocument exige un índice inicializado', async () => {
+    await expect(
+      new InMemoryVectorStore().replaceDocument('p', doc, embedded(3)),
+    ).rejects.toMatchObject({
+      code: 'INVALID_ARGUMENT',
+    });
+  });
+
   it('replaceDocument rechaza otra dimensión sin tocar nada', async () => {
     const store = new InMemoryVectorStore();
     await store.initIndex('p', { embeddingModel: 'fake', dimensions: 3 });

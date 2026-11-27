@@ -7,7 +7,7 @@ import type {
   RetrievedChunk,
   SourceDocument,
 } from '../domain/types.js';
-import { DimensionMismatchError, IndexLockedError } from '../errors.js';
+import { DimensionMismatchError, IndexLockedError, InvalidArgumentError } from '../errors.js';
 import type {
   DeletedDocumentMode,
   IndexMeta,
@@ -117,11 +117,14 @@ export class InMemoryVectorStore implements VectorStore {
   ): Promise<void> {
     // Validar todo ANTES de modificar: equivale a la transacción del adaptador real.
     const meta = this.project(projectId).meta;
-    if (meta) {
-      for (const c of chunks) {
-        if (c.embedding.length !== meta.dimensions) {
-          throw new DimensionMismatchError(meta.dimensions, c.embedding.length, 'replaceDocument');
-        }
+    if (!meta) {
+      throw new InvalidArgumentError(
+        `replaceDocument: el proyecto '${projectId}' no tiene índice inicializado (initIndex)`,
+      );
+    }
+    for (const c of chunks) {
+      if (c.embedding.length !== meta.dimensions) {
+        throw new DimensionMismatchError(meta.dimensions, c.embedding.length, 'replaceDocument');
       }
     }
     this.checkDimensions(chunks);

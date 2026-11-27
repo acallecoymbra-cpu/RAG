@@ -15,12 +15,12 @@
     "dist"
   ],
   "dependencies": {
-    "@qakb/core": "workspace:*"
+    "@qakb/core": "workspace:*",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@testcontainers/postgresql": "12.2.2",
-    "node-pg-migrate": "9.0.0",
-    "pg": "8.23.1",
-    "@types/pg": "8.23.1"
+    "@types/pg": "8.23.1",
+    "node-pg-migrate": "9.0.0"
   }
 }
