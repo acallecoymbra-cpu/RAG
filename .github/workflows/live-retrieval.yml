@@ -1,0 +1,74 @@
+name: Recuperación con embedder real (Ollama)
+
+# Aceptación de la etapa 6 con un embedder REAL y local (docs/runbooks/embedder-local.md, ADR 0009):
+# Ollama + bge-m3 (multilingüe, 1024 dimensiones), sin claves ni APIs externas.
+# - manual (workflow_dispatch);
+# - semanal (lunes 05:00 UTC);
+# - en los PR que tocan la recuperación, los embeddings o el almacén.
+# Coste estimado: ~5-8 min la primera vez (imagen + modelo de ~1,2 GB); con la caché del modelo,
+# ~3-4 min.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 5 * * 1'
+  pull_request:
+    paths:
+      - 'packages/retrieval/**'
+      - 'packages/embeddings/**'
+      - 'packages/store/**'
+      - '.github/workflows/live-retrieval.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-retrieval-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OLLAMA_IMAGE: ollama/ollama:0.40.17
+  OLLAMA_MODEL: bge-m3
+
+jobs:
+  live:
+    name: búsqueda híbrida con bge-m3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # La caché se restaura ANTES de arrancar Ollama (por eso es un paso y no un service container).
+      - name: Caché del modelo
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.ollama
+          key: ollama-${{ env.OLLAMA_IMAGE }}-${{ env.OLLAMA_MODEL }}
+
+      - name: Arrancar Ollama y descargar el modelo
+        run: |
+          mkdir -p ~/.ollama
+          docker run -d --name ollama -v "$HOME/.ollama:/root/.ollama" -p 11434:11434 "$OLLAMA_IMAGE"
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:11434/api/version && break
+            sleep 2
+          done
+          docker exec ollama ollama pull "$OLLAMA_MODEL"
+
+      - name: Test en vivo (Postgres propio con testcontainers)
+        env:
+          QAKB_LIVE_OLLAMA_URL: http://localhost:11434
+          QAKB_LIVE_OLLAMA_MODEL: ${{ env.OLLAMA_MODEL }}
+          QAKB_LIVE_OLLAMA_DIMENSIONS: '1024'
+        run: pnpm exec vitest run --project live apps/cli/src/search.live.test.ts
+
+      # Ollama escribe como root: sin esto, actions/cache no puede guardar la carpeta.
+      - name: Permisos de la caché
+        if: always()
+        run: sudo chown -R "$USER:$USER" ~/.ollama
