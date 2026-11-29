@@ -18,6 +18,26 @@ function declaredNames(text: string): string[] {
     .sort();
 }
 
+/**
+ * Variables secretas (`*_API_KEY`, `*_TOKEN`, `*_SECRET`, `*_PASSWORD`) que tienen VALOR en
+ * `.env.example`. Devuelve solo NOMBRES: el valor se evalúa aquí dentro (vacío o no) y nunca sale de
+ * esta función, ni en el resultado ni en el mensaje de fallo del test.
+ */
+const SECRET_NAME = /(?:_API_KEY|_TOKEN|_SECRET|_PASSWORD)$/;
+
+function secretNamesWithValue(text: string): string[] {
+  return text.split(/\r?\n/).flatMap((line) => {
+    const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/.exec(line);
+    const name = m?.[1];
+    if (name === undefined || !SECRET_NAME.test(name)) return [];
+    const value = (m?.[2] ?? '')
+      .replace(/(^|\s+)#.*$/, '')
+      .trim()
+      .replace(/^(['"])(.*)\1$/, '$2');
+    return value === '' ? [] : [name];
+  });
+}
+
 describe('.env.example', () => {
   it('existe en la raíz del repo', () => {
     expect(existsSync(file)).toBe(true);
@@ -31,5 +51,22 @@ describe('.env.example', () => {
       sobranEnExample: inExample.filter((n) => !inSchema.includes(n)),
       duplicadas: inExample.filter((n, i) => inExample.indexOf(n) !== i),
     }).toEqual({ faltanEnExample: [], sobranEnExample: [], duplicadas: [] });
+  });
+
+  it('detecta secretas con valor (texto sintético, sin archivo)', () => {
+    const sample = [
+      'A_API_KEY=x1',
+      'export B_TOKEN = "abc"',
+      'C_SECRET=',
+      "D_PASSWORD=''",
+      'E_API_KEY= # comentario',
+      'DATABASE_URL=postgres://u:p@h/db',
+      '# F_API_KEY=comentada',
+    ].join('\r\n');
+    expect(secretNamesWithValue(sample)).toEqual(['A_API_KEY', 'B_TOKEN']);
+  });
+
+  it('las variables secretas no tienen valor (si falla, solo nombra la variable)', () => {
+    expect(secretNamesWithValue(readFileSync(file, 'utf8'))).toEqual([]);
   });
 });

@@ -26,13 +26,21 @@ describe('env-example.test.ts solo lee .env.example', () => {
 
   it('solo lee el archivo de la constante `file`', () => {
     const reads = [...guarded.matchAll(/readFileSync\(([^,)]+)/g)].map((m) => m[1]);
-    expect(reads).toEqual(['file']);
+    expect(reads.length).toBeGreaterThan(0);
+    expect([...new Set(reads)]).toEqual(['file']);
     const fsImports = /import \{([^}]+)\} from 'node:fs'/.exec(guarded)?.[1];
     expect(fsImports?.split(',').map((s) => s.trim())).toEqual(['existsSync', 'readFileSync']);
   });
 
   it('el test no imprime el contenido: solo compara nombres de variables', () => {
     expect(guarded).not.toMatch(/console\.|process\.stdout/);
-    expect(guarded).toMatch(/declaredNames\(readFileSync\(file, 'utf8'\)\)/);
+    // El contenido solo entra en las dos funciones que devuelven NOMBRES.
+    const consumers = [...guarded.matchAll(/(\w+)\(readFileSync\(file, 'utf8'\)\)/g)].map(
+      (m) => m[1],
+    );
+    expect([...new Set(consumers)].sort()).toEqual(['declaredNames', 'secretNamesWithValue']);
+    expect(guarded.match(/readFileSync\(file/g)?.length).toBe(consumers.length);
+    // La comprobación de valores devuelve el nombre, nunca el valor.
+    expect(guarded).toMatch(/return value === '' \? \[\] : \[name\];/);
   });
 });
