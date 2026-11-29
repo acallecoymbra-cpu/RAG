@@ -6,6 +6,7 @@ import {
   documentHash,
   documentId,
   formatIssuePath,
+  maskerProtectedPatterns,
   type LoadedProject,
   type Metadata,
   type PiiKind,
@@ -89,7 +90,7 @@ export function connectorFor(source: SourceConfig, projectDir: string): SourceCo
 export function defaultMaskerFor(source: SourceConfig, config: ProjectConfig): PiiMasker {
   return new RuleBasedPiiMasker({
     detectors: source.pii.detectors,
-    protectedPatterns: config.pii.protectedPatterns,
+    protectedPatterns: maskerProtectedPatterns(config),
     personLabels: config.pii.personLabels,
   });
 }

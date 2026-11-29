@@ -1,6 +1,7 @@
 import * as z from 'zod';
 
 import { ClassificationSchema, ProjectIdSchema, SourceTypeSchema } from '../domain/types.js';
+import type { IdPattern } from '../domain/ref-ids.js';
 import type { Profile } from '../env.js';
 import { ConfigError } from '../errors.js';
 import { formatIssuePath } from '../validation.js';
@@ -51,14 +52,21 @@ const PiiSchema = z
   .meta({ description: 'Enmascarado de datos personales de esta fuente.' });
 
 /**
- * Identificadores del dominio de QA que el enmascarado NUNCA toca (ADR 0005). Un dato personal
- * solo se respeta si queda ENTERO dentro de una de estas coincidencias.
+ * Identificadores de QA por defecto (project.yaml `ids.patterns`, ADR 0008): claves de ticket, test
+ * case, story o bug (TC-45, US-12, BUG-123) y referencias con almohadilla (#231). Son la única fuente
+ * de verdad de "qué es un ID": el enmascarado no los toca y la búsqueda por ID los usa.
+ */
+export const DEFAULT_ID_PATTERNS: readonly IdPattern[] = [
+  { pattern: '\\b[A-Z][A-Z0-9]{1,9}-\\d+\\b' },
+  { pattern: '#\\d+\\b' },
+];
+
+/**
+ * Otros valores del dominio de QA que el enmascarado NUNCA toca y que NO son IDs (ADR 0005): montos,
+ * fechas y versiones. Un dato personal solo se respeta si queda ENTERO dentro de una coincidencia de
+ * estos patrones o de `ids.patterns`.
  */
 export const DEFAULT_PROTECTED_PATTERNS = [
-  // Claves de ticket / test case / story / bug: TC-45, US-12, BUG-123, QA-1024…
-  '\\b[A-Z][A-Z0-9]{1,9}-\\d+\\b',
-  // Referencias con almohadilla: #231
-  '#\\d+\\b',
   // Montos con moneda: 5.000 €, 1,250.00 USD, € 30, $15
   '(?:[€$£]\\s?\\d[\\d.,]*|\\b\\d[\\d.,]*\\s?(?:€|EUR|USD|GBP|\\$|£))',
   // Fechas: 2026-11-27, 2026-11-27T10:00:00Z, 27/11/2026
@@ -97,7 +105,7 @@ const ProjectPiiSchema = z
       .default([...DEFAULT_PROTECTED_PATTERNS])
       .meta({
         description:
-          'Expresiones regulares de identificadores de QA que nunca se enmascaran (IDs de test case, bug, story, ticket, montos, fechas, versiones). Sustituye a la lista por defecto.',
+          'Expresiones regulares de valores de QA que nunca se enmascaran y que no son IDs (montos, fechas, versiones). Los IDs se declaran en ids.patterns y también se protegen. Sustituye a la lista por defecto.',
       }),
     personFields: z.array(z.string().min(1)).default([]).meta({
       description:
@@ -112,6 +120,49 @@ const ProjectPiiSchema = z
       }),
   })
   .meta({ description: 'Reglas de PII comunes a todas las fuentes del proyecto.' });
+
+const IdPatternSchema = z
+  .strictObject({
+    pattern: RegexPatternSchema.meta({
+      description: 'Expresión regular del ID (sin delimitadores; se compila con los flags gu).',
+    }),
+    canonical: z.string().min(1).max(100).optional().meta({
+      description:
+        'Forma canónica con referencias a grupos: con pattern "#(\\d+)\\b" y canonical "BUG-$1", «#231» se indexa y se busca como BUG-231.',
+    }),
+  })
+  .superRefine((value, ctx) => {
+    if (value.canonical === undefined) return;
+    let groups: number;
+    try {
+      groups = (new RegExp(`${value.pattern}|`, 'u').exec('')?.length ?? 1) - 1;
+    } catch {
+      return; // el error de la expresión ya lo informa `pattern`
+    }
+    for (const ref of value.canonical.matchAll(/\$(\d+)/g)) {
+      if (Number(ref[1]) > groups) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['canonical'],
+          message: `usa ${ref[0]} pero el patrón tiene ${groups} grupo(s) de captura`,
+        });
+      }
+    }
+  })
+  .meta({ description: 'Patrón de identificador de QA.' });
+
+const IdsSchema = z
+  .strictObject({
+    patterns: z
+      .array(IdPatternSchema)
+      .min(1)
+      .default([...DEFAULT_ID_PATTERNS])
+      .meta({
+        description:
+          'Qué es un ID en este proyecto (TC-45, US-8, #231…). Única fuente de verdad: el enmascarado no los toca, la indexación los guarda por fragmento y la búsqueda por ID los usa. Sustituye a la lista por defecto.',
+      }),
+  })
+  .meta({ description: 'Identificadores de QA del proyecto.' });
 
 const FieldMappingSchema = z.strictObject({
   externalId: z.string().min(1).default('id').meta({
@@ -392,6 +443,7 @@ export const ProjectConfigSchema = z
     }),
     e2e: E2eSchema.optional(),
     integrations: IntegrationsSchema.optional(),
+    ids: IdsSchema.default({ patterns: [...DEFAULT_ID_PATTERNS] }),
     pii: ProjectPiiSchema.default({
       protectedPatterns: [...DEFAULT_PROTECTED_PATTERNS],
       personFields: [],
@@ -403,6 +455,15 @@ export const ProjectConfigSchema = z
 
 export type ProjectConfig = z.output<typeof ProjectConfigSchema>;
 export type ProjectConfigInput = z.input<typeof ProjectConfigSchema>;
+
+/**
+ * Patrones que el enmascarado de PII respeta: primero los IDs (`ids.patterns`) y después el resto
+ * de valores protegidos (`pii.protectedPatterns`). Con la configuración por defecto la lista es la
+ * misma que antes de separar los IDs, así que la versión de las reglas de PII no cambia.
+ */
+export function maskerProtectedPatterns(config: ProjectConfig): string[] {
+  return [...config.ids.patterns.map((p) => p.pattern), ...config.pii.protectedPatterns];
+}
 
 /** Proveedores que envían contenido fuera de la máquina. */
 export function externalProviders(config: ProjectConfig): string[] {

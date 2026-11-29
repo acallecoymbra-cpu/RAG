@@ -801,11 +801,61 @@
       },
       "additionalProperties": false
     },
+    "ids": {
+      "default": {
+        "patterns": [
+          {
+            "pattern": "\\b[A-Z][A-Z0-9]{1,9}-\\d+\\b"
+          },
+          {
+            "pattern": "#\\d+\\b"
+          }
+        ]
+      },
+      "type": "object",
+      "properties": {
+        "patterns": {
+          "default": [
+            {
+              "pattern": "\\b[A-Z][A-Z0-9]{1,9}-\\d+\\b"
+            },
+            {
+              "pattern": "#\\d+\\b"
+            }
+          ],
+          "description": "Qué es un ID en este proyecto (TC-45, US-8, #231…). Única fuente de verdad: el enmascarado no los toca, la indexación los guarda por fragmento y la búsqueda por ID los usa. Sustituye a la lista por defecto.",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "description": "Expresión regular del ID (sin delimitadores; se compila con los flags gu)."
+              },
+              "canonical": {
+                "description": "Forma canónica con referencias a grupos: con pattern \"#(\\d+)\\b\" y canonical \"BUG-$1\", «#231» se indexa y se busca como BUG-231.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "required": [
+              "pattern"
+            ],
+            "additionalProperties": false,
+            "description": "Patrón de identificador de QA."
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "Identificadores de QA del proyecto."
+    },
     "pii": {
       "default": {
         "protectedPatterns": [
-          "\\b[A-Z][A-Z0-9]{1,9}-\\d+\\b",
-          "#\\d+\\b",
           "(?:[€$£]\\s?\\d[\\d.,]*|\\b\\d[\\d.,]*\\s?(?:€|EUR|USD|GBP|\\$|£))",
           "\\b\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z?)?\\b",
           "\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b",
@@ -823,14 +873,12 @@
       "properties": {
         "protectedPatterns": {
           "default": [
-            "\\b[A-Z][A-Z0-9]{1,9}-\\d+\\b",
-            "#\\d+\\b",
             "(?:[€$£]\\s?\\d[\\d.,]*|\\b\\d[\\d.,]*\\s?(?:€|EUR|USD|GBP|\\$|£))",
             "\\b\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z?)?\\b",
             "\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b",
             "(?:\\bv|\\bversi[oó]n\\s+|\\bversion\\s+|@)\\d{1,4}(?:\\.\\d{1,4}){1,3}\\b"
           ],
-          "description": "Expresiones regulares de identificadores de QA que nunca se enmascaran (IDs de test case, bug, story, ticket, montos, fechas, versiones). Sustituye a la lista por defecto.",
+          "description": "Expresiones regulares de valores de QA que nunca se enmascaran y que no son IDs (montos, fechas, versiones). Los IDs se declaran en ids.patterns y también se protegen. Sustituye a la lista por defecto.",
           "type": "array",
           "items": {
             "type": "string",

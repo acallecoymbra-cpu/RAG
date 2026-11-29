@@ -11,6 +11,7 @@ import { parseOrThrow } from '../validation.js';
 import { PROJECT_JSON_SCHEMA_PATH, projectJsonSchemaText } from './json-schema.js';
 import { interpolateEnv, loadProjectConfig } from './load-project.js';
 import {
+  DEFAULT_ID_PATTERNS,
   DEFAULT_PROTECTED_PATTERNS,
   ProjectConfigSchema,
   assertProjectSecrets,
@@ -18,6 +19,7 @@ import {
   missingSecrets,
   requiredSecrets,
   externalProviders,
+  maskerProtectedPatterns,
   type ProjectConfigInput,
 } from './project.js';
 
@@ -133,6 +135,7 @@ describe('esquema: estructura y valores por defecto', () => {
       fields: { externalId: 'id', title: 'title' },
     });
     expect(config.pii.protectedPatterns).toEqual([...DEFAULT_PROTECTED_PATTERNS]);
+    expect(config.ids.patterns).toEqual([...DEFAULT_ID_PATTERNS]);
     expect(config.pii.personFields).toEqual([]);
     expect(config.pii.personLabels).toEqual(['Cliente', 'Titular', 'Customer', 'Account holder']);
     expect(config.retrieval).toMatchObject({ topK: 10, candidates: 50, rrfK: 60, budget: {} });
@@ -258,6 +261,43 @@ describe('pii del proyecto y clasificación', () => {
     expect(error.issues).toEqual([
       'pii.protectedPatterns[1]: no es una expresión regular válida',
       'pii.protectedPatterns[2]: contiene un cuantificador anidado (riesgo de ReDoS); simplifica el patrón',
+    ]);
+  });
+
+  it('ids.patterns: regex válida y la forma canónica solo usa grupos existentes', () => {
+    const error = configError(() =>
+      parseOrThrow(
+        ProjectConfigSchema,
+        {
+          ...minimal(),
+          ids: {
+            patterns: [
+              { pattern: String.raw`#(\d+)\b`, canonical: 'BUG-$1' },
+              { pattern: String.raw`#\d+`, canonical: 'BUG-$1' },
+              { pattern: '([a-z' },
+            ],
+          },
+        },
+        'x',
+      ),
+    );
+    expect(error.issues).toEqual([
+      'ids.patterns[1].canonical: usa $1 pero el patrón tiene 0 grupo(s) de captura',
+      'ids.patterns[2].pattern: no es una expresión regular válida',
+    ]);
+  });
+
+  it('el enmascarado protege IDs + valores; con los valores por defecto la lista es la de la etapa 3', () => {
+    // Regresión: separar ids.patterns de pii.protectedPatterns no cambia la lista que recibe el
+    // enmascarador (ni, por tanto, su versión ni los hashes de los documentos ya indexados).
+    const config = ProjectConfigSchema.parse(minimal());
+    expect(maskerProtectedPatterns(config)).toEqual([
+      String.raw`\b[A-Z][A-Z0-9]{1,9}-\d+\b`,
+      String.raw`#\d+\b`,
+      String.raw`(?:[€$£]\s?\d[\d.,]*|\b\d[\d.,]*\s?(?:€|EUR|USD|GBP|\$|£))`,
+      String.raw`\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z?)?\b`,
+      String.raw`\b\d{1,2}/\d{1,2}/\d{2,4}\b`,
+      String.raw`(?:\bv|\bversi[oó]n\s+|\bversion\s+|@)\d{1,4}(?:\.\d{1,4}){1,3}\b`,
     ]);
   });
 

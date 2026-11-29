@@ -53,7 +53,15 @@ e2e:
   baseUrl: http://localhost:4173
   allowlist: [http://localhost:4173]
 
-# PII: identificadores protegidos por defecto (TC-45, #231, BUG-123, montos, fechas, versiones).
+# Qué es un ID (única fuente de verdad: PII, indexación y búsqueda por ID). En este proyecto «#231»
+# siempre es un bug: se indexa y se busca como BUG-231.
+ids:
+  patterns:
+    - pattern: '\b[A-Z][A-Z0-9]{1,9}-\d+\b'
+    - pattern: '#(\d+)\b'
+      canonical: 'BUG-$1'
+
+# PII: valores protegidos por defecto (montos, fechas, versiones) además de los IDs de arriba.
 # Los campos reporter y assignee del front-matter contienen nombres de persona.
 pii:
   personFields: [reporter, assignee]

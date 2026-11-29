@@ -1,4 +1,9 @@
-import { DEFAULT_PROTECTED_PATTERNS, PiiKindSchema, type PiiKind } from '@qakb/core';
+import {
+  DEFAULT_ID_PATTERNS,
+  DEFAULT_PROTECTED_PATTERNS,
+  PiiKindSchema,
+  type PiiKind,
+} from '@qakb/core';
 import { describe, expect, it } from 'vitest';
 
 import { RuleBasedPiiMasker } from './rule-based-masker.js';
@@ -13,7 +18,10 @@ const NIE = 'X1234567L';
 const masker = (overrides: Partial<{ detectors: PiiKind[]; protectedPatterns: string[] }> = {}) =>
   new RuleBasedPiiMasker({
     detectors: overrides.detectors ?? PiiKindSchema.options,
-    protectedPatterns: overrides.protectedPatterns ?? [...DEFAULT_PROTECTED_PATTERNS],
+    protectedPatterns: overrides.protectedPatterns ?? [
+      ...DEFAULT_ID_PATTERNS.map((p) => p.pattern),
+      ...DEFAULT_PROTECTED_PATTERNS,
+    ],
     personLabels: ['Cliente', 'Titular', 'Customer'],
   });
 

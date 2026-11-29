@@ -51,6 +51,7 @@ export {
   type VoyageModel,
 } from './config/embedding-models.js';
 export {
+  DEFAULT_ID_PATTERNS,
   DEFAULT_PROTECTED_PATTERNS,
   PiiKindSchema,
   ProjectConfigSchema,
@@ -60,9 +61,18 @@ export {
   requiredSecrets,
   type RequiredSecret,
   externalProviders,
+  maskerProtectedPatterns,
   type ProjectConfig,
   type ProjectConfigInput,
 } from './config/project.js';
+export {
+  MAX_QUERY_IDS,
+  REF_IDS_VERSION,
+  chunkRefIds,
+  createIdExtractor,
+  type IdExtractor,
+  type IdPattern,
+} from './domain/ref-ids.js';
 export {
   interpolateEnv,
   loadProjectConfig,
