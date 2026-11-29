@@ -2,6 +2,7 @@ import * as z from 'zod';
 
 import { ClassificationSchema, ProjectIdSchema, SourceTypeSchema } from '../domain/types.js';
 import type { Profile } from '../env.js';
+import { ConfigError } from '../errors.js';
 import { formatIssuePath } from '../validation.js';
 import {
   KNOWN_EMBEDDING_MODELS,
@@ -531,4 +532,72 @@ export function checkProjectRules(config: ProjectConfig, profile: Profile): stri
   }
 
   return issues;
+}
+
+/** Variable de entorno que un proyecto necesita por su configuración, y por qué. */
+export interface RequiredSecret {
+  readonly env: string;
+  /** Ruta del campo de project.yaml que la exige (`embedder.apiKeyEnv`). */
+  readonly field: string;
+  readonly reason: string;
+}
+
+/**
+ * Claves que exige la configuración de un proyecto: las del embedder y el LLM externos (y la del
+ * embedder local si se declara). Las claves son opcionales en el esquema de entorno; solo son
+ * obligatorias si el proyecto usa ese proveedor.
+ */
+export function requiredSecrets(config: ProjectConfig): RequiredSecret[] {
+  const out: RequiredSecret[] = [];
+  const e = config.embedder;
+  if (e.provider === 'voyage' || e.provider === 'openai') {
+    out.push({
+      env: e.apiKeyEnv,
+      field: 'embedder.apiKeyEnv',
+      reason: `embedder.provider es ${e.provider}`,
+    });
+  } else if (e.provider === 'local' && e.apiKeyEnv) {
+    out.push({
+      env: e.apiKeyEnv,
+      field: 'embedder.apiKeyEnv',
+      reason: 'el embedder local declara apiKeyEnv',
+    });
+  }
+  if (config.llm?.provider === 'anthropic') {
+    out.push({
+      env: config.llm.apiKeyEnv,
+      field: 'llm.apiKeyEnv',
+      reason: 'llm.provider es anthropic',
+    });
+  }
+  return out;
+}
+
+/** Variables exigidas por el proyecto que faltan en el entorno (solo nombres, nunca valores). */
+export function missingSecrets(
+  config: ProjectConfig,
+  env: Readonly<Record<string, string | undefined>>,
+): RequiredSecret[] {
+  return requiredSecrets(config).filter((s) => !env[s.env]);
+}
+
+/**
+ * Falla con un `ConfigError` claro si falta alguna clave que el proyecto necesita. Se llama al
+ * cargar un proyecto para un comando que va a usar los proveedores (ingesta con escritura,
+ * búsqueda, contextualización).
+ */
+export function assertProjectSecrets(
+  config: ProjectConfig,
+  env: Readonly<Record<string, string | undefined>>,
+): void {
+  const missing = missingSecrets(config, env);
+  if (missing.length === 0) return;
+  const issues = missing.map((s) => `${s.env}: es obligatoria porque ${s.reason} (${s.field})`);
+  throw new ConfigError(
+    [
+      `Faltan claves para el proyecto '${config.id}' (defínelas en el entorno o en .env):`,
+      ...issues.map((i) => `  - ${i}`),
+    ].join('\n'),
+    issues,
+  );
 }

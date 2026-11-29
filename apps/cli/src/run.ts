@@ -12,6 +12,8 @@ import {
   BaseEnvSchema,
   ConfigError,
   ProfileSchema,
+  assertProjectSecrets,
+  missingSecrets,
   externalProviders,
   loadEnv,
   loadProjectConfig,
@@ -188,6 +190,14 @@ async function doctor(
   );
 
   let ok = true;
+  const missing = missingSecrets(project.config, env);
+  if (missing.length > 0) {
+    ok = false;
+    for (const m of missing)
+      io.err(`✗ Falta ${m.env}: es obligatoria porque ${m.reason} (${m.field}).`);
+  } else if (project.config.embedder.provider !== 'fake') {
+    io.out('✓ Claves de los proveedores configurados presentes.');
+  }
   const handle = (context.openStore ?? defaultOpenStore)(databaseUrl(project.config, env));
   try {
     let health: DatabaseHealth;
@@ -211,7 +221,7 @@ async function doctor(
         `✓ Base de datos: conectada; vector ${vector}, unaccent ${unaccent}; esquema del índice presente.`,
       );
     }
-    if (!ok) return 1;
+    if (!vector || !unaccent || health.missingTables.length > 0) return 1;
 
     const store = handle.store;
     const id = project.config.id;
@@ -304,6 +314,11 @@ async function ingest(
   const { config } = project;
 
   const wantsContext = Object.values(config.chunking).some((c) => c.contextualize);
+  // Las claves se exigen solo si el comando va a usar los proveedores (no en un dry-run simple).
+  if (!values['dry-run']) assertProjectSecrets(config, env);
+  else if (values.contextualize && wantsContext && config.llm?.provider === 'anthropic') {
+    assertProjectSecrets({ ...config, embedder: { provider: 'fake', dimensions: 1 } }, env);
+  }
   let contextualizer: LlmContextualizer | undefined;
   if (values.contextualize && wantsContext && config.llm) {
     contextualizer = new LlmContextualizer({

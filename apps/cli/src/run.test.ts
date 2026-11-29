@@ -95,7 +95,7 @@ describe('qakb doctor --project', () => {
     const mem = memoryStore();
     const code = await run(
       ['doctor', '--project', 'demo-bank'],
-      { ...env, QAKB_PROFILE: profile },
+      { ...env, QAKB_PROFILE: profile, VOYAGE_API_KEY: 'pa-test' },
       t,
       { projectsDir, openStore: () => mem.handle },
     );
@@ -105,12 +105,26 @@ describe('qakb doctor --project', () => {
       `✓ Proyecto 'demo-bank' válido en el perfil ${profile}: 6 fuentes, embedder voyage (1024 dimensiones), proveedores externos: embedder voyage.`,
     );
     expect(t.outLines.slice(2)).toEqual([
+      '✓ Claves de los proveedores configurados presentes.',
       '✓ Base de datos: conectada; vector 0.8.7, unaccent 1.1; esquema del índice presente.',
       '⚠ Índice: el proyecto aún no se ha indexado (modelo configurado voyage:voyage-4@1024).',
       '  Documentos 0 · chunks 0',
       '⚠ Última indexación: ninguna.',
     ]);
     expect(mem.isClosed()).toBe(true);
+  });
+
+  it('sin la clave del embedder configurado, doctor lo marca como error', async () => {
+    const t = io();
+    expect(
+      await run(['doctor', '--project', 'demo-bank'], env, t, {
+        projectsDir,
+        openStore: () => memoryStore().handle,
+      }),
+    ).toBe(1);
+    expect(t.errLines[0]).toBe(
+      '✗ Falta VOYAGE_API_KEY: es obligatoria porque embedder.provider es voyage (embedder.apiKeyEnv).',
+    );
   });
 
   it('falla si faltan extensiones o tablas, o si no conecta', async () => {
@@ -156,11 +170,16 @@ describe('qakb doctor --project', () => {
       counters: { added: 1, updated: 0, deleted: 0, unchanged: 0, failed: 0 },
       errors: [],
     });
-    const code = await run(['doctor', '--project', 'demo-bank'], env, t, {
-      projectsDir,
-      openStore: () => mem.handle,
-      now: () => new Date(Date.now() + 3 * 3600_000),
-    });
+    const code = await run(
+      ['doctor', '--project', 'demo-bank'],
+      { ...env, VOYAGE_API_KEY: 'k' },
+      t,
+      {
+        projectsDir,
+        openStore: () => mem.handle,
+        now: () => new Date(Date.now() + 3 * 3600_000),
+      },
+    );
     expect(code).toBe(1);
     expect(t.errLines[0]).toContain('✗ Índice: creado con local:bge@768 (768 dimensiones)');
     expect(t.errLines[1]).toMatch(/^✗ Última indexación: failed hace 3 h \(añadidos 1,/);
@@ -319,7 +338,9 @@ describe('qakb ingest (escritura, almacén en memoria)', () => {
         new FakeEmbedder({ dimensions: 1024, modelId: 'voyage:voyage-4@1024' }),
     };
     const first = io();
-    expect(await run(['ingest', '--project', 'demo-bank'], env, first, ctx)).toBe(0);
+    expect(
+      await run(['ingest', '--project', 'demo-bank'], { ...env, VOYAGE_API_KEY: 'k' }, first, ctx),
+    ).toBe(0);
     expect(first.outLines[0]).toBe(
       "Indexación del proyecto 'demo-bank' (perfil dev, voyage:voyage-4@1024):",
     );
@@ -327,12 +348,14 @@ describe('qakb ingest (escritura, almacén en memoria)', () => {
       '  añadidos 97 · actualizados 0 · borrados 0 · sin cambios 0 · fallidos 0',
     );
     const second = io();
-    await run(['ingest', '--project', 'demo-bank'], env, second, ctx);
+    await run(['ingest', '--project', 'demo-bank'], { ...env, VOYAGE_API_KEY: 'k' }, second, ctx);
     expect(second.outLines[1]).toBe(
       '  añadidos 0 · actualizados 0 · borrados 0 · sin cambios 97 · fallidos 0',
     );
     const doctor = io();
-    expect(await run(['doctor', '--project', 'demo-bank'], env, doctor, ctx)).toBe(0);
+    expect(
+      await run(['doctor', '--project', 'demo-bank'], { ...env, VOYAGE_API_KEY: 'k' }, doctor, ctx),
+    ).toBe(0);
     expect(doctor.outLines).toContain(
       '✓ Índice: voyage:voyage-4@1024 (1024 dimensiones), coincide con la configuración.',
     );
@@ -350,6 +373,8 @@ describe('qakb ingest (escritura, almacén en memoria)', () => {
         openStore: () => memoryStore().handle,
       }),
     ).toBe(1);
-    expect(t.errLines[0]).toContain('VOYAGE_API_KEY: es obligatoria');
+    expect(t.errLines[0]).toContain(
+      'VOYAGE_API_KEY: es obligatoria porque embedder.provider es voyage (embedder.apiKeyEnv)',
+    );
   });
 });

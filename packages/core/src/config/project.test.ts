@@ -13,7 +13,10 @@ import { interpolateEnv, loadProjectConfig } from './load-project.js';
 import {
   DEFAULT_PROTECTED_PATTERNS,
   ProjectConfigSchema,
+  assertProjectSecrets,
   checkProjectRules,
+  missingSecrets,
+  requiredSecrets,
   externalProviders,
   type ProjectConfigInput,
 } from './project.js';
@@ -167,6 +170,63 @@ describe('esquema: estructura y valores por defecto', () => {
     expect(problems({ ...minimal(), id: 'Mi Proyecto' })).not.toEqual([]);
     expect(problems({ ...minimal(), languages: ['spanish'] })).toEqual([
       'debe ser un código ISO 639-1',
+    ]);
+  });
+});
+
+describe('claves exigidas por el proyecto (opcionales en el entorno)', () => {
+  const withProviders = (embedder: unknown, llm?: unknown) =>
+    ProjectConfigSchema.parse({ ...minimal(), embedder, ...(llm ? { llm } : {}) });
+
+  it('solo se exigen las de los proveedores configurados', () => {
+    expect(requiredSecrets(ProjectConfigSchema.parse(minimal()))).toEqual([]);
+    expect(requiredSecrets(withProviders({ provider: 'fake' }, { provider: 'fake' }))).toEqual([]);
+    expect(
+      requiredSecrets(withProviders({ provider: 'voyage' }, { provider: 'anthropic' })).map(
+        (s) => s.env,
+      ),
+    ).toEqual(['VOYAGE_API_KEY', 'ANTHROPIC_API_KEY']);
+    expect(
+      requiredSecrets(
+        withProviders({
+          provider: 'openai',
+          model: 'text-embedding-3-small',
+          dimensions: 512,
+          apiKeyEnv: 'MI_CLAVE',
+        }),
+      ),
+    ).toEqual([
+      { env: 'MI_CLAVE', field: 'embedder.apiKeyEnv', reason: 'embedder.provider es openai' },
+    ]);
+    expect(
+      requiredSecrets(
+        withProviders({
+          provider: 'local',
+          baseUrl: 'http://x',
+          model: 'm',
+          dimensions: 8,
+          apiKeyEnv: 'TEI_KEY',
+        }),
+      ).map((s) => s.env),
+    ).toEqual(['TEI_KEY']);
+  });
+
+  it('assertProjectSecrets explica qué falta y por qué, sin valores', () => {
+    const config = withProviders({ provider: 'voyage' }, { provider: 'anthropic' });
+    const error = configError(() =>
+      assertProjectSecrets(config, { ANTHROPIC_API_KEY: 'sk-secreta' }),
+    );
+    expect(error.issues).toEqual([
+      'VOYAGE_API_KEY: es obligatoria porque embedder.provider es voyage (embedder.apiKeyEnv)',
+    ]);
+    expect(error.message).toContain("Faltan claves para el proyecto 'p'");
+    expect(error.message).not.toContain('sk-secreta');
+    expect(() =>
+      assertProjectSecrets(config, { VOYAGE_API_KEY: 'k', ANTHROPIC_API_KEY: 'k' }),
+    ).not.toThrow();
+    expect(missingSecrets(config, { VOYAGE_API_KEY: '' }).map((s) => s.env)).toEqual([
+      'VOYAGE_API_KEY',
+      'ANTHROPIC_API_KEY',
     ]);
   });
 });
