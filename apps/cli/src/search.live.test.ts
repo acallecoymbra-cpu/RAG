@@ -117,6 +117,15 @@ describe.skipIf(!ollamaUrl)(
         );
         const found = result.results.map((r) => r.document?.externalId);
         console.info(`[live] top ${found.length}: ${found.join(', ')}`);
+        // Diagnóstico: posición de cada documento esperado en cada vía y en la fusión.
+        for (const id of ['RN-001', 'BUG-231', 'TC-45']) {
+          const pos = (list: readonly { document?: { externalId: string } }[]) =>
+            list.findIndex((r) => r.document?.externalId === id) + 1 || '-';
+          const c = result.explain.candidates;
+          console.info(
+            `[live] ${id}: vectorial ${pos(c.vector)} · léxica ${pos(c.lexical)} · fusión ${pos(result.explain.fused)}`,
+          );
+        }
         expect(result.ids).toEqual([]);
         expect(result.degraded).toEqual([]);
         expect(result.explain.candidates.vector.length).toBeGreaterThan(0);
