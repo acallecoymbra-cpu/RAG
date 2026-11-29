@@ -1,7 +1,7 @@
 # PROGRESS — QA Knowledge Agent
 
-**Etapa actual:** 5 cerrada (embeddings, pgvector e indexación incremental). A la espera de la instrucción de la etapa 6.
-**Última actualización:** 2026-11-27
+**Etapa actual:** 6 implementada (recuperación híbrida, RRF, reranking y contexto con citas). Pendiente: verificación con embedder real (Ollama) y documentos de cierre.
+**Última actualización:** 2026-11-29
 
 ## Hecho
 
@@ -125,24 +125,51 @@
   - `doctor` en verde con **102** chunks.
 - Documentación: ADR 0007, README, `CLAUDE.md` §7, `docs/architecture.md`, informe y guía de estudio de la etapa 5.
 
+### Etapa 6 — Recuperación híbrida, RRF, reranking y citas
+
+- **Ajustes previos (punto 0):**
+  - freno contra borrados masivos (`store.maxDeleteRatio`, `--allow-mass-delete`, `MASS_DELETE_BLOCKED`);
+  - cobertura combinada unit + integración en CI con umbral por paquete (`pnpm test:coverage`, ADR 0008): `store` **93,7 %**;
+  - test de `Retry-After` ante un 429;
+  - hook pre-push versionado con `pnpm test`, comprobado en un clon limpio;
+  - claves de proveedores opcionales en el entorno y exigidas solo si el proyecto las usa;
+  - test que impide valores en las variables secretas de `.env.example`; existe porque GitHub bloqueó un push con claves reales que nunca llegaron al remoto.
+- **`ids.patterns` con forma canónica:** única definición de ID (PII, indexación y búsqueda). demo-bank declara `#(\d+)` → `BUG-$1`.
+- **Migración 0003:**
+  - `chunks.ref_ids` (`text[]` con GIN) y búsqueda exacta `searchIds`, que pone primero el propio documento;
+  - `documents.pipeline_version`: cambiar el código de chunking/IDs o la configuración que afecta a un tipo reprocesa sus documentos.
+- **Búsqueda léxica:** stopwords es/en versionadas (`stop-v1`), términos en OR como lexemas citados y `ts_rank_cd`. La story «Como cliente quiero transferir dinero entre mis cuentas» devuelve resultados.
+- **Vía vectorial:** `ef_search` ≥ candidatos por consulta (40..1000) y escaneo iterativo. Test con un proyecto del **5 %** de los chunks: devuelve los **50** pedidos; el control sin la corrección devuelve menos.
+- **`@qakb/retrieval`:**
+  - filtros obligatorios (proyecto; `deprecated` fuera) y opcionales (tipos, tags, módulo);
+  - tres vías en paralelo y fusión RRF (k = 60) con desempate por `chunkId`;
+  - prioridad por ID, rerank opcional, deduplicación por documento, presupuesto por tipo con relleno y límite de tokens;
+  - expansión con LLM y caché (desactivada por defecto);
+  - degradación con `degraded` y aviso en el log; `RETRIEVAL_FAILED` solo si fallan todas las vías;
+  - `formatContext`: DATOS NO CONFIABLES con nonce aleatorio por respuesta, delimitadores neutralizados dentro del contenido, citas y resumen de tipos.
+- **Rerankers:** Voyage (`rerank-2.5`) y TEI local (`/rerank`, lotes de **32**) en `@qakb/embeddings`; desactivado por defecto.
+- **CLI:** `qakb search --project <id> "…" [--explain] [--type] [--tag] [--module] [--include-deprecated] [--top-k]`.
+- **Mini golden set:** `projects/demo-bank/golden/mini.yaml`, **7** consultas en integración con FakeEmbedder (vías léxica y por ID).
+- **Embedder real local:** test en vivo con Ollama `bge-m3`, runbook `docs/runbooks/embedder-local.md` y workflow `live-retrieval.yml` (manual, semanal y en PR de retrieval/embeddings/store).
+- **Documentación:** ADR 0008 y 0009.
+
 ## Pendiente
 
-- Etapa 6: recuperación híbrida, RRF, reranking y citas.
-- **`.env.example` y las claves de proveedores (`ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`, `OPENAI_API_KEY`):** el LLM de Anthropic lee su clave de `llm.apiKeyEnv` (por defecto `ANTHROPIC_API_KEY`). Esa variable no está en `BaseEnvSchema` ni en `.env.example`. Decisión pendiente del humano: documentarla en `.env.example` (el agente no puede editarlo) y añadirla al esquema como opcional.
-- **`pnpm verify` completo:** el clasificador de permisos bloquea su ejecución por el agente desde la etapa 3, aunque el humano lo autorizó. Hasta que se añada una regla de permisos, el agente ejecuta los pasos por separado sin `env-example.test.ts` (con la lista de archivos como evidencia) y el humano ejecuta `pnpm verify` al cerrar.
+- Etapa 6: ejecutar el test en vivo con Ollama, el informe de cierre y la guía de estudio.
+- Etapa 9: evaluación completa (recall@k, MRR, nDCG) con embedder real; reranker TEI local medido contra Voyage.
 
 ## Deuda técnica
 
 - `typescript` fijado en **6.0.3**: typescript-eslint 8.74 solo soporta TS < 6.1. Se sube cuando typescript-eslint soporte TS ≥ 6.1 o 7.
 - `minimumReleaseAgeExclude: eslint-config-prettier@10.1.9` en `pnpm-workspace.yaml`. La versión se publicó el **2026-11-27 08:39 UTC** (`npm view eslint-config-prettier time`). El repo no fija `minimumReleaseAge`, así que aplica el valor por defecto de pnpm 12, que **no está verificado**. Revisar el **2026-12-04**: quitar la excepción y comprobar que `pnpm install --frozen-lockfile` sigue funcionando.
 - El workflow de CI no tiene lint de sintaxis propio (actionlint). Se valorará en la etapa 10 junto con las demás plantillas.
-- Embeddings de OpenAI y modelo de rerank de Voyage sin verificar (ADR 0004): se verificarán al implementar sus adaptadores.
+- Embeddings de OpenAI sin verificar (ADR 0004). Rerank de Voyage verificado (`rerank-2.5`, ADR 0009); `rerank-3` no documenta soporte de español.
+- La primera ingesta tras la migración 0003 reprocesa (y vuelve a embeber) todos los documentos: `pipeline_version` vacía. Con Voyage tiene coste.
 - Más de 2000 dimensiones (`halfvec`) pendiente de decidir en la etapa 5.
 - PII: los nombres en texto libre sin etiqueta no se detectan (ADR 0005); candidato a un adaptador tipo Presidio.
 - `TestCodeConnector` solo reconoce títulos literales; un `test(variable, …)` o una plantilla con interpolación se ignora.
 - Tokens estimados sin verificar contra el tokenizador de Voyage (ADR 0006). Hay un test `live` que lo comprueba, pero solo se ejecuta con `VOYAGE_API_KEY`.
 - Límites de peticiones por minuto de Voyage y OpenAI sin verificar (ADR 0007); `requestsPerMinute` no tiene valor por defecto.
-- Búsqueda léxica básica (OR de términos + `ts_rank_cd`); se afinará en la etapa 6.
 - El prompt de contextualización repite el documento en cada chunk; prompt caching pendiente si se usa a escala.
 
 ## Riesgos abiertos
@@ -160,7 +187,7 @@
 | 3   | Ingesta, normalización, PII ✅               | 2                              | Falsos positivos o negativos de PII; AST de tests                        |
 | 4   | Chunking y contextualización ✅              | 3                              | Coste del LLM; determinismo del caché                                    |
 | 5   | Embeddings, pgvector, ingesta incremental ✅ | 2, 4                           | Convergencia tras un fallo; bloqueo por advisory lock; mezcla de modelos |
-| 6   | Recuperación híbrida y citas                 | 5                              | Calidad léxica con contenido mixto español/inglés; presupuesto por tipo  |
+| 6   | Recuperación híbrida y citas ✅              | 5                              | Calidad léxica con contenido mixto español/inglés; presupuesto por tipo  |
 | 7   | Servidor MCP `team-knowledge`                | 6                              | Cambios del SDK v2 y de la especificación 2026-07-28                     |
 | 8   | App demo, Playwright y Test Agents           | 7                              | Herramienta joven; el healer no debe relajar aserciones                  |
 | 9   | Evaluación continua                          | 6 (8 para los tests generados) | Tamaño del golden set; coste del embedder real                           |

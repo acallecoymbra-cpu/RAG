@@ -119,6 +119,23 @@ pnpm qakb doctor --project demo-bank # conexión, extensiones, modelo del índic
 - **Seguro ante fallos:** cada documento se guarda en su propia transacción; si se corta, la siguiente ejecución completa lo pendiente. Dos ingestas del mismo proyecto a la vez: la segunda falla con `INDEX_LOCKED`.
 - **Documentos borrados en la fuente:** se eliminan (o se marcan con `store.deletedDocuments: tombstone`). Nunca se borra nada con `--since` ni si la ingesta tuvo errores.
 
+### Búsqueda (etapa 6)
+
+```bash
+pnpm qakb search --project demo-bank "Como cliente quiero transferir dinero a otra persona"
+pnpm qakb search --project demo-bank "#231" --explain          # vías, fusión RRF y postproceso
+pnpm qakb search --project demo-bank "límite" --type business_rule --include-deprecated
+```
+
+- **Tres vías en paralelo:**
+  - léxica: términos sin stopwords, en OR;
+  - vectorial: coseno;
+  - por ID: coincidencia exacta de `ids.patterns`, con la forma canónica (`#231` → `BUG-231` en demo-bank).
+- Se fusionan con RRF; los documentos cuyo ID se pide van primero.
+- **Salida:** el contexto va delimitado como DATOS NO CONFIABLES (nonce aleatorio), con citas (externalId, título, tipo y URL) y un resumen de los tipos encontrados y los que faltan.
+- **Si el embedder o el reranker fallan,** la búsqueda sigue con las demás vías y lo indica («Búsqueda PARCIAL»).
+- **Reranker opcional:** `retrieval.rerank` admite `voyage` (`rerank-2.5`) o `tei` (local). Embedder real local: `docs/runbooks/embedder-local.md`.
+
 ## Estructura
 
 Ver la sección 4 de [`CLAUDE.md`](CLAUDE.md#4-estructura-del-repositorio). Cada paquete `@qakb/<x>` solo puede importar `@qakb/core` o lo que declare en su `package.json`. La regla ESLint `qakb/import-boundaries` (`tools/eslint-rules/`) lo comprueba.

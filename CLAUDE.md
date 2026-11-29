@@ -123,6 +123,7 @@ Los paquetes solo importan de `core` y de sus propias dependencias. Un paquete n
 | `pnpm qakb ingest --project <id> [--reindex] [--since <fecha>] [--dry-run]` | indexa en pgvector solo lo que cambió; `--dry-run` no escribe; `--reindex` reconstruye con otro modelo |
 | `pnpm qakb ingest ... --allow-mass-delete`                                  | permite borrar más de `store.maxDeleteRatio` (20 %) de un tipo de fuente; sin él, la ingesta aborta    |
 | `pnpm qakb doctor --project <id>`                                           | entorno, `project.yaml`, base de datos, modelo del índice, conteos y última indexación                 |
+| `pnpm qakb search --project <id> "<consulta>" [--explain]`                  | búsqueda híbrida (léxica + vectorial + ID, RRF): contexto con citas; `--explain` puntuaciones          |
 | `pnpm e2e --project <id>`                                                   | tests de Playwright del proyecto                                                                       |
 
 (Mantén esta tabla actualizada si cambian los scripts.)
