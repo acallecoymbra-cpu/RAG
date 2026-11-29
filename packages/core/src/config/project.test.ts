@@ -136,6 +136,7 @@ describe('esquema: estructura y valores por defecto', () => {
     expect(config.store).toEqual({
       kind: 'pgvector',
       databaseUrlEnv: 'DATABASE_URL',
+      maxDeleteRatio: 0.2,
       deletedDocuments: 'delete',
     });
     expect(config.dataPolicy.externalProviders.allowedSources).toEqual([]);

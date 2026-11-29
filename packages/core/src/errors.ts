@@ -18,6 +18,8 @@ export const ErrorCode = {
   IndexLocked: 'INDEX_LOCKED',
   /** El índice se creó con otro modelo o dimensión de embeddings: hace falta `--reindex`. */
   IndexModelMismatch: 'INDEX_MODEL_MISMATCH',
+  /** La ingesta iba a borrar más documentos de una fuente que el umbral permitido. */
+  MassDeleteBlocked: 'MASS_DELETE_BLOCKED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -143,5 +145,38 @@ export class IndexModelMismatchError extends AppError {
     );
     this.indexed = indexed;
     this.configured = configured;
+  }
+}
+
+/**
+ * Freno contra borrados masivos: la ingesta iba a eliminar de una fuente más documentos que
+ * `store.maxDeleteRatio`. Se aborta sin borrar ni escribir nada; `--allow-mass-delete` lo permite.
+ */
+export class MassDeleteBlockedError extends AppError {
+  readonly violations: readonly {
+    readonly sourceType: string;
+    readonly toDelete: number;
+    readonly indexed: number;
+  }[];
+
+  constructor(
+    projectId: string,
+    maxRatio: number,
+    violations: readonly { sourceType: string; toDelete: number; indexed: number }[],
+  ) {
+    const detail = violations
+      .map(
+        (v) =>
+          `${v.sourceType}: ${v.toDelete} de ${v.indexed} (${Math.round((100 * v.toDelete) / v.indexed)} %)`,
+      )
+      .join('; ');
+    super(
+      ErrorCode.MassDeleteBlocked,
+      `La ingesta del proyecto '${projectId}' iba a borrar más del ${Math.round(maxRatio * 100)} % de los ` +
+        `documentos indexados de una fuente (${detail}). Suele indicar una fuente mal configurada o ` +
+        'inaccesible. No se ha borrado ni escrito nada. Si el borrado es intencionado, repite con ' +
+        '--allow-mass-delete.',
+    );
+    this.violations = violations;
   }
 }

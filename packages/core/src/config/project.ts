@@ -364,12 +364,21 @@ export const ProjectConfigSchema = z
       .strictObject({
         kind: z.literal('pgvector').default('pgvector'),
         databaseUrlEnv: EnvVarNameSchema.default('DATABASE_URL'),
+        maxDeleteRatio: z.number().min(0).max(1).default(0.2).meta({
+          description:
+            'Freno contra borrados masivos: si una ingesta va a eliminar más de esta fracción de los documentos indexados de un tipo de fuente, aborta sin borrar nada (salvo --allow-mass-delete).',
+        }),
         deletedDocuments: z.enum(['delete', 'tombstone']).default('delete').meta({
           description:
             'Documentos que desaparecen de la fuente: delete los borra; tombstone los marca como borrados.',
         }),
       })
-      .default({ kind: 'pgvector', databaseUrlEnv: 'DATABASE_URL', deletedDocuments: 'delete' }),
+      .default({
+        kind: 'pgvector',
+        databaseUrlEnv: 'DATABASE_URL',
+        maxDeleteRatio: 0.2,
+        deletedDocuments: 'delete',
+      }),
     retrieval: RetrievalSchema.default({
       topK: 10,
       candidates: 50,

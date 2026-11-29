@@ -9,6 +9,7 @@ import {
   IndexLockedError,
   IndexModelMismatchError,
   IngestError,
+  MassDeleteBlockedError,
   InvalidArgumentError,
   ProjectNotFoundError,
 } from './errors.js';
@@ -94,5 +95,17 @@ describe('errores de indexación', () => {
     expect(e.code).toBe('INDEX_MODEL_MISMATCH');
     expect(e.message).toContain('--reindex');
     expect(e.message).toContain('voyage:voyage-4@1024 (1024 dimensiones)');
+  });
+});
+
+describe('MassDeleteBlockedError', () => {
+  it('explica cuánto se iba a borrar y cómo permitirlo', () => {
+    const e = new MassDeleteBlockedError('demo-bank', 0.2, [
+      { sourceType: 'bug', toDelete: 15, indexed: 15 },
+    ]);
+    expect(e.code).toBe('MASS_DELETE_BLOCKED');
+    expect(e.message).toContain('más del 20 %');
+    expect(e.message).toContain('bug: 15 de 15 (100 %)');
+    expect(e.message).toContain('--allow-mass-delete');
   });
 });

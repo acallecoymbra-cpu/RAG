@@ -9,6 +9,7 @@ export {
   ExternalServiceError,
   IndexLockedError,
   IndexModelMismatchError,
+  MassDeleteBlockedError,
   IngestError,
   InvalidArgumentError,
   ProjectNotFoundError,

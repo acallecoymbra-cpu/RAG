@@ -135,7 +135,7 @@ describe('indexProject: incremental e idempotente', () => {
     const p = project({ store: { deletedDocuments: 'tombstone' } });
     await run({}, p);
     source.docs.delete('BUG-2');
-    expect((await run({}, p)).counters.deleted).toBe(1);
+    expect((await run({ allowMassDelete: true }, p)).counters.deleted).toBe(1);
     expect((await store.stats('mem')).documents).toBe(1);
     source.set('BUG-2', 'Texto del bug 2.\n\nSegundo párrafo 2.');
     expect((await run({}, p)).counters.added).toBe(1);
@@ -190,6 +190,54 @@ describe('indexProject: fallos y convergencia', () => {
     const report = await run();
     expect(report.counters).toMatchObject({ deleted: 0, failed: 1 });
     expect(report.deletionsSkipped).toContain('errores');
+  });
+});
+
+describe('indexProject: freno contra borrados masivos', () => {
+  it('fuente vacía: aborta sin borrar ni escribir nada', async () => {
+    const { source, store, run } = setup(5);
+    await run();
+    source.docs.clear();
+    await expect(run()).rejects.toMatchObject({
+      code: 'MASS_DELETE_BLOCKED',
+      violations: [{ sourceType: 'bug', toDelete: 5, indexed: 5 }],
+      message: expect.stringContaining('--allow-mass-delete'),
+    });
+    expect((await store.stats('mem')).documents).toBe(5);
+    expect(store.allRuns().at(-1)?.status).toBe('failed');
+  });
+
+  it('fuente que devuelve la mitad: aborta, y no aplica tampoco las altas ni los cambios', async () => {
+    const { source, store, run } = setup(6);
+    await run();
+    for (const id of ['BUG-1', 'BUG-2', 'BUG-3']) source.docs.delete(id);
+    source.set('BUG-4', 'Cambiado');
+    source.set('BUG-9', 'Nuevo');
+    await expect(run()).rejects.toMatchObject({
+      code: 'MASS_DELETE_BLOCKED',
+      violations: [{ sourceType: 'bug', toDelete: 3, indexed: 6 }],
+    });
+    expect((await store.stats('mem')).documents).toBe(6);
+    expect((await store.getDocumentHashes('mem')).has('mem:bug:BUG-9')).toBe(false);
+  });
+
+  it('con --allow-mass-delete borra lo que falta', async () => {
+    const { source, store, run } = setup(4);
+    await run();
+    source.docs.clear();
+    source.set('BUG-9', 'Único');
+    const report = await run({ allowMassDelete: true });
+    expect(report.counters).toMatchObject({ added: 1, deleted: 4 });
+    expect((await store.stats('mem')).documents).toBe(1);
+  });
+
+  it('el umbral es configurable y por debajo de él se borra normalmente', async () => {
+    const { source, run } = setup(5);
+    await run();
+    source.docs.delete('BUG-1');
+    source.docs.delete('BUG-2');
+    const p = project({ store: { maxDeleteRatio: 0.5 } });
+    expect((await run({}, p)).counters.deleted).toBe(2);
   });
 });
 

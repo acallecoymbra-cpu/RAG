@@ -30,6 +30,14 @@ export const BaseEnvSchema = z.object({
     }),
   LOG_LEVEL: LogLevelSchema.default('info'),
   QAKB_PROFILE: ProfileSchema.default('dev'),
+  /**
+   * Claves de proveedores externos. Opcionales aquí: solo son obligatorias si `project.yaml` usa
+   * ese proveedor, y entonces las exige el adaptador (`apiKeyEnv`) con un error que nombra la
+   * variable. Se declaran para que `.env.example` y el esquema documenten las mismas variables.
+   */
+  ANTHROPIC_API_KEY: z.string().min(1, { error: 'no puede estar vacía' }).optional(),
+  VOYAGE_API_KEY: z.string().min(1, { error: 'no puede estar vacía' }).optional(),
+  OPENAI_API_KEY: z.string().min(1, { error: 'no puede estar vacía' }).optional(),
 });
 
 export type BaseEnv = z.output<typeof BaseEnvSchema>;

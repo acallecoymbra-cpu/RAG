@@ -72,8 +72,9 @@ const USAGE = [
   'Comandos disponibles:',
   '  doctor [--project <id>]   Valida el entorno; con --project, también project.yaml y la base de',
   '                            datos: conexión, extensiones, modelo del índice, conteos y última ejecución',
-  '  ingest --project <id> [--reindex] [--since <fecha>] [--contextualize]',
-  '                            Indexa de forma incremental (solo lo que cambió) en pgvector',
+  '  ingest --project <id> [--reindex] [--since <fecha>] [--contextualize] [--allow-mass-delete]',
+  '                            Indexa de forma incremental (solo lo que cambió) en pgvector. Aborta si',
+  '                            iba a borrar más de store.maxDeleteRatio de una fuente (salvo --allow-mass-delete)',
   '  ingest --project <id> --dry-run [--contextualize]',
   '                            Lee, normaliza, enmascara y trocea sin escribir nada',
   '',
@@ -280,6 +281,7 @@ async function ingest(
     contextualize: { type: 'boolean' },
     reindex: { type: 'boolean' },
     since: { type: 'string' },
+    'allow-mass-delete': { type: 'boolean' },
   });
   if (values.project === undefined) throw new UsageError('Falta --project <id>.');
   if (values['dry-run'] && (values.reindex || values.since !== undefined)) {
@@ -335,6 +337,7 @@ async function ingest(
         chunker: new StructuralChunker(config.chunking),
         ...(contextualizer ? { contextualizer } : {}),
         reindex: values.reindex ?? false,
+        allowMassDelete: values['allow-mass-delete'] ?? false,
         ...(since ? { since } : {}),
       });
       const c = report.counters;

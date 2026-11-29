@@ -462,6 +462,7 @@
       "default": {
         "kind": "pgvector",
         "databaseUrlEnv": "DATABASE_URL",
+        "maxDeleteRatio": 0.2,
         "deletedDocuments": "delete"
       },
       "type": "object",
@@ -476,6 +477,13 @@
           "type": "string",
           "pattern": "^[A-Z_][A-Z0-9_]*$",
           "description": "Nombre de la variable de entorno que contiene el secreto (no el valor)."
+        },
+        "maxDeleteRatio": {
+          "default": 0.2,
+          "description": "Freno contra borrados masivos: si una ingesta va a eliminar más de esta fracción de los documentos indexados de un tipo de fuente, aborta sin borrar nada (salvo --allow-mass-delete).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         },
         "deletedDocuments": {
           "default": "delete",
