@@ -69,5 +69,13 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm db:migrate down 1
       - run: pnpm db:migrate
-      # Tests de integración con testcontainers (Docker disponible en el runner).
-      - run: pnpm test:integration
+      # Unitarios + integración (testcontainers) con cobertura COMBINADA y umbral por paquete
+      # (CLAUDE.md §5, ADR 0008).
+      - run: pnpm test:coverage
+      - name: Publicar cobertura combinada
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage-combined
+          path: coverage-combined/
+          if-no-files-found: ignore

@@ -68,19 +68,20 @@ Si falta una variable obligatoria o es inválida, el proceso falla al arrancar c
 
 ## Comandos
 
-| Comando                                                                                       | Qué hace                                                                                         |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `pnpm verify`                                                                                 | doctor:env + lint + formato + typecheck + tests unitarios con cobertura + build                  |
-| `pnpm test` / `test:integration` / `test:live`                                                | unitarios / con contenedores / contra APIs reales (opcional, fuera de CI)                        |
-| `pnpm lint` / `format` / `format:check`                                                       | ESLint (incluye la regla de límites de importación) / Prettier                                   |
-| `pnpm typecheck` / `build`                                                                    | `tsc -b` con project references; los tests se tipan con `tsconfig.test.json`                     |
-| `pnpm db:up` / `db:down` / `db:migrate [up\|down] [n]`                                        | infraestructura local y migraciones SQL                                                          |
-| `pnpm doctor:env`                                                                             | valida las versiones de Node y pnpm                                                              |
-| `pnpm qakb doctor [--project <id>]`                                                           | valida el entorno y, si se indica, `projects/<id>/project.yaml` (requiere `pnpm build`)          |
-| `pnpm qakb ingest --project <id> [--reindex] [--since <fecha>] [--dry-run] [--contextualize]` | indexa solo lo que cambió (o simula con `--dry-run`); `--reindex` al cambiar de modelo           |
-| `pnpm qakb doctor --project <id>`                                                             | comprueba entorno, `project.yaml`, base de datos, modelo del índice, conteos y última indexación |
-| `pnpm schema:generate`                                                                        | regenera `projects/_schema/project.schema.json` desde el esquema zod                             |
-| `pnpm clean`                                                                                  | borra `dist/` y `coverage/`                                                                      |
+| Comando                                                                                       | Qué hace                                                                                          |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `pnpm verify`                                                                                 | doctor:env + lint + formato + typecheck + tests unitarios con cobertura + build                   |
+| `pnpm test` / `test:integration` / `test:live`                                                | unitarios / con contenedores / contra APIs reales (opcional, fuera de CI)                         |
+| `pnpm test:coverage`                                                                          | unitarios + integración con cobertura combinada y umbral por paquete (requiere Docker; lo usa CI) |
+| `pnpm lint` / `format` / `format:check`                                                       | ESLint (incluye la regla de límites de importación) / Prettier                                    |
+| `pnpm typecheck` / `build`                                                                    | `tsc -b` con project references; los tests se tipan con `tsconfig.test.json`                      |
+| `pnpm db:up` / `db:down` / `db:migrate [up\|down] [n]`                                        | infraestructura local y migraciones SQL                                                           |
+| `pnpm doctor:env`                                                                             | valida las versiones de Node y pnpm                                                               |
+| `pnpm qakb doctor [--project <id>]`                                                           | valida el entorno y, si se indica, `projects/<id>/project.yaml` (requiere `pnpm build`)           |
+| `pnpm qakb ingest --project <id> [--reindex] [--since <fecha>] [--dry-run] [--contextualize]` | indexa solo lo que cambió (o simula con `--dry-run`); `--reindex` al cambiar de modelo            |
+| `pnpm qakb doctor --project <id>`                                                             | comprueba entorno, `project.yaml`, base de datos, modelo del índice, conteos y última indexación  |
+| `pnpm schema:generate`                                                                        | regenera `projects/_schema/project.schema.json` desde el esquema zod                              |
+| `pnpm clean`                                                                                  | borra `dist/` y `coverage/`                                                                       |
 
 ## Proyectos (`project.yaml`)
 

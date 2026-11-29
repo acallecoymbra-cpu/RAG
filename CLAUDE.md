@@ -99,7 +99,7 @@ Los paquetes solo importan de `core` y de sus propias dependencias. Un paquete n
 3. **Implementa en pasos pequeños.** Cada paso compila, pasa los tests y termina en un commit con [Conventional Commits](https://www.conventionalcommits.org/).
 4. **Verifica** con `pnpm verify` (lint + typecheck + tests + build). Muestra la salida real. Nunca afirmes que algo funciona sin haberlo ejecutado.
    - Toda afirmación sobre qué se ejecutó, se excluyó o se omitió debe ir acompañada de la evidencia (lista de archivos o tests ejecutados, salida real). Si no se puede verificar, se dice explícitamente.
-   - El agente ejecuta `pnpm verify` completo. Incluye `packages/core/src/env-example.test.ts`, que solo lee **nombres** de variables de `.env.example` (lo garantiza `env-example.guard.test.ts`). `.env` y cualquier otro `.env.*` siguen fuera del alcance del agente: no los lee, ni directa ni indirectamente.
+   - El agente ejecuta `pnpm verify` completo. Incluye `packages/core/src/env-example.test.ts`, que lee **nombres** de variables de `.env.example` y comprueba que las secretas (`*_API_KEY`, `*_TOKEN`, `*_SECRET`, `*_PASSWORD`) estén vacías sin exponer nunca su valor (lo garantiza `env-example.guard.test.ts`). `.env` y cualquier otro `.env.*` siguen fuera del alcance del agente: no los lee, ni directa ni indirectamente.
 5. **No hagas trampas para pasar tests:** nada de `skip`, `only`, aserciones debilitadas, `@ts-ignore` ni mocks que oculten el comportamiento real. Si un test es incorrecto, explica por qué antes de cambiarlo.
 6. **Ante ambigüedad o una decisión con impacto, pregunta.** No inventes requisitos. Las decisiones arquitectónicas se registran en `docs/adr/`.
 7. **Al cerrar la etapa:**
@@ -115,11 +115,13 @@ Los paquetes solo importan de `core` y de sus propias dependencias. Un paquete n
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `pnpm verify`                                                               | doctor:env + lint + formato + typecheck + tests + build (puerta de calidad obligatoria)                |
 | `pnpm test` / `pnpm test:integration` / `pnpm test:live`                    | unitarios / con contenedores / contra APIs reales (opcional)                                           |
+| `pnpm test:coverage`                                                        | unitarios + integración con cobertura combinada y umbral por paquete (CI; requiere Docker, ADR 0008)   |
 | `pnpm doctor:env`                                                           | valida que Node y pnpm coinciden con lo fijado                                                         |
 | `pnpm db:up` / `pnpm db:down` / `pnpm db:migrate`                           | infraestructura local y migraciones                                                                    |
 | `pnpm schema:generate`                                                      | regenera el JSON Schema de `project.yaml` (`projects/_schema/`)                                        |
 | `pnpm qakb <comando> --project <id>`                                        | CLI: `init`, `ingest`, `search`, `eval`, `doctor`                                                      |
 | `pnpm qakb ingest --project <id> [--reindex] [--since <fecha>] [--dry-run]` | indexa en pgvector solo lo que cambió; `--dry-run` no escribe; `--reindex` reconstruye con otro modelo |
+| `pnpm qakb ingest ... --allow-mass-delete`                                  | permite borrar más de `store.maxDeleteRatio` (20 %) de un tipo de fuente; sin él, la ingesta aborta    |
 | `pnpm qakb doctor --project <id>`                                           | entorno, `project.yaml`, base de datos, modelo del índice, conteos y última indexación                 |
 | `pnpm e2e --project <id>`                                                   | tests de Playwright del proyecto                                                                       |
 

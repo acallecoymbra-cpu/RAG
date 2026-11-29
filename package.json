@@ -20,6 +20,7 @@
     "test": "vitest run --project unit --coverage",
     "test:integration": "vitest run --project integration",
     "test:live": "vitest run --project live --passWithNoTests",
+    "test:coverage": "node scripts/test-coverage.ts",
     "db:up": "docker compose -f infra/docker-compose.yml up -d --wait",
     "db:down": "docker compose -f infra/docker-compose.yml down",
     "db:migrate": "node scripts/db-migrate.ts",
@@ -29,7 +30,8 @@
     "prepare": "simple-git-hooks"
   },
   "simple-git-hooks": {
-    "pre-commit": "pnpm exec lint-staged"
+    "pre-commit": "pnpm exec lint-staged",
+    "pre-push": "pnpm test"
   },
   "lint-staged": {
     "*.{ts,js,mjs}": [
