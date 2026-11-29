@@ -119,7 +119,7 @@ describe.skipIf(!ollamaUrl)(
         console.info(`[live] top ${found.length}: ${found.join(', ')}`);
         // Diagnóstico: posición de cada documento esperado en cada vía y en la fusión.
         for (const id of ['RN-001', 'BUG-231', 'TC-45']) {
-          const pos = (list: readonly { document?: { externalId: string } }[]) =>
+          const pos = (list: readonly { document?: { externalId: string } | undefined }[]) =>
             list.findIndex((r) => r.document?.externalId === id) + 1 || '-';
           const c = result.explain.candidates;
           console.info(

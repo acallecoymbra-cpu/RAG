@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Etapa 6 · QA Knowledge Agent</title>
+    <style>
+      :root {
+        --bg: #f7f7f5;
+        --surface: #ffffff;
+        --text: #1d1d1f;
+        --muted: #5b5b60;
+        --line: #e3e3e0;
+        --accent: #2f5fd0;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --todo: #6b4fbb;
+        --code-bg: #f0f0ec;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #141416;
+          --surface: #1d1d21;
+          --text: #ececef;
+          --muted: #a2a2aa;
+          --line: #303036;
+          --accent: #8eaaff;
+          --ok: #6fd3a0;
+          --warn: #f0b860;
+          --todo: #b9a4ff;
+          --code-bg: #26262b;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #141416;
+        --surface: #1d1d21;
+        --text: #ececef;
+        --muted: #a2a2aa;
+        --line: #303036;
+        --accent: #8eaaff;
+        --ok: #6fd3a0;
+        --warn: #f0b860;
+        --todo: #b9a4ff;
+        --code-bg: #26262b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 40px 16px 80px;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 20px;
+        margin-bottom: 28px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+        margin: 6px 0 10px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 40px 0 12px;
+      }
+      h3 {
+        font-size: 17px;
+        margin: 22px 0 8px;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .lead {
+        color: var(--muted);
+        font-size: 17px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 12px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin: 24px 0 8px;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .stat b {
+        display: block;
+        font-size: 24px;
+        line-height: 1.2;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin: 12px 0;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        margin: 12px 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 13px;
+        background: var(--code-bg);
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      code {
+        font:
+          13.5px/1.4 ui-monospace,
+          'Cascadia Code',
+          Consolas,
+          monospace;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        background: var(--code-bg);
+        border-radius: 8px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-size: 13.5px;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .todo {
+        color: var(--todo);
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 4px 0;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 12px;
+      }
+      figure {
+        margin: 16px 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      svg text {
+        font-family: system-ui, sans-serif;
+      }
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 48px;
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+      .theme-toggle {
+        float: right;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 10px;
+        cursor: pointer;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <button class="theme-toggle" type="button" id="theme">Cambiar tema</button>
+        <div class="eyebrow">QA Knowledge Agent · Etapa 6</div>
+        <h1>Recuperación híbrida, RRF, reranking y contexto con citas</h1>
+        <p class="lead">
+          Una user story, un ID o una pregunta ya devuelven el contexto relevante del proyecto: tres
+          vías en paralelo (léxica, vectorial y por ID canónico), fusión RRF determinista, reranking
+          opcional, presupuesto por tipo y un contexto marcado como DATOS NO CONFIABLES que el
+          contenido recuperado no puede falsificar. Si el embedder o el reranker caen, la búsqueda
+          sigue y lo dice.
+        </p>
+        <div class="meta">
+          <span>Cerrada el <b>2026-11-29</b></span>
+          <span>Repositorio: <code>acallecoymbra-cpu/RAG</code></span>
+          <span>Commits <code>8586b9a</code> … <code>808030e</code> (<b>12</b>)</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>355</b><span>tests unitarios en verde (35 archivos)</span></div>
+          <div class="stat">
+            <b>13 / 13</b><span>tests de integración de <code>qakb search</code></span>
+          </div>
+          <div class="stat">
+            <b>98,33 %</b><span>cobertura combinada de líneas (unit + integración)</span>
+          </div>
+          <div class="stat">
+            <b>50 / 50</b><span>candidatos para un proyecto con el 5 % de los chunks</span>
+          </div>
+          <div class="stat"><b>7</b><span>consultas del mini golden set</span></div>
+        </div>
+      </header>
+
+      <h2>1. Criterios de aceptación</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Estado</th>
+              <th>Criterio</th>
+              <th>Evidencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Una consulta por ID devuelve primero el documento pedido; «#231» es BUG-231</td>
+              <td>
+                Mini golden set: <code>referencia-almohadilla</code> (first BUG-231) e
+                <code>id-test-case</code> (first TC-45) en <code>search.int.test.ts</code>;
+                <code
+                  >ref_ids: búsqueda exacta por ID con índice GIN; el propio documento va
+                  primero</code
+                >
+                en <code>pgvector-store.int.test.ts</code>; <code>ref-ids.test.ts</code> (la forma
+                canónica unifica «#231» y «BUG-231»)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Una user story completa recupera la regla, el bug y el caso de prueba relacionados
+              </td>
+              <td>
+                <code>story-transferencia-terceros</code>: RN-001, BUG-231 y TC-45 presentes y
+                RN-001-V1 ausente;
+                <code>búsqueda léxica con una story completa: sin stopwords y en OR (no AND)</code>
+                (Postgres real, con el control de regresión de <code>plainto_tsquery</code> que da
+                <b>0</b> filas)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Filtros obligatorios (proyecto, <code>deprecated</code> fuera) y opcionales (tipo,
+                tag, módulo)
+              </td>
+              <td>
+                <code>aislamiento: dos proyectos en la misma base nunca se mezclan</code>,
+                <code>deprecated-excluida</code> (US-23),
+                <code
+                  >--include-deprecated recupera la versión obsoleta; los filtros de tipo se
+                  aplican</code
+                >; unitarios <code>filtros opcionales: tipos, tags y módulo</code>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Fusión RRF determinista (mismo resultado en cualquier máquina)</td>
+              <td>
+                <code>retrieval.test.ts</code>: <code>suma 1/(k + rango)…</code>,
+                <code>es determinista: a igual puntuación desempata por chunkId…</code> y
+                <code>misma consulta, mismo resultado</code>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Presupuesto por tipo con relleno, deduplicación por documento y límite de tokens
+              </td>
+              <td>
+                <code>retrieval.test.ts</code>:
+                <code>presupuesto por tipo: limita bug a 1 y rellena con los apartados…</code>,
+                <code>deduplica por documento</code>,
+                <code>límite de tokens: salta el que no cabe y prueba con el siguiente</code>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Degradación: si cae el embedder, la expansión o el reranker, se devuelve el resto y
+                se avisa; <code>RETRIEVAL_FAILED</code> solo si fallan todas las vías
+              </td>
+              <td>
+                <code
+                  >si el embedder falla, devuelve léxico + ID y lo indica en la salida y en el
+                  log</code
+                >
+                (CLI + Postgres real: «Búsqueda PARCIAL; vías no disponibles: vector (embedder
+                caído).»); unitarios de degradación, reranker y
+                <code>RETRIEVAL_FAILED</code>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                El contenido recuperado no puede cerrar el bloque de datos ni inyectar instrucciones
+              </td>
+              <td>
+                <code
+                  >un fragmento que intenta cerrar el bloque e inyectar instrucciones no puede
+                  romperlo</code
+                >
+                y
+                <code>sin nonce explícito usa uno aleatorio distinto en cada respuesta</code> (nonce
+                de <b>96 bits</b>, <b>24</b> caracteres hex)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Un proyecto minoritario en el índice compartido recibe todos sus candidatos</td>
+              <td>
+                <code
+                  >HNSW con filtro: un proyecto con el 5 % de los chunks recibe todos los candidatos
+                  pedidos</code
+                >: <b>50 / 50</b> con la corrección; el control sin escaneo iterativo y con
+                <code>ef_search = 40</code> devuelve menos de 50
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Cambiar <code>ids.patterns</code> o el chunking reprocesa aunque el contenido no
+                cambie
+              </td>
+              <td>
+                <code>index-project.test.ts</code>:
+                <code>cambiar un patrón de ID en project.yaml reprocesa…</code> y
+                <code>cambiar la versión del código de chunking también reprocesa</code>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge warn">❌ parcial: 2 de 3</span></td>
+              <td>
+                Recuperación con un embedder real (Ollama <code>bge-m3</code>, sin IDs en la
+                consulta)
+              </td>
+              <td>
+                <code>apps/cli/src/search.live.test.ts</code> y workflow
+                <code>live-retrieval.yml</code>; detalle en la sección 3
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td><code>pnpm verify</code> completo en verde</td>
+              <td>
+                <b>35</b> archivos de test, <b>355</b> tests unitarios en verde. Integración con
+                testcontainers en verde: <b>3</b> archivos / <b>30</b> tests antes de añadir
+                búsqueda (store <b>21</b>, ingest de la CLI, migraciones) y
+                <code>search.int.test.ts</code> <b>13 / 13</b>; sin Docker termina con código
+                <b>1</b>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Cobertura por paquete sobre unit + integración (ADR 0008)</td>
+              <td>
+                Total <b>98,33 %</b>; <code>store</code> <b>93,7 %</b>, <code>core</code>
+                <b>99,6 %</b>, <code>chunking</code> <b>100 %</b>, <code>ingest</code>
+                <b>98,4 %</b>, <code>embeddings</code> <b>100 %</b>, <code>llm</code> <b>94,9 %</b>,
+                <code>cli</code> <b>94,7 %</b>; <code>retrieval</code> <b>100 %</b> solo con
+                unitarios
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Ajustes previos (punto 0) en CI y en un clon limpio</td>
+              <td>
+                Run <code>46223977146</code> en verde (ambos jobs); pre-push: <b>0</b> hooks antes
+                de <code>pnpm install</code>, <code>pre-commit</code> + <code>pre-push</code>
+                después
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. Decisiones del plan (todas aprobadas)</h2>
+      <div class="grid2">
+        <div class="card">
+          <b>1. IDs canónicos</b>
+          <p>
+            <code>ids.patterns</code> con forma canónica opcional es la única definición de ID (PII,
+            indexación y búsqueda). demo-bank: <code>#(\d+)</code> → <code>BUG-$1</code>.
+          </p>
+        </div>
+        <div class="card">
+          <b>2. Reranker</b>
+          <p>
+            Puerto <code>Reranker</code> desactivado por defecto (Noop); adaptadores Voyage
+            (<code>rerank-2.5</code>) y TEI local (<code>/rerank</code>, lotes de <b>32</b>).
+          </p>
+        </div>
+        <div class="card">
+          <b>3. Embedder real en pruebas</b>
+          <p>
+            Job manual, semanal y en los PR que tocan retrieval, embeddings o store, con el modelo
+            en caché.
+          </p>
+        </div>
+        <div class="card">
+          <b>Corrección a. Hook y Docker</b>
+          <p>
+            Pre-push versionado; sin Docker, la integración falla con código distinto de cero (no se
+            salta).
+          </p>
+        </div>
+        <div class="card">
+          <b>Corrección b. Versión del pipeline</b>
+          <p>
+            <code>pipeline_version</code> incluye el hash de la configuración que afecta al tipo;
+            con test.
+          </p>
+        </div>
+        <div class="card">
+          <b>Corrección c. Léxica en OR</b>
+          <p>
+            Sin el AND de <code>plainto_tsquery</code>; stopwords es/en versionadas
+            (<code>stop-v1</code>); test con una story real.
+          </p>
+        </div>
+        <div class="card">
+          <b>Corrección d. Delimitadores</b>
+          <p>
+            No falsificables: nonce aleatorio por respuesta y, además, escape de
+            <code>&lt;&lt;&lt;</code>/<code>&gt;&gt;&gt;</code>; test de ataque.
+          </p>
+        </div>
+        <div class="card">
+          <b>Determinismo</b>
+          <p>
+            Todos los empates por <code>chunkId</code> con comparación binaria (sin
+            <code>localeCompare</code>); escaneo iterativo <code>strict_order</code>.
+          </p>
+        </div>
+      </div>
+
+      <h2>3. Ejecución con embedder real (Ollama + bge-m3)</h2>
+      <figure class="card">
+        <p>
+          Test <code>apps/cli/src/search.live.test.ts</code> (suite <code>live</code>, fuera de
+          <code>pnpm verify</code>), según <code>docs/runbooks/embedder-local.md</code>: imagen
+          <code>ollama/ollama:0.40.17</code>, modelo <code>bge-m3</code> (<b>1024</b> dimensiones,
+          <b>1,2 GB</b>), Postgres propio con testcontainers y una copia de demo-bank como
+          <code>live-demo</code>. La consulta es la story de transferencia <b>sin IDs</b>, para que
+          la vía por ID no ayude: se exige <code>ids = []</code>, ninguna vía degradada, candidatos
+          vectoriales &gt; 0 y RN-001, BUG-231 y TC-45 en el resultado.
+        </p>
+        <p>
+          Ejecución local el <strong>2026-11-29</strong> con Ollama <code>0.40.17</code> y
+          <code>bge-m3</code> (<strong>1,2 GB</strong>). Duración: <strong>78 s</strong>, casi todo
+          en la indexación en CPU.
+        </p>
+        <ul>
+          <li>✅ La dimensión real es <strong>1024</strong>, la configurada.</li>
+          <li>✅ La indexación de demo-bank con el modelo real termina sin errores.</li>
+          <li>
+            ❌ La story de transferencia SIN IDs recupera en su top <strong>10</strong>: US-8,
+            <strong>RN-001</strong> (2.º), <strong>BUG-231</strong> (3.º), API-TRANSFERS, RN-002,
+            US-7, RN-009, US-12, TC-10 y BUG-241. <strong>TC-45 no entra.</strong>
+          </li>
+        </ul>
+        <p>Diagnóstico por vía (posición de cada documento):</p>
+        <ul>
+          <li><strong>RN-001:</strong> vectorial 3 · léxica 4 · fusión 2.</li>
+          <li><strong>BUG-231:</strong> vectorial 11 · léxica 3 · fusión 3.</li>
+          <li><strong>TC-45:</strong> vectorial 14 · léxica 25 · fusión <strong>12</strong>.</li>
+        </ul>
+        <p>El test no se ha relajado. Queda como decisión del responsable:</p>
+        <ul>
+          <li>ampliar <code>topK</code> o el presupuesto por tipo;</li>
+          <li>activar un reranker;</li>
+          <li>o tratarlo como objetivo de calidad medido en la etapa 9.</li>
+        </ul>
+      </figure>
+
+      <h2>4. Qué se construyó</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pieza</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Punto 0 (ajustes previos)</td>
+              <td>
+                Freno contra borrados masivos (<code>store.maxDeleteRatio</code> = <b>0,2</b>,
+                <code>--allow-mass-delete</code>, <code>MASS_DELETE_BLOCKED</code>); test de
+                <code>Retry-After</code> (segundos y fecha HTTP); claves de proveedores opcionales y
+                exigidas por proveedor; test anti-secretos de <code>.env.example</code>; cobertura
+                combinada y pre-push (ADR 0008)
+              </td>
+            </tr>
+            <tr>
+              <td><code>@qakb/core</code></td>
+              <td>
+                <code>createIdExtractor</code> y <code>chunkRefIds</code> (<code>ref-ids.ts</code>);
+                <code>lexicalTerms</code> con stopwords es/en (<code>lexical.ts</code>);
+                <code>RetrievalFailedError</code>; esquema <code>retrieval</code> (rerank,
+                queryExpansion, maxContextTokens, maxChunksPerDocument, budget)
+              </td>
+            </tr>
+            <tr>
+              <td>Migración <code>0003</code></td>
+              <td>
+                <code>chunks.ref_ids text[]</code> con índice GIN y
+                <code>documents.pipeline_version</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>PgVectorStore</code></td>
+              <td>
+                <code>searchIds</code> (solapamiento de arrays, el propio documento +<b>10</b>);
+                <code>searchLexical</code> en OR con lexemas citados y <code>ts_rank_cd</code>;
+                <code>searchVector</code> con <code>ef_search</code> ∈ [40, 1000] y escaneo
+                iterativo; filtro <code>excludeMetadata</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>indexProject</code></td>
+              <td>
+                <code>pipelineVersion</code> por tipo; <code>ref_ids</code> por chunk; freno de
+                borrados calculado antes de escribir
+              </td>
+            </tr>
+            <tr>
+              <td><code>@qakb/retrieval</code></td>
+              <td>
+                <code>retrieve</code> (tres vías en paralelo, RRF k = <b>60</b>, prioridad por ID,
+                rerank, degradación), <code>postprocess</code>, <code>formatContext</code>,
+                <code>LlmQueryExpander</code> con caché, <code>NoopReranker</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>@qakb/embeddings</code></td>
+              <td>
+                <code>createVoyageReranker</code>, <code>createTeiReranker</code>,
+                <code>createReranker</code> por proyecto
+              </td>
+            </tr>
+            <tr>
+              <td>CLI</td>
+              <td>
+                <code
+                  >qakb search --project &lt;id&gt; "…" [--explain] [--type] [--tag] [--module]
+                  [--include-deprecated] [--top-k]</code
+                >
+              </td>
+            </tr>
+            <tr>
+              <td>Evaluación y operación</td>
+              <td>
+                <code>projects/demo-bank/golden/mini.yaml</code> (<b>7</b> consultas), runbook
+                <code>embedder-local.md</code>, workflow <code>live-retrieval.yml</code>, ADR 0008 y
+                0009
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>5. Problemas encontrados</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Problema</th>
+              <th>Solución</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <b>Grave:</b> GitHub push protection bloqueó un push porque
+                <code>.env.example</code> contenía valores reales de claves (nunca llegaron al
+                remoto)
+              </td>
+              <td>
+                Reset suave del commit, el responsable vació los valores y nuevo test
+                <code>secretNamesWithValue</code>, que falla nombrando solo la variable, nunca el
+                valor
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <code>plainto_tsquery</code> une con AND: la story «Como cliente quiero transferir
+                dinero entre mis cuentas» no devolvía nada
+              </td>
+              <td>
+                Términos sin stopwords en OR como lexemas citados; test de regresión que comprueba
+                que el AND da <b>0</b> filas
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Con <code>ef_search</code> por defecto (<b>40</b>), un proyecto con el 5 % de los
+                chunks recibía menos candidatos de los pedidos
+              </td>
+              <td>
+                <code>ef_search</code> = clamp(topK, 40, 1000) e
+                <code>iterative_scan = strict_order</code> por consulta; test con su control
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Un delimitador fijo se puede cerrar desde el contenido recuperado (inyección
+                trivial)
+              </td>
+              <td>
+                Nonce aleatorio por respuesta + neutralización de <code>&lt;&lt;&lt;</code> y
+                <code>&gt;&gt;&gt;</code>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Cambiar <code>ids.patterns</code> o el chunking no reprocesaba documentos con el
+                mismo contenido
+              </td>
+              <td>
+                <code>pipeline_version</code> por documento (código + configuración que afecta al
+                tipo)
+              </td>
+            </tr>
+            <tr>
+              <td>Sin Docker, ¿la integración se salta en silencio?</td>
+              <td>
+                No: termina con código <b>1</b> («Could not find a working container runtime
+                strategy»); comprobado
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>6. Riesgos, deuda y pendientes</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge warn">▲ Riesgo</span></td>
+              <td>
+                La primera ingesta tras la migración 0003 reprocesa y vuelve a embeber todo (<code
+                  >pipeline_version</code
+                >
+                vacía): coste con Voyage
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge warn">▲ Riesgo</span></td>
+              <td>
+                <code>rerank-3</code> de Voyage no documenta soporte de español (por eso el defecto
+                es <code>rerank-2.5</code>)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge warn">▲ Riesgo</span></td>
+              <td>
+                Soporte de <code>BAAI/bge-reranker-v2-m3</code> en TEI inferido, no verificado
+                contra un servidor real
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge warn">▲ Riesgo</span></td>
+              <td>
+                El patrón de caché del modelo de Ollama en GitHub Actions no sale de documentación
+                oficial
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Deuda</span></td>
+              <td>
+                El test en vivo no corre en el CI principal; un patrón de ID demasiado amplio llena
+                <code>ref_ids</code> de ruido
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge todo">◆ Pendiente</span></td>
+              <td>
+                Evaluación completa (recall@k, MRR, nDCG) con embedder real y el reranker TEI medido
+                contra Voyage: etapa 9
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>7. Siguiente etapa</h2>
+      <div class="card">
+        <b>Etapa 7: servidor MCP <code>team-knowledge</code></b>
+        <p>
+          Exponer <code>retrieve</code> y <code>formatContext</code> como herramientas MCP de solo
+          lectura, con validación zod de la entrada y el mismo contexto delimitado.
+        </p>
+      </div>
+
+      <footer>
+        Generado al cierre de la etapa 6 (2026-11-29). Fuentes: <code>PROGRESS.md</code>,
+        <code>docs/adr/0008</code> y <code>0009</code>, <code>git log 259336f..808030e</code>,
+        salidas reales de tests y CI.
+      </footer>
+    </main>
+    <script>
+      (function () {
+        var root = document.documentElement,
+          btn = document.getElementById('theme');
+        try {
+          var saved = localStorage.getItem('qakb-theme');
+          if (saved) root.setAttribute('data-theme', saved);
+        } catch (e) {}
+        btn.addEventListener('click', function () {
+          var dark =
+            root.getAttribute('data-theme') === 'dark' ||
+            (!root.getAttribute('data-theme') &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var next = dark ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try {
+            localStorage.setItem('qakb-theme', next);
+          } catch (e) {}
+        });
+      })();
+    </script>
+  </body>
+</html>

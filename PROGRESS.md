@@ -1,6 +1,6 @@
 # PROGRESS — QA Knowledge Agent
 
-**Etapa actual:** 6 implementada (recuperación híbrida, RRF, reranking y contexto con citas). Pendiente: verificación con embedder real (Ollama) y documentos de cierre.
+**Etapa actual:** 6 cerrada con un criterio parcial (recuperación híbrida, RRF, reranking y contexto con citas). Con el embedder real (Ollama bge-m3), la story de transferencia sin IDs recupera RN-001 y BUG-231 pero no TC-45 (fusión 12.º): decisión pendiente del humano.
 **Última actualización:** 2026-11-29
 
 ## Hecho
@@ -155,7 +155,8 @@
 
 ## Pendiente
 
-- Etapa 6: ejecutar el test en vivo con Ollama, el informe de cierre y la guía de estudio.
+- **Etapa 6, decisión pendiente:** con `bge-m3`, TC-45 queda 12.º en la fusión (vectorial 14.º, léxica 25.º) y fuera del top 10. Opciones: ampliar `topK` o el presupuesto por tipo, activar un reranker, o medirlo como objetivo de calidad en la etapa 9. El test en vivo sigue exigiendo los tres.
+- Push de los commits de la etapa 6: el `git push` se quedó colgado (sin error) al final de la sesión; reintentar.
 - Etapa 9: evaluación completa (recall@k, MRR, nDCG) con embedder real; reranker TEI local medido contra Voyage.
 
 ## Deuda técnica
