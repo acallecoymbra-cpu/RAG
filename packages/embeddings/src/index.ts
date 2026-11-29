@@ -19,3 +19,13 @@ export {
   type VoyageEmbedderOptions,
 } from './embedders.js';
 export { createEmbedder, embedderModelId } from './factory.js';
+export {
+  DEFAULT_VOYAGE_RERANK_MODEL,
+  TEI_RERANK_BATCH,
+  VOYAGE_RERANK_MAX_DOCUMENTS,
+  createReranker,
+  createTeiReranker,
+  createVoyageReranker,
+  type TeiRerankerOptions,
+  type VoyageRerankerOptions,
+} from './rerankers.js';
