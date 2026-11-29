@@ -20,6 +20,13 @@ export interface IdPattern {
 /** Versión del algoritmo de extracción: entra en `pipelineVersion` (cambiarla reprocesa). */
 export const REF_IDS_VERSION = 'refids-v1';
 
+/**
+ * Puntuación de la búsqueda por ID: un fragmento del documento cuyo `externalId` es uno de los IDs
+ * buscados suma este bonus; cada ID buscado que menciona suma 1. Así el propio documento va antes que
+ * quien lo menciona. La aplican todos los adaptadores de `VectorStore`.
+ */
+export const ID_OWN_BONUS = 10;
+
 /** Máximo de IDs extraídos de una consulta: una consulta con cientos de IDs no es una búsqueda por ID. */
 export const MAX_QUERY_IDS = 20;
 

@@ -134,6 +134,11 @@ export const QueryFiltersSchema = z.strictObject({
   /** Igualdad exacta; si el metadato es una lista, basta con que contenga el valor. */
   metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
   /**
+   * El metadato (texto o lista de textos) contiene AL MENOS UNO de estos valores.
+   * Ejemplo: `{ tags: ['pagos', 'web'] }`.
+   */
+  metadataAny: z.record(z.string(), z.array(z.string()).min(1)).optional(),
+  /**
    * Excluye los fragmentos cuyo metadato tenga alguno de estos valores (o, si es una lista, los
    * contenga). Un fragmento SIN ese metadato no se excluye. Ejemplo: `{ status: ['deprecated'] }`.
    */

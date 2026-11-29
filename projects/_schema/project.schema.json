@@ -504,8 +504,15 @@
         "rrfK": 60,
         "rerank": {
           "enabled": false,
-          "provider": "voyage"
+          "provider": "voyage",
+          "candidates": 30
         },
+        "queryExpansion": {
+          "enabled": false,
+          "maxTerms": 8
+        },
+        "maxContextTokens": 6000,
+        "maxChunksPerDocument": 1,
         "budget": {}
       },
       "type": "object",
@@ -533,7 +540,8 @@
         "rerank": {
           "default": {
             "enabled": false,
-            "provider": "voyage"
+            "provider": "voyage",
+            "candidates": 30
           },
           "type": "object",
           "properties": {
@@ -543,19 +551,73 @@
             },
             "provider": {
               "default": "voyage",
+              "description": "voyage: API de Voyage (proveedor externo). tei: servidor local Text Embeddings Inference (/rerank). fake: determinista, para tests.",
               "type": "string",
               "enum": [
                 "voyage",
+                "tei",
                 "fake"
               ]
             },
             "model": {
-              "description": "Modelo de rerank; el adaptador (etapa 6) verifica y fija el valor por defecto.",
+              "description": "Modelo de rerank. Voyage: rerank-2.5 por defecto (multilingüe documentado).",
               "type": "string",
               "minLength": 1
+            },
+            "baseUrl": {
+              "description": "Solo tei: URL del servidor TEI con un modelo de rerank cargado.",
+              "type": "string",
+              "format": "uri"
+            },
+            "apiKeyEnv": {
+              "description": "Variable con la clave (voyage: VOYAGE_API_KEY por defecto).",
+              "type": "string",
+              "pattern": "^[A-Z_][A-Z0-9_]*$"
+            },
+            "candidates": {
+              "default": 30,
+              "description": "Cuántos candidatos fusionados se envían al reranker.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
             }
           },
           "additionalProperties": false
+        },
+        "queryExpansion": {
+          "default": {
+            "enabled": false,
+            "maxTerms": 8
+          },
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "default": false,
+              "description": "Ampliar la consulta léxica con términos del LLM (sinónimos, términos de dominio). Tiene coste; se cachea.",
+              "type": "boolean"
+            },
+            "maxTerms": {
+              "default": 8,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            }
+          },
+          "additionalProperties": false
+        },
+        "maxContextTokens": {
+          "default": 6000,
+          "description": "Tokens máximos (estimados) del contexto devuelto.",
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 200000
+        },
+        "maxChunksPerDocument": {
+          "default": 1,
+          "description": "Fragmentos máximos de un mismo documento en el resultado (deduplicación).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
         },
         "budget": {
           "default": {},

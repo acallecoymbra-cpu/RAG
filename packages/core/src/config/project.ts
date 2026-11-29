@@ -320,13 +320,39 @@ const RetrievalSchema = z.strictObject({
   rerank: z
     .strictObject({
       enabled: z.boolean().default(false),
-      provider: z.enum(['voyage', 'fake']).default('voyage'),
-      model: z.string().min(1).optional().meta({
+      provider: z.enum(['voyage', 'tei', 'fake']).default('voyage').meta({
         description:
-          'Modelo de rerank; el adaptador (etapa 6) verifica y fija el valor por defecto.',
+          'voyage: API de Voyage (proveedor externo). tei: servidor local Text Embeddings Inference (/rerank). fake: determinista, para tests.',
+      }),
+      model: z.string().min(1).optional().meta({
+        description: 'Modelo de rerank. Voyage: rerank-2.5 por defecto (multilingüe documentado).',
+      }),
+      baseUrl: HttpUrlSchema.optional().meta({
+        description: 'Solo tei: URL del servidor TEI con un modelo de rerank cargado.',
+      }),
+      apiKeyEnv: EnvVarNameSchema.optional().meta({
+        description: 'Variable con la clave (voyage: VOYAGE_API_KEY por defecto).',
+      }),
+      candidates: z.int().min(1).max(1000).default(30).meta({
+        description: 'Cuántos candidatos fusionados se envían al reranker.',
       }),
     })
-    .default({ enabled: false, provider: 'voyage' }),
+    .default({ enabled: false, provider: 'voyage', candidates: 30 }),
+  queryExpansion: z
+    .strictObject({
+      enabled: z.boolean().default(false).meta({
+        description:
+          'Ampliar la consulta léxica con términos del LLM (sinónimos, términos de dominio). Tiene coste; se cachea.',
+      }),
+      maxTerms: z.int().min(1).max(20).default(8),
+    })
+    .default({ enabled: false, maxTerms: 8 }),
+  maxContextTokens: z.int().min(100).max(200_000).default(6000).meta({
+    description: 'Tokens máximos (estimados) del contexto devuelto.',
+  }),
+  maxChunksPerDocument: z.int().min(1).max(20).default(1).meta({
+    description: 'Fragmentos máximos de un mismo documento en el resultado (deduplicación).',
+  }),
   budget: z
     .partialRecord(SourceTypeSchema, z.int().nonnegative())
     .default({})
@@ -435,7 +461,10 @@ export const ProjectConfigSchema = z
       topK: 10,
       candidates: 50,
       rrfK: 60,
-      rerank: { enabled: false, provider: 'voyage' },
+      rerank: { enabled: false, provider: 'voyage', candidates: 30 },
+      queryExpansion: { enabled: false, maxTerms: 8 },
+      maxContextTokens: 6000,
+      maxChunksPerDocument: 1,
       budget: {},
     }),
     llm: LlmSchema.optional().meta({
@@ -568,6 +597,13 @@ export function checkProjectRules(config: ProjectConfig, profile: Profile): stri
   if (config.retrieval.candidates < config.retrieval.topK) {
     at(['retrieval', 'candidates'], 'debe ser mayor o igual que retrieval.topK');
   }
+  const rerank = config.retrieval.rerank;
+  if (rerank.enabled && rerank.provider === 'tei' && rerank.baseUrl === undefined) {
+    at(['retrieval', 'rerank', 'baseUrl'], 'es obligatoria con provider tei');
+  }
+  if (config.retrieval.queryExpansion.enabled && !config.llm) {
+    at(['retrieval', 'queryExpansion', 'enabled'], 'requiere un LLM (bloque llm)');
+  }
 
   if (config.e2e) {
     const origins = config.e2e.allowlist.map((u) => new URL(u).origin);
@@ -631,7 +667,22 @@ export function requiredSecrets(config: ProjectConfig): RequiredSecret[] {
       reason: 'llm.provider es anthropic',
     });
   }
-  return out;
+  const rerank = config.retrieval.rerank;
+  if (rerank.enabled && rerank.provider === 'voyage') {
+    out.push({
+      env: rerank.apiKeyEnv ?? 'VOYAGE_API_KEY',
+      field: 'retrieval.rerank.apiKeyEnv',
+      reason: 'retrieval.rerank.provider es voyage',
+    });
+  } else if (rerank.enabled && rerank.provider === 'tei' && rerank.apiKeyEnv) {
+    out.push({
+      env: rerank.apiKeyEnv,
+      field: 'retrieval.rerank.apiKeyEnv',
+      reason: 'el reranker tei declara apiKeyEnv',
+    });
+  }
+  // Una misma variable puede exigirla más de un proveedor (embedder y reranker de Voyage).
+  return out.filter((s, i) => out.findIndex((o) => o.env === s.env) === i);
 }
 
 /** Variables exigidas por el proyecto que faltan en el entorno (solo nombres, nunca valores). */

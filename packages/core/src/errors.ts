@@ -20,6 +20,8 @@ export const ErrorCode = {
   IndexModelMismatch: 'INDEX_MODEL_MISMATCH',
   /** La ingesta iba a borrar más documentos de una fuente que el umbral permitido. */
   MassDeleteBlocked: 'MASS_DELETE_BLOCKED',
+  /** Fallaron TODAS las vías de recuperación (léxica, vectorial y por ID). */
+  RetrievalFailed: 'RETRIEVAL_FAILED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -178,5 +180,21 @@ export class MassDeleteBlockedError extends AppError {
         '--allow-mass-delete.',
     );
     this.violations = violations;
+  }
+}
+
+/**
+ * Fallaron todas las vías de búsqueda. Si falla solo alguna (por ejemplo, el embedder no responde),
+ * la recuperación devuelve lo de las demás y lo indica en `degraded`; este error es el último recurso.
+ */
+export class RetrievalFailedError extends AppError {
+  readonly failures: readonly { readonly via: string; readonly reason: string }[];
+
+  constructor(failures: readonly { via: string; reason: string }[]) {
+    super(
+      ErrorCode.RetrievalFailed,
+      `Fallaron todas las vías de búsqueda: ${failures.map((f) => `${f.via} (${f.reason})`).join('; ')}`,
+    );
+    this.failures = failures;
   }
 }

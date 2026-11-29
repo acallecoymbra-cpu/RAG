@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import {
   DimensionMismatchError,
   IndexLockedError,
+  ID_OWN_BONUS,
   InvalidArgumentError,
   MAX_INDEXABLE_DIMENSIONS,
   lexicalTerms,
@@ -67,9 +68,6 @@ const RESULT_COLUMNS = `c.project_id, c.id, c.document_id, c.idx, c.source_type,
        c.content_hash, c.token_count, c.metadata, c.ref_ids,
        doc.external_id AS doc_external_id, doc.title AS doc_title, doc.uri AS doc_uri`;
 
-/** Puntuación por ID (igual que `InMemoryVectorStore`): el propio documento suma 10; cada mención, 1. */
-export const ID_OWN_BONUS = 10;
-
 /**
  * `hnsw.ef_search` para pedir `topK` candidatos: como mínimo el valor por defecto de pgvector (40) y
  * como máximo el de su rango válido (1000). Sin escaneo iterativo, ef_search limita el número de
@@ -129,6 +127,12 @@ function filterSql(
     params.push(key, JSON.stringify(value));
     const k = start + params.length - 2;
     parts.push(`(c.metadata -> $${k}) @> $${k + 1}::jsonb`);
+  }
+  for (const [key, anyOf] of Object.entries(filters?.metadataAny ?? {})) {
+    // jsonb ?|: el array (o el texto) contiene alguno de los valores.
+    params.push(key, anyOf);
+    const k = start + params.length - 2;
+    parts.push(`(c.metadata -> $${k}) ?| $${k + 1}::text[]`);
   }
   for (const [key, values] of Object.entries(filters?.excludeMetadata ?? {})) {
     for (const value of values) {

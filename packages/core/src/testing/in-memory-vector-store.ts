@@ -8,6 +8,7 @@ import type {
   SourceDocument,
 } from '../domain/types.js';
 import { parseDocumentId } from '../domain/ids.js';
+import { ID_OWN_BONUS } from '../domain/ref-ids.js';
 import { lexicalTerms, lexicalTokens } from '../domain/lexical.js';
 import { DimensionMismatchError, IndexLockedError, InvalidArgumentError } from '../errors.js';
 import type {
@@ -38,13 +39,6 @@ export function cosineSimilarity(a: readonly number[], b: readonly number[]): nu
 
 export { lexicalTokens };
 
-/**
- * Puntuación por ID: un fragmento del documento cuyo `externalId` es el ID buscado suma este bonus;
- * cada ID buscado que menciona suma 1. Así el propio documento va antes que quien lo menciona.
- * Es la misma regla que el adaptador de Postgres.
- */
-export const ID_OWN_BONUS = 10;
-
 function matchesFilters(chunk: Chunk, filters: QueryFilters | undefined): boolean {
   if (!filters) return true;
   if (filters.sourceTypes && !filters.sourceTypes.includes(chunk.sourceType)) return false;
@@ -52,6 +46,11 @@ function matchesFilters(chunk: Chunk, filters: QueryFilters | undefined): boolea
     const actual = chunk.metadata[key];
     const ok = Array.isArray(actual) ? actual.includes(String(expected)) : actual === expected;
     if (!ok) return false;
+  }
+  for (const [key, anyOf] of Object.entries(filters.metadataAny ?? {})) {
+    const actual = chunk.metadata[key];
+    const values = Array.isArray(actual) ? actual : typeof actual === 'string' ? [actual] : [];
+    if (!anyOf.some((v) => values.includes(v))) return false;
   }
   for (const [key, excluded] of Object.entries(filters.excludeMetadata ?? {})) {
     const actual = chunk.metadata[key];

@@ -13,6 +13,7 @@ export {
   IngestError,
   InvalidArgumentError,
   ProjectNotFoundError,
+  RetrievalFailedError,
 } from './errors.js';
 export {
   BaseEnvSchema,
@@ -73,6 +74,7 @@ export {
   lexicalTokens,
 } from './domain/lexical.js';
 export {
+  ID_OWN_BONUS,
   MAX_QUERY_IDS,
   REF_IDS_VERSION,
   chunkRefIds,
