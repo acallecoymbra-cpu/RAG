@@ -82,7 +82,30 @@ describe('migraciones SQL (Postgres + pgvector real en contenedor)', () => {
     expect(unaccented.rows[0]?.v).toBe('Limite');
   });
 
-  it('down 1 deshace solo el esquema del índice; down de todo y up vuelven al estado completo', async () => {
+  it('crea ref_ids con índice GIN y pipeline_version (0003)', async () => {
+    const cols = await client.query<{ table_name: string; column_name: string; data_type: string }>(
+      `SELECT table_name, column_name, data_type FROM information_schema.columns
+        WHERE (table_name, column_name) IN (('chunks', 'ref_ids'), ('documents', 'pipeline_version'))
+        ORDER BY 1`,
+    );
+    expect(cols.rows).toEqual([
+      { table_name: 'chunks', column_name: 'ref_ids', data_type: 'ARRAY' },
+      { table_name: 'documents', column_name: 'pipeline_version', data_type: 'text' },
+    ]);
+    const idx = await client.query("SELECT 1 FROM pg_indexes WHERE indexname = 'chunks_ref_ids'");
+    expect(idx.rowCount).toBe(1);
+  });
+
+  it('down deshace una migración cada vez; down de todo y up vuelven al estado completo', async () => {
+    const refIds = () =>
+      client.query(
+        "SELECT 1 FROM information_schema.columns WHERE table_name = 'chunks' AND column_name = 'ref_ids'",
+      );
+    await migrate('down', 1);
+    expect((await refIds()).rowCount).toBe(0);
+    const chunks = await client.query("SELECT to_regclass('public.chunks') AS t");
+    expect(chunks.rows[0]).toEqual({ t: 'chunks' });
+
     await migrate('down', 1);
     const noTables = await client.query("SELECT to_regclass('public.chunks') AS t");
     expect(noTables.rows[0]).toEqual({ t: null });
@@ -92,6 +115,7 @@ describe('migraciones SQL (Postgres + pgvector real en contenedor)', () => {
     await migrate('down', Infinity);
     const after = await client.query("SELECT 1 FROM pg_extension WHERE extname = 'vector'");
     expect(after.rowCount).toBe(0);
-    expect((await migrate('up')).length).toBe(2);
+    expect((await migrate('up')).length).toBe(3);
+    expect((await refIds()).rowCount).toBe(1);
   });
 });

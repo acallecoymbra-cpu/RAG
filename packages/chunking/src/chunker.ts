@@ -53,6 +53,8 @@ const STRUCTURAL: Record<SourceType, (doc: SourceDocument, ctx: StrategyContext)
  * - api_spec: un chunk por endpoint (método + ruta + parámetros + respuestas).
  */
 export class StructuralChunker implements Chunker {
+  readonly version = CHUNKER_VERSION;
+
   private readonly config: ChunkingConfig;
 
   constructor(config: ChunkingConfig = {}) {

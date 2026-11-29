@@ -8,7 +8,7 @@ import { runner } from 'node-pg-migrate';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { PgVectorStore, hnswIndexName } from './pgvector-store.js';
+import { PgVectorStore, efSearchFor, hnswIndexName } from './pgvector-store.js';
 
 const repoRoot = join(import.meta.dirname, '..', '..', '..');
 const composeImage = () =>
@@ -160,6 +160,26 @@ describe('PgVectorStore (Postgres + pgvector real)', () => {
     expect(await store.searchLexical('p1', '   ', { topK: 5 })).toEqual([]);
   });
 
+  it('búsqueda léxica con una story completa: sin stopwords y en OR (no AND)', async () => {
+    const story = 'Como cliente quiero transferir dinero entre mis cuentas';
+    const hits = await store.searchLexical('p1', story, { topK: 5 });
+    expect(hits.map((h) => h.chunk.documentId)).toContain(docB.id);
+    // Regresión: con plainto_tsquery (AND de todos los términos) no habría ningún resultado.
+    const and = await pool.query(
+      `SELECT count(*)::int AS n FROM chunks
+        WHERE project_id = 'p1' AND tsv @@ plainto_tsquery('simple', qakb_unaccent($1))`,
+      [story],
+    );
+    expect(and.rows[0]).toEqual({ n: 0 });
+    // Los caracteres de la consulta nunca se interpretan como operadores de tsquery.
+    expect(await store.searchLexical('p1', `cliente' | !(:* &`, { topK: 5 })).not.toEqual([]);
+  });
+
+  it('cada resultado trae los datos de su documento para citarlo', async () => {
+    const [hit] = await store.searchLexical('p1', 'Límite diario', { topK: 1 });
+    expect(hit?.document).toEqual({ externalId: 'BUG-231', title: 'Doble clic' });
+  });
+
   it('removeDocument: tombstone conserva la fila marcada; delete la borra', async () => {
     await store.removeDocument('p1', docB.id, 'tombstone');
     expect((await store.getDocumentHashes('p1')).has(docB.id)).toBe(false);
@@ -208,6 +228,151 @@ describe('PgVectorStore (Postgres + pgvector real)', () => {
     } finally {
       await other.close();
     }
+  });
+
+  it('ref_ids: búsqueda exacta por ID con índice GIN; el propio documento va primero', async () => {
+    await store.initIndex('ids', { embeddingModel: 'fake:hash@4', dimensions: 4 });
+    const own = makeDocument({ projectId: 'ids', sourceType: 'bug', externalId: 'BUG-231' });
+    const mention = makeDocument({
+      projectId: 'ids',
+      sourceType: 'test_case',
+      externalId: 'TC-45',
+    });
+    const withRefs = (doc: typeof own, refIds: string[]) =>
+      embed(doc, 0).map((e) => ({ ...e, chunk: { ...e.chunk, refIds } }));
+    await store.replaceDocument('ids', own, withRefs(own, ['BUG-231']), { pipelineVersion: 'v1' });
+    await store.replaceDocument('ids', mention, withRefs(mention, ['BUG-231', 'TC-45']), {
+      pipelineVersion: 'v1',
+    });
+
+    const hits = await store.searchIds('ids', ['BUG-231'], { topK: 5 });
+    expect(hits.map((h) => [h.document?.externalId, h.score, h.matchedBy])).toEqual([
+      ['BUG-231', 11, ['id']],
+      ['TC-45', 1, ['id']],
+    ]);
+    expect(hits[1]?.chunk.refIds).toEqual(['BUG-231', 'TC-45']);
+    expect(await store.searchIds('ids', ['BUG-2'], { topK: 5 })).toEqual([]);
+    expect(await store.searchIds('ids', [], { topK: 5 })).toEqual([]);
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SET LOCAL enable_seqscan = off');
+      const plan = await client.query<{ 'QUERY PLAN': string }>(
+        `EXPLAIN SELECT id FROM chunks WHERE ref_ids && ARRAY['BUG-231']::text[]`,
+      );
+      await client.query('ROLLBACK');
+      expect(plan.rows.map((r) => r['QUERY PLAN']).join('\n')).toContain('chunks_ref_ids');
+    } finally {
+      client.release();
+    }
+  });
+
+  it('getDocumentStates devuelve hash y versión del pipeline; excludeMetadata excluye deprecated', async () => {
+    const states = await store.getDocumentStates('ids');
+    expect([...states.values()].map((s) => s.pipelineVersion)).toEqual(['v1', 'v1']);
+
+    const old = makeDocument({
+      projectId: 'ids',
+      sourceType: 'business_rule',
+      externalId: 'RN-001-V1',
+      metadata: { status: 'deprecated' },
+    });
+    const oldChunks = embed(old, 0).map((e) => ({
+      ...e,
+      chunk: { ...e.chunk, metadata: { status: 'deprecated' }, refIds: ['BUG-231'] },
+    }));
+    await store.replaceDocument('ids', old, oldChunks);
+    expect((await store.getDocumentStates('ids')).get(old.id)?.pipelineVersion).toBe('');
+
+    const all = await store.searchIds('ids', ['BUG-231'], { topK: 10 });
+    const active = await store.searchIds('ids', ['BUG-231'], {
+      topK: 10,
+      filters: { excludeMetadata: { status: ['deprecated'] } },
+    });
+    expect(all.map((h) => h.document?.externalId)).toContain('RN-001-V1');
+    // Los fragmentos sin metadato status (BUG-231, TC-45) NO se excluyen.
+    expect(active.map((h) => h.document?.externalId)).toEqual(['BUG-231', 'TC-45']);
+  });
+
+  it('HNSW con filtro: un proyecto con el 5 % de los chunks recibe todos los candidatos pedidos', async () => {
+    // 950 chunks en «grande» y 50 en «chico» (5 %), dimensión 16, vectores pseudoaleatorios
+    // deterministas. Con enable_seqscan = off se obliga a usar el índice HNSW (con tan pocas filas
+    // el planificador podría preferir un recorrido secuencial y el test no probaría nada).
+    const dims = 16;
+    let seed = 42;
+    const rand = () => {
+      seed = (seed * 1103515245 + 12345) % 2 ** 31;
+      return seed / 2 ** 31 - 0.5;
+    };
+    const vec = () => Array.from({ length: dims }, rand);
+    const fill = async (projectId: string, docs: number, perDoc: number) => {
+      await store.initIndex(projectId, { embeddingModel: 'fake:rand@16', dimensions: dims });
+      for (let d = 0; d < docs; d++) {
+        const doc = makeDocument({ projectId, externalId: `US-${d}` });
+        const chunks = Array.from({ length: perDoc }, (_, i) => ({
+          chunk: {
+            id: `${doc.id}#${i}@0000000${i % 10}`,
+            documentId: doc.id,
+            projectId,
+            sourceType: doc.sourceType,
+            index: i,
+            text: `fragmento ${i}`,
+            contentHash: doc.contentHash,
+            metadata: {},
+          },
+          embedding: vec(),
+          embeddingModel: 'fake:rand@16',
+        }));
+        await store.replaceDocument(projectId, doc, chunks);
+      }
+    };
+    await fill('grande', 19, 50);
+    await fill('chico', 1, 50);
+
+    const forced = new pg.Pool({
+      connectionString: container.getConnectionUri(),
+      max: 2,
+      options: '-c enable_seqscan=off',
+    });
+    try {
+      const forcedStore = new PgVectorStore(forced);
+      const query = vec();
+      const hits = await forcedStore.searchVector('chico', query, { topK: 50 });
+      expect(hits).toHaveLength(50);
+      expect(new Set(hits.map((h) => h.chunk.projectId))).toEqual(new Set(['chico']));
+
+      // El plan usa el índice HNSW parcial de la dimensión 16.
+      const client = await forced.connect();
+      try {
+        await client.query('BEGIN');
+        const literal = `[${query.join(',')}]`;
+        const plan = await client.query<{ 'QUERY PLAN': string }>(
+          `EXPLAIN SELECT c.id FROM chunks c WHERE c.project_id = 'chico' AND c.dims = 16
+             ORDER BY (c.embedding::vector(16)) <=> '${literal}'::vector(16) LIMIT 50`,
+        );
+        expect(plan.rows.map((r) => r['QUERY PLAN']).join('\n')).toContain(hnswIndexName(16));
+
+        // Control: sin escaneo iterativo y con ef_search por defecto (40), la misma consulta
+        // devuelve menos de los 50 pedidos. Es el fallo que corrige searchVector.
+        await client.query(`SET LOCAL hnsw.iterative_scan = off`);
+        await client.query(`SET LOCAL hnsw.ef_search = 40`);
+        const naive = await client.query(
+          `SELECT c.id FROM chunks c WHERE c.project_id = 'chico' AND c.dims = 16
+             ORDER BY (c.embedding::vector(16)) <=> '${literal}'::vector(16) LIMIT 50`,
+        );
+        await client.query('ROLLBACK');
+        expect(naive.rowCount).toBeLessThan(50);
+      } finally {
+        client.release();
+      }
+    } finally {
+      await forced.end();
+    }
+  });
+
+  it('efSearchFor: entre 40 (defecto de pgvector) y 1000 (máximo)', () => {
+    expect([efSearchFor(10), efSearchFor(50), efSearchFor(5000)]).toEqual([40, 50, 1000]);
   });
 
   it('resetIndex borra el proyecto y prepara otra dimensión', async () => {

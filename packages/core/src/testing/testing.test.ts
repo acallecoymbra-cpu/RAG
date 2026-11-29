@@ -120,6 +120,52 @@ describe('InMemoryVectorStore', () => {
     expect(results[0]?.scores.lexical).toBe(2);
   });
 
+  it('búsqueda léxica con una story completa: términos en OR, sin stopwords', async () => {
+    const store = await seeded();
+    const results = await store.searchLexical(
+      'demo-bank',
+      'Como cliente quiero transferir dinero entre mis cuentas',
+      { topK: 5 },
+    );
+    // Solo «cuentas» coincide; con AND (plainto_tsquery) no habría ningún resultado.
+    expect(results.map((r) => r.chunk.text)).toEqual(['Transferencia entre cuentas propias.']);
+    expect(results[0]?.scores.lexical).toBe(1);
+  });
+
+  it('excludeMetadata excluye por valor y no excluye fragmentos sin ese metadato', async () => {
+    const store = await seeded();
+    const all = await store.searchVector('demo-bank', [1, 0, 0], { topK: 5 });
+    const noPagos = await store.searchVector('demo-bank', [1, 0, 0], {
+      topK: 5,
+      filters: { excludeMetadata: { tags: ['pagos'] } },
+    });
+    expect(all).toHaveLength(3);
+    expect(noPagos.map((r) => r.chunk.sourceType)).toEqual(['bug']);
+    const noPriority1 = await store.searchVector('demo-bank', [1, 0, 0], {
+      topK: 5,
+      filters: { excludeMetadata: { priority: [1], status: ['deprecated'] } },
+    });
+    expect(noPriority1).toHaveLength(1);
+  });
+
+  it('searchIds: coincidencia exacta; el propio documento antes que quien lo menciona', async () => {
+    const store = new InMemoryVectorStore();
+    const items = [...chunker.chunk(doc), ...chunker.chunk(other)].map((chunk) => ({
+      chunk: { ...chunk, refIds: chunk.documentId === other.id ? ['BUG-1'] : ['BUG-1', 'US-7'] },
+      embedding: [1, 0, 0],
+      embeddingModel: 'fake',
+    }));
+    await store.upsert('demo-bank', items);
+    const hits = await store.searchIds('demo-bank', ['BUG-1'], { topK: 5 });
+    expect(hits.map((h) => [h.chunk.documentId, h.score, h.matchedBy])).toEqual([
+      [other.id, 11, ['id']],
+      [doc.id, 1, ['id']],
+      [doc.id, 1, ['id']],
+    ]);
+    expect(await store.searchIds('demo-bank', ['BUG-12'], { topK: 5 })).toEqual([]);
+    expect(await store.searchIds('demo-bank', [], { topK: 5 })).toEqual([]);
+  });
+
   it('aísla proyectos, borra por documento y da estadísticas', async () => {
     const store = await seeded();
     expect(await store.searchVector('otro', [1, 0, 0], { topK: 5 })).toEqual([]);

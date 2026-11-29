@@ -66,6 +66,13 @@ export {
   type ProjectConfigInput,
 } from './config/project.js';
 export {
+  MAX_LEXICAL_TERMS,
+  STOPWORDS,
+  STOPWORDS_VERSION,
+  lexicalTerms,
+  lexicalTokens,
+} from './domain/lexical.js';
+export {
   MAX_QUERY_IDS,
   REF_IDS_VERSION,
   chunkRefIds,

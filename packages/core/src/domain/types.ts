@@ -82,6 +82,11 @@ export const ChunkSchema = z.strictObject({
   /** Tokens estimados del fragmento. */
   tokenCount: z.int().nonnegative().optional(),
   metadata: MetadataSchema.default({}),
+  /**
+   * IDs de QA que referencia (forma canónica de `ids.patterns`): el `externalId` de su documento y
+   * los que aparecen en su texto o en los metadatos del documento. Base de la búsqueda exacta por ID.
+   */
+  refIds: z.array(z.string().min(1)).optional(),
 });
 export type Chunk = z.output<typeof ChunkSchema>;
 
@@ -101,12 +106,21 @@ export const RetrievedChunkSchema = z.strictObject({
   /** Posición final, desde 1. */
   rank: z.int().positive(),
   /** Búsquedas que lo encontraron. */
-  matchedBy: z.array(z.enum(['vector', 'lexical'])).min(1),
+  matchedBy: z.array(z.enum(['vector', 'lexical', 'id'])).min(1),
+  /** Documento al que pertenece (para citarlo: externalId, título y enlace). */
+  document: z
+    .strictObject({
+      externalId: z.string().min(1),
+      title: z.string(),
+      uri: z.string().optional(),
+    })
+    .optional(),
   /** Puntuaciones parciales, para depurar y evaluar. */
   scores: z
     .strictObject({
       vector: z.number().optional(),
       lexical: z.number().optional(),
+      id: z.number().optional(),
       fused: z.number().optional(),
       rerank: z.number().optional(),
     })
@@ -119,6 +133,13 @@ export const QueryFiltersSchema = z.strictObject({
   sourceTypes: z.array(SourceTypeSchema).min(1).optional(),
   /** Igualdad exacta; si el metadato es una lista, basta con que contenga el valor. */
   metadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+  /**
+   * Excluye los fragmentos cuyo metadato tenga alguno de estos valores (o, si es una lista, los
+   * contenga). Un fragmento SIN ese metadato no se excluye. Ejemplo: `{ status: ['deprecated'] }`.
+   */
+  excludeMetadata: z
+    .record(z.string(), z.array(z.union([z.string(), z.number(), z.boolean()])).min(1))
+    .optional(),
 });
 export type QueryFilters = z.output<typeof QueryFiltersSchema>;
 

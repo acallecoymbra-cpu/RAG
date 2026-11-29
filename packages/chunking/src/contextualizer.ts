@@ -88,7 +88,11 @@ export class LlmContextualizer implements Contextualizer {
   private readonly options: LlmContextualizerOptions;
   private readonly limit: <T>(task: () => Promise<T>) => Promise<T>;
 
+  /** Prompt y modelo: si cambian, los documentos de los tipos contextualizados se reprocesan. */
+  readonly version: string;
+
   constructor(options: LlmContextualizerOptions) {
+    this.version = `${CONTEXT_PROMPT_VERSION}:${options.model}`;
     this.options = options;
     this.limit = createLimiter(options.concurrency);
   }

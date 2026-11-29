@@ -101,6 +101,8 @@ export interface PiiMasker {
 
 /** Trocea un documento en fragmentos. Función pura: mismo documento, mismos fragmentos e IDs. */
 export interface Chunker {
+  /** Versión del algoritmo; entra en la `pipelineVersion` de los documentos (cambiarla reprocesa). */
+  readonly version?: string;
   chunk(document: SourceDocument): readonly Chunk[];
 }
 
@@ -109,6 +111,8 @@ export interface Chunker {
  * Debe cachear por `contentHash` para que reingestar sin cambios no tenga coste.
  */
 export interface Contextualizer {
+  /** Versión del prompt/modelo; entra en la `pipelineVersion` de los tipos que se contextualizan. */
+  readonly version?: string;
   contextualize(
     document: SourceDocument,
     chunks: readonly Chunk[],
@@ -188,6 +192,21 @@ export interface IndexRunRecord {
 export type DeletedDocumentMode = 'delete' | 'tombstone';
 
 /**
+ * Estado indexado de un documento: su hash de contenido y la versión del pipeline (chunking,
+ * extracción de IDs y la configuración del proyecto que les afecta) con la que se procesó. Si
+ * cualquiera de los dos cambia, la ingesta incremental lo reprocesa.
+ */
+export interface IndexedDocumentState {
+  readonly contentHash: string;
+  readonly pipelineVersion: string;
+}
+
+export interface ReplaceDocumentOptions extends CallOptions {
+  /** Versión del pipeline con la que se generaron los chunks (vacía si no se indica). */
+  readonly pipelineVersion?: string;
+}
+
+/**
  * Almacén de fragmentos y vectores. Todas las operaciones están aisladas por `projectId`:
  * una consulta nunca devuelve datos de otro proyecto.
  */
@@ -202,10 +221,28 @@ export interface VectorStore {
     embedding: readonly number[],
     options: SearchOptions,
   ): Promise<RetrievedChunk[]>;
-  /** Búsqueda léxica (tsvector `simple` + `unaccent`); `score` mayor es mejor. */
+  /**
+   * Búsqueda léxica (tsvector `simple` + `unaccent`); `score` mayor es mejor. El texto se convierte
+   * en términos con `lexicalTerms` (core): sin stopwords en español e inglés y unidos con OR, para
+   * que una story larga recupere candidatos aunque no contenga todos los términos.
+   */
   searchLexical(projectId: string, text: string, options: SearchOptions): Promise<RetrievedChunk[]>;
-  /** `documentId → contentHash` de los documentos ACTIVOS: base de la ingesta incremental. */
+  /**
+   * Búsqueda EXACTA por ID canónico (`chunks.ref_ids`). Primero los fragmentos del documento cuyo
+   * `externalId` es uno de los IDs pedidos; después, los que los mencionan.
+   */
+  searchIds(
+    projectId: string,
+    ids: readonly string[],
+    options: SearchOptions,
+  ): Promise<RetrievedChunk[]>;
+  /** `documentId → contentHash` de los documentos ACTIVOS. */
   getDocumentHashes(projectId: string, options?: CallOptions): Promise<Map<string, string>>;
+  /** `documentId → estado indexado` de los documentos ACTIVOS: base de la ingesta incremental. */
+  getDocumentStates(
+    projectId: string,
+    options?: CallOptions,
+  ): Promise<Map<string, IndexedDocumentState>>;
   stats(projectId: string, options?: CallOptions): Promise<StoreStats>;
 
   /**
@@ -216,7 +253,7 @@ export interface VectorStore {
     projectId: string,
     document: SourceDocument,
     chunks: readonly EmbeddedChunk[],
-    options?: CallOptions,
+    options?: ReplaceDocumentOptions,
   ): Promise<void>;
   /** Quita un documento que ya no está en la fuente: lo borra o lo marca como borrado. */
   removeDocument(

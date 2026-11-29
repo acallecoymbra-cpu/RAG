@@ -17,7 +17,7 @@ import {
 } from '@qakb/core/testing';
 import { describe, expect, it } from 'vitest';
 
-import { indexProject } from './index-project.js';
+import { indexProject, pipelineVersion } from './index-project.js';
 
 /** Fuente mutable: los tests añaden, cambian y borran documentos entre ejecuciones. */
 class MutableSource implements SourceConnector {
@@ -308,5 +308,82 @@ describe('indexProject: modelos, reindexación, --since y concurrencia', () => {
     expect(ctx.calls).toBe(2);
     const hits = await store.searchLexical('mem', 'Documento', { topK: 10 });
     expect(hits.length).toBeGreaterThan(0);
+  });
+});
+
+describe('indexProject: IDs referenciados y versión del pipeline (etapa 6)', () => {
+  const withCanonical = (extra: Record<string, unknown> = {}) =>
+    project({
+      ids: {
+        patterns: [
+          { pattern: String.raw`\b[A-Z][A-Z0-9]{1,9}-\d+\b` },
+          { pattern: String.raw`#(\d+)\b`, canonical: 'BUG-$1' },
+        ],
+      },
+      ...extra,
+    });
+
+  it('cada chunk guarda sus IDs canónicos y la búsqueda por ID pone primero el propio documento', async () => {
+    const source = new MutableSource();
+    source.set('BUG-231', 'Doble clic duplica la transferencia.');
+    source.set('BUG-7', 'Parecido a #231.\n\nAfecta a TC-45.', { metadata: { related: ['US-8'] } });
+    const store = new InMemoryVectorStore();
+    await indexProject(withCanonical(), {
+      store,
+      embedder: new FakeEmbedder({ dimensions: 8 }),
+      chunker: new FakeChunker(),
+      ingest: { connectors: { bugs: source } },
+    });
+
+    const hits = await store.searchIds('mem', ['BUG-231'], { topK: 10 });
+    expect(hits.map((h) => [h.chunk.id.split('#')[0], h.score])).toEqual([
+      ['mem:bug:BUG-231', 11],
+      ['mem:bug:BUG-7', 1],
+    ]);
+    const bug7 = await store.searchIds('mem', ['BUG-7'], { topK: 10 });
+    expect(bug7.map((h) => h.chunk.refIds)).toEqual([
+      ['BUG-231', 'BUG-7', 'US-8'],
+      ['BUG-7', 'TC-45', 'US-8'],
+    ]);
+  });
+
+  it('cambiar un patrón de ID en project.yaml reprocesa los documentos aunque su contenido no cambie', async () => {
+    const { run } = setup(3);
+    expect((await run({}, withCanonical())).counters.added).toBe(3);
+    expect((await run({}, withCanonical())).counters.unchanged).toBe(3);
+
+    const changed = withCanonical({
+      ids: { patterns: [{ pattern: String.raw`#(\d+)\b`, canonical: 'TICKET-$1' }] },
+    });
+    expect((await run({}, changed)).counters).toEqual({
+      added: 0,
+      updated: 3,
+      deleted: 0,
+      unchanged: 0,
+      failed: 0,
+    });
+    expect((await run({}, changed)).counters.unchanged).toBe(3);
+  });
+
+  it('cambiar la versión del código de chunking también reprocesa', async () => {
+    const { run } = setup(2);
+    await run();
+    class ChunkerV2 extends FakeChunker {
+      override readonly version = 'fake-chunk-v2';
+    }
+    expect((await run({ chunker: new ChunkerV2() })).counters.updated).toBe(2);
+  });
+
+  it('la versión depende solo de lo que afecta al tipo: chunking de bug no cambia la de test_case', () => {
+    const base = withCanonical().config;
+    const other = withCanonical({ chunking: { bug: { maxTokens: 300 } } }).config;
+    const chunker = new FakeChunker();
+    expect(pipelineVersion(other, 'bug', chunker)).not.toBe(pipelineVersion(base, 'bug', chunker));
+    expect(pipelineVersion(other, 'test_case', chunker)).toBe(
+      pipelineVersion(base, 'test_case', chunker),
+    );
+    // La contextualización solo cuenta si el tipo la tiene activada.
+    const ctx = new FakeContextualizer();
+    expect(pipelineVersion(base, 'bug', chunker, ctx)).toBe(pipelineVersion(base, 'bug', chunker));
   });
 });

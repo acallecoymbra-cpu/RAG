@@ -2,7 +2,11 @@ import {
   ExternalServiceError,
   IndexModelMismatchError,
   MassDeleteBlockedError,
+  REF_IDS_VERSION,
+  chunkRefIds,
+  createIdExtractor,
   parseDocumentId,
+  sha256Hex,
   textForIndexing,
   type CallOptions,
   type Chunk,
@@ -12,7 +16,9 @@ import {
   type IndexRunCounters,
   type IndexRunRecord,
   type LoadedProject,
+  type ProjectConfig,
   type SourceDocument,
+  type SourceType,
   type VectorStore,
 } from '@qakb/core';
 
@@ -43,6 +49,39 @@ export interface IndexReport {
   readonly ingest: IngestSummary;
   /** Motivo por el que no se borraron documentos ausentes (si aplica). */
   readonly deletionsSkipped?: string;
+}
+
+/**
+ * Versión del pipeline de un tipo de fuente: código del chunking (y de la contextualización, si el
+ * tipo la usa), de la extracción de IDs y hash de la configuración del proyecto que afecta a sus
+ * chunks (`ids.patterns` con sus formas canónicas y `chunking.<tipo>`). Se guarda por documento: si
+ * cambia, la ingesta incremental reprocesa el documento aunque su contenido no haya cambiado
+ * (corrección b de la etapa 6). Cambiar un patrón de ID reprocesa todo; cambiar el chunking de un
+ * tipo, solo ese tipo.
+ */
+export function pipelineVersion(
+  config: ProjectConfig,
+  sourceType: SourceType,
+  chunker: Chunker,
+  contextualizer?: Contextualizer,
+): string {
+  const chunking = config.chunking[sourceType];
+  const contextualized = chunking?.contextualize === true && contextualizer !== undefined;
+  const fingerprint = JSON.stringify({
+    chunker: chunker.version ?? 'sin-version',
+    refIds: REF_IDS_VERSION,
+    ids: config.ids.patterns,
+    chunking: chunking ?? null,
+    contextualizer: contextualized ? (contextualizer.version ?? 'sin-version') : null,
+  });
+  return `pipe-v1:${sha256Hex(fingerprint).slice(0, 16)}`;
+}
+
+/** Textos de los metadatos de un documento (escalares de texto y listas), para extraer IDs. */
+function metadataTexts(doc: SourceDocument): string[] {
+  return Object.values(doc.metadata).flatMap((v) =>
+    typeof v === 'string' ? [v] : Array.isArray(v) ? v : [],
+  );
 }
 
 /** Fecha de última modificación de un documento en la fuente, si se conoce. */
@@ -84,6 +123,7 @@ export async function indexProject(
   const projectId = config.id;
   const meta = { embeddingModel: embedder.modelId, dimensions: embedder.dimensions };
   const reindex = options.reindex ?? false;
+  const ids = createIdExtractor(config.ids.patterns);
 
   return store.withProjectLock(projectId, async () => {
     const current = await store.getIndexMeta(projectId);
@@ -124,9 +164,22 @@ export async function indexProject(
               const t = updatedAt(d);
               return t === undefined || t >= since;
             });
-      const existing = await store.getDocumentHashes(projectId);
+      const versions = new Map<SourceType, string>();
+      const versionFor = (type: SourceType): string => {
+        let v = versions.get(type);
+        if (v === undefined) {
+          v = pipelineVersion(config, type, options.chunker, options.contextualizer);
+          versions.set(type, v);
+        }
+        return v;
+      };
+      const existing = await store.getDocumentStates(projectId);
       const pending = candidates.filter((d) => {
-        if (existing.get(d.id) === d.contentHash) {
+        const state = existing.get(d.id);
+        if (
+          state?.contentHash === d.contentHash &&
+          state.pipelineVersion === versionFor(d.sourceType)
+        ) {
           counters.unchanged++;
           return false;
         }
@@ -172,6 +225,11 @@ export async function indexProject(
           if (config.chunking[doc.sourceType]?.contextualize && options.contextualizer) {
             chunks = await options.contextualizer.contextualize(doc, chunks, options);
           }
+          const docTexts = metadataTexts(doc);
+          chunks = chunks.map((c) => ({
+            ...c,
+            refIds: chunkRefIds(ids, doc.externalId, [c.context ?? '', c.text, ...docTexts]),
+          }));
           prepared.push({ doc, chunks });
         }
 
@@ -198,7 +256,10 @@ export async function indexProject(
             embeddingModel: embedder.modelId,
           }));
           offset += chunks.length;
-          await store.replaceDocument(projectId, doc, embedded, options);
+          await store.replaceDocument(projectId, doc, embedded, {
+            ...options,
+            pipelineVersion: versionFor(doc.sourceType),
+          });
           if (existing.has(doc.id)) counters.updated++;
           else counters.added++;
         }

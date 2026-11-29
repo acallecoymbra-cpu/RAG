@@ -7,10 +7,14 @@ import type {
   RetrievedChunk,
   SourceDocument,
 } from '../domain/types.js';
+import { parseDocumentId } from '../domain/ids.js';
+import { lexicalTerms, lexicalTokens } from '../domain/lexical.js';
 import { DimensionMismatchError, IndexLockedError, InvalidArgumentError } from '../errors.js';
 import type {
   DeletedDocumentMode,
+  IndexedDocumentState,
   IndexMeta,
+  ReplaceDocumentOptions,
   IndexRunRecord,
   SearchOptions,
   StoreStats,
@@ -32,15 +36,14 @@ export function cosineSimilarity(a: readonly number[], b: readonly number[]): nu
   return na === 0 || nb === 0 ? 0 : dot / Math.sqrt(na * nb);
 }
 
-/** Tokens en minúsculas y sin tildes (aproxima `simple` + `unaccent` de Postgres). */
-export function lexicalTokens(text: string): string[] {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
-}
+export { lexicalTokens };
+
+/**
+ * Puntuación por ID: un fragmento del documento cuyo `externalId` es el ID buscado suma este bonus;
+ * cada ID buscado que menciona suma 1. Así el propio documento va antes que quien lo menciona.
+ * Es la misma regla que el adaptador de Postgres.
+ */
+export const ID_OWN_BONUS = 10;
 
 function matchesFilters(chunk: Chunk, filters: QueryFilters | undefined): boolean {
   if (!filters) return true;
@@ -50,12 +53,21 @@ function matchesFilters(chunk: Chunk, filters: QueryFilters | undefined): boolea
     const ok = Array.isArray(actual) ? actual.includes(String(expected)) : actual === expected;
     if (!ok) return false;
   }
+  for (const [key, excluded] of Object.entries(filters.excludeMetadata ?? {})) {
+    const actual = chunk.metadata[key];
+    if (actual === undefined) continue;
+    const values: unknown[] = Array.isArray(actual) ? actual : [actual];
+    if (excluded.some((e) => values.includes(Array.isArray(actual) ? String(e) : e))) return false;
+  }
   return true;
 }
 
 interface ProjectState {
   readonly chunks: Map<string, EmbeddedChunk>;
-  readonly documents: Map<string, { document: SourceDocument; status: 'active' | 'deleted' }>;
+  readonly documents: Map<
+    string,
+    { document: SourceDocument; status: 'active' | 'deleted'; pipelineVersion: string }
+  >;
   meta?: IndexMeta;
 }
 
@@ -114,6 +126,7 @@ export class InMemoryVectorStore implements VectorStore {
     projectId: string,
     document: SourceDocument,
     chunks: readonly EmbeddedChunk[],
+    options?: ReplaceDocumentOptions,
   ): Promise<void> {
     // Validar todo ANTES de modificar: equivale a la transacción del adaptador real.
     const meta = this.project(projectId).meta;
@@ -131,7 +144,11 @@ export class InMemoryVectorStore implements VectorStore {
     await this.deleteByDocument(projectId, document.id);
     const p = this.project(projectId);
     for (const item of chunks) p.chunks.set(item.chunk.id, item);
-    p.documents.set(document.id, { document, status: 'active' });
+    p.documents.set(document.id, {
+      document,
+      status: 'active',
+      pipelineVersion: options?.pipelineVersion ?? '',
+    });
   }
 
   async removeDocument(
@@ -226,7 +243,7 @@ export class InMemoryVectorStore implements VectorStore {
     text: string,
     options: SearchOptions,
   ): Promise<RetrievedChunk[]> {
-    const terms = new Set(lexicalTokens(text));
+    const terms = new Set(lexicalTerms(text));
     return this.rank(
       projectId,
       options,
@@ -238,6 +255,40 @@ export class InMemoryVectorStore implements VectorStore {
       },
       'lexical',
     ).filter((r) => r.score > 0);
+  }
+
+  async searchIds(
+    projectId: string,
+    ids: readonly string[],
+    options: SearchOptions,
+  ): Promise<RetrievedChunk[]> {
+    const wanted = new Set(ids);
+    if (wanted.size === 0) return [];
+    return this.rank(
+      projectId,
+      options,
+      (item) => {
+        const own = wanted.has(parseDocumentId(item.chunk.documentId).externalId)
+          ? ID_OWN_BONUS
+          : 0;
+        const mentions = (item.chunk.refIds ?? []).filter((id) => wanted.has(id)).length;
+        return mentions === 0 && own === 0 ? 0 : own + mentions;
+      },
+      'id',
+    ).filter((r) => r.score > 0);
+  }
+
+  async getDocumentStates(projectId: string): Promise<Map<string, IndexedDocumentState>> {
+    const states = new Map<string, IndexedDocumentState>();
+    for (const [id, entry] of this.project(projectId).documents) {
+      if (entry.status === 'active') {
+        states.set(id, {
+          contentHash: entry.document.contentHash,
+          pipelineVersion: entry.pipelineVersion,
+        });
+      }
+    }
+    return states;
   }
 
   async getDocumentHashes(projectId: string): Promise<Map<string, string>> {
@@ -283,7 +334,7 @@ export class InMemoryVectorStore implements VectorStore {
     projectId: string,
     options: SearchOptions,
     score: (item: EmbeddedChunk) => number,
-    matchedBy: 'vector' | 'lexical',
+    matchedBy: 'vector' | 'lexical' | 'id',
   ): RetrievedChunk[] {
     options.signal?.throwIfAborted();
     return [...this.project(projectId).chunks.values()]
@@ -291,12 +342,24 @@ export class InMemoryVectorStore implements VectorStore {
       .map((item) => ({ chunk: item.chunk, score: score(item) }))
       .sort((a, b) => b.score - a.score || a.chunk.id.localeCompare(b.chunk.id))
       .slice(0, options.topK)
-      .map((r, i) => ({
-        chunk: r.chunk,
-        score: r.score,
-        rank: i + 1,
-        matchedBy: [matchedBy],
-        scores: { [matchedBy]: r.score },
-      }));
+      .map((r, i) => {
+        const doc = this.project(projectId).documents.get(r.chunk.documentId)?.document;
+        return {
+          chunk: r.chunk,
+          score: r.score,
+          rank: i + 1,
+          matchedBy: [matchedBy],
+          scores: { [matchedBy]: r.score },
+          ...(doc
+            ? {
+                document: {
+                  externalId: doc.externalId,
+                  title: doc.title,
+                  ...(doc.uri !== undefined ? { uri: doc.uri } : {}),
+                },
+              }
+            : {}),
+        };
+      });
   }
 }

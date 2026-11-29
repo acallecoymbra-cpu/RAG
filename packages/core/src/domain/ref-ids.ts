@@ -14,7 +14,7 @@ export interface IdPattern {
    * Forma canónica, con referencias a grupos (`$1`). Por ejemplo, `#(\d+)` → `BUG-$1` hace que
    * «#231» y «BUG-231» sean el mismo ID. Sin ella, el texto coincidente es la forma canónica.
    */
-  readonly canonical?: string;
+  readonly canonical?: string | undefined;
 }
 
 /** Versión del algoritmo de extracción: entra en `pipelineVersion` (cambiarla reprocesa). */

@@ -25,7 +25,7 @@ import type {
   WorkItem,
   WorkItemDraft,
 } from '../ports/index.js';
-import { lexicalTokens } from './in-memory-vector-store.js';
+import { lexicalTokens } from '../domain/lexical.js';
 
 /** Reloj fijo que solo avanza cuando el test lo pide. */
 export class FakeClock implements Clock {
@@ -108,6 +108,8 @@ export class FakePiiMasker implements PiiMasker {
 
 /** Trocea por párrafos (líneas en blanco). IDs deterministas según CLAUDE.md §5. */
 export class FakeChunker implements Chunker {
+  readonly version: string = 'fake-chunk-v1';
+
   chunk(document: SourceDocument): readonly Chunk[] {
     return document.text
       .split(/\n\s*\n/)

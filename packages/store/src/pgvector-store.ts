@@ -5,13 +5,16 @@ import {
   IndexLockedError,
   InvalidArgumentError,
   MAX_INDEXABLE_DIMENSIONS,
+  lexicalTerms,
   type Chunk,
   type DeletedDocumentMode,
   type EmbeddedChunk,
   type IndexMeta,
   type IndexRunRecord,
+  type IndexedDocumentState,
   type Metadata,
   type QueryFilters,
+  type ReplaceDocumentOptions,
   type RetrievedChunk,
   type SearchOptions,
   type SourceDocument,
@@ -52,7 +55,46 @@ interface ChunkRow {
   content_hash: string;
   token_count: number | null;
   metadata: Metadata;
+  ref_ids: string[];
+  doc_external_id: string;
+  doc_title: string;
+  doc_uri: string | null;
   score: number;
+}
+
+/** Columnas de un resultado de búsqueda: el fragmento y los datos de su documento para citarlo. */
+const RESULT_COLUMNS = `c.project_id, c.id, c.document_id, c.idx, c.source_type, c.text, c.context,
+       c.content_hash, c.token_count, c.metadata, c.ref_ids,
+       doc.external_id AS doc_external_id, doc.title AS doc_title, doc.uri AS doc_uri`;
+
+/** Puntuación por ID (igual que `InMemoryVectorStore`): el propio documento suma 10; cada mención, 1. */
+export const ID_OWN_BONUS = 10;
+
+/**
+ * `hnsw.ef_search` para pedir `topK` candidatos: como mínimo el valor por defecto de pgvector (40) y
+ * como máximo el de su rango válido (1000). Sin escaneo iterativo, ef_search limita el número de
+ * resultados; con él, es la lista de candidatos de cada iteración.
+ */
+export function efSearchFor(topK: number): number {
+  return Math.min(1000, Math.max(40, Math.ceil(topK)));
+}
+
+function toRetrieved(
+  rows: readonly ChunkRow[],
+  via: 'vector' | 'lexical' | 'id',
+): RetrievedChunk[] {
+  return rows.map((row, i) => ({
+    chunk: rowToChunk(row),
+    score: Number(row.score),
+    rank: i + 1,
+    matchedBy: [via],
+    scores: { [via]: Number(row.score) },
+    document: {
+      externalId: row.doc_external_id,
+      title: row.doc_title,
+      ...(row.doc_uri !== null ? { uri: row.doc_uri } : {}),
+    },
+  }));
 }
 
 function rowToChunk(row: ChunkRow): Chunk {
@@ -67,6 +109,7 @@ function rowToChunk(row: ChunkRow): Chunk {
     contentHash: row.content_hash,
     ...(row.token_count !== null ? { tokenCount: row.token_count } : {}),
     metadata: row.metadata,
+    refIds: row.ref_ids,
   };
 }
 
@@ -86,6 +129,14 @@ function filterSql(
     params.push(key, JSON.stringify(value));
     const k = start + params.length - 2;
     parts.push(`(c.metadata -> $${k}) @> $${k + 1}::jsonb`);
+  }
+  for (const [key, values] of Object.entries(filters?.excludeMetadata ?? {})) {
+    for (const value of values) {
+      // Sin el metadato, `->` da NULL: coalesce evita que el NOT excluya esos fragmentos.
+      params.push(key, JSON.stringify(value));
+      const k = start + params.length - 2;
+      parts.push(`NOT coalesce((c.metadata -> $${k}) @> $${k + 1}::jsonb, false)`);
+    }
   }
   return { sql: parts.map((p) => ` AND ${p}`).join(''), params };
 }
@@ -145,13 +196,14 @@ export class PgVectorStore implements VectorStore {
     for (const { chunk, embedding, embeddingModel } of chunks) {
       await client.query(
         `INSERT INTO chunks (project_id, id, document_id, idx, source_type, text, context, content_hash,
-                             token_count, metadata, embedding, dims, embedding_model)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::vector, $12, $13)
+                             token_count, metadata, embedding, dims, embedding_model, ref_ids)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::vector, $12, $13, $14::text[])
          ON CONFLICT (project_id, id) DO UPDATE SET
            document_id = EXCLUDED.document_id, idx = EXCLUDED.idx, source_type = EXCLUDED.source_type,
            text = EXCLUDED.text, context = EXCLUDED.context, content_hash = EXCLUDED.content_hash,
            token_count = EXCLUDED.token_count, metadata = EXCLUDED.metadata,
-           embedding = EXCLUDED.embedding, dims = EXCLUDED.dims, embedding_model = EXCLUDED.embedding_model`,
+           embedding = EXCLUDED.embedding, dims = EXCLUDED.dims, embedding_model = EXCLUDED.embedding_model,
+           ref_ids = EXCLUDED.ref_ids`,
         [
           projectId,
           chunk.id,
@@ -166,6 +218,7 @@ export class PgVectorStore implements VectorStore {
           toVectorLiteral(embedding),
           embedding.length,
           embeddingModel,
+          chunk.refIds ?? [],
         ],
       );
     }
@@ -187,6 +240,7 @@ export class PgVectorStore implements VectorStore {
     projectId: string,
     document: SourceDocument,
     chunks: readonly EmbeddedChunk[],
+    options?: ReplaceDocumentOptions,
   ): Promise<void> {
     const meta = await this.getIndexMeta(projectId);
     if (!meta) {
@@ -202,13 +256,13 @@ export class PgVectorStore implements VectorStore {
     await this.tx(async (client) => {
       await client.query(
         `INSERT INTO documents (project_id, id, source_type, external_id, classification, title,
-                                content_hash, metadata, uri, status, indexed_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'active', now())
+                                content_hash, metadata, uri, status, indexed_at, pipeline_version)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'active', now(), $10)
          ON CONFLICT (project_id, id) DO UPDATE SET
            source_type = EXCLUDED.source_type, external_id = EXCLUDED.external_id,
            classification = EXCLUDED.classification, title = EXCLUDED.title,
            content_hash = EXCLUDED.content_hash, metadata = EXCLUDED.metadata, uri = EXCLUDED.uri,
-           status = 'active', indexed_at = now()`,
+           status = 'active', indexed_at = now(), pipeline_version = EXCLUDED.pipeline_version`,
         [
           projectId,
           document.id,
@@ -219,6 +273,7 @@ export class PgVectorStore implements VectorStore {
           document.contentHash,
           JSON.stringify(document.metadata),
           document.uri ?? null,
+          options?.pipelineVersion ?? '',
         ],
       );
       await client.query('DELETE FROM chunks WHERE project_id = $1 AND document_id = $2', [
@@ -259,6 +314,24 @@ export class PgVectorStore implements VectorStore {
       [projectId],
     );
     return new Map(res.rows.map((r) => [r.id, r.content_hash]));
+  }
+
+  async getDocumentStates(projectId: string): Promise<Map<string, IndexedDocumentState>> {
+    const res = await this.pool.query<{
+      id: string;
+      content_hash: string;
+      pipeline_version: string;
+    }>(
+      `SELECT id, content_hash, pipeline_version FROM documents
+        WHERE project_id = $1 AND status = 'active'`,
+      [projectId],
+    );
+    return new Map(
+      res.rows.map((r) => [
+        r.id,
+        { contentHash: r.content_hash, pipelineVersion: r.pipeline_version },
+      ]),
+    );
   }
 
   async getIndexMeta(projectId: string): Promise<IndexMeta | undefined> {
@@ -383,12 +456,17 @@ export class PgVectorStore implements VectorStore {
     const d = safeDims(embedding.length);
     const filters = filterSql(options.filters, 4);
     return this.tx(async (client) => {
-      // Con filtros, el índice aproximado filtra DESPUÉS; el escaneo iterativo (pgvector >= 0.8)
-      // sigue buscando hasta reunir topK resultados.
-      await client.query('SET LOCAL hnsw.iterative_scan = strict_order');
+      // Con filtros, el índice aproximado filtra DESPUÉS de recorrer el grafo: con ef_search por
+      // defecto (40) y un proyecto minoritario, devolvería muchos menos de topK. Por consulta:
+      // - ef_search >= topK (lista de candidatos de cada iteración, máx. 1000);
+      // - escaneo iterativo (pgvector >= 0.8): sigue buscando hasta reunir topK resultados o
+      //   alcanzar hnsw.max_scan_tuples. strict_order conserva el orden exacto por distancia.
+      await client.query(`SELECT set_config('hnsw.ef_search', $1, true)`, [
+        String(efSearchFor(options.topK)),
+      ]);
+      await client.query(`SELECT set_config('hnsw.iterative_scan', 'strict_order', true)`);
       const res = await client.query<ChunkRow>(
-        `SELECT c.project_id, c.id, c.document_id, c.idx, c.source_type, c.text, c.context,
-                c.content_hash, c.token_count, c.metadata,
+        `SELECT ${RESULT_COLUMNS},
                 1 - ((c.embedding::vector(${d})) <=> $2::vector(${d})) AS score
            FROM chunks c JOIN documents doc ON doc.project_id = c.project_id AND doc.id = c.document_id
           WHERE c.project_id = $1 AND c.dims = ${d} AND doc.status = 'active'${filters.sql}
@@ -396,13 +474,7 @@ export class PgVectorStore implements VectorStore {
           LIMIT $3`,
         [projectId, toVectorLiteral(embedding), options.topK, ...filters.params],
       );
-      return res.rows.map((row, i) => ({
-        chunk: rowToChunk(row),
-        score: Number(row.score),
-        rank: i + 1,
-        matchedBy: ['vector' as const],
-        scores: { vector: Number(row.score) },
-      }));
+      return toRetrieved(res.rows, 'vector');
     });
   }
 
@@ -411,29 +483,46 @@ export class PgVectorStore implements VectorStore {
     text: string,
     options: SearchOptions,
   ): Promise<RetrievedChunk[]> {
+    // Términos sin stopwords y en OR (lexicalTerms, core); cada uno entra como lexema citado
+    // (quote_literal), así que ningún carácter de la consulta se interpreta como operador.
+    const terms = lexicalTerms(text);
+    if (terms.length === 0) return [];
     const filters = filterSql(options.filters, 4);
-    // Términos en OR: plainto_tsquery los une con AND; para recuperar candidatos interesa OR.
     const res = await this.pool.query<ChunkRow>(
       `WITH q AS (
-         SELECT NULLIF(replace(plainto_tsquery('simple', qakb_unaccent($2))::text, ' & ', ' | '), '')::tsquery AS query
+         SELECT to_tsquery('simple', string_agg(quote_literal(qakb_unaccent(t)), ' | ')) AS query
+           FROM unnest($2::text[]) AS t
        )
-       SELECT c.project_id, c.id, c.document_id, c.idx, c.source_type, c.text, c.context,
-              c.content_hash, c.token_count, c.metadata, ts_rank_cd(c.tsv, q.query) AS score
+       SELECT ${RESULT_COLUMNS}, ts_rank_cd(c.tsv, q.query) AS score
          FROM chunks c
          JOIN documents doc ON doc.project_id = c.project_id AND doc.id = c.document_id, q
-        WHERE c.project_id = $1 AND doc.status = 'active' AND q.query IS NOT NULL
-          AND c.tsv @@ q.query${filters.sql}
+        WHERE c.project_id = $1 AND doc.status = 'active' AND c.tsv @@ q.query${filters.sql}
         ORDER BY score DESC, c.id
         LIMIT $3`,
-      [projectId, text, options.topK, ...filters.params],
+      [projectId, terms, options.topK, ...filters.params],
     );
-    return res.rows.map((row, i) => ({
-      chunk: rowToChunk(row),
-      score: Number(row.score),
-      rank: i + 1,
-      matchedBy: ['lexical' as const],
-      scores: { lexical: Number(row.score) },
-    }));
+    return toRetrieved(res.rows, 'lexical');
+  }
+
+  async searchIds(
+    projectId: string,
+    ids: readonly string[],
+    options: SearchOptions,
+  ): Promise<RetrievedChunk[]> {
+    if (ids.length === 0) return [];
+    const filters = filterSql(options.filters, 4);
+    // Coincidencia EXACTA de IDs canónicos: `ref_ids && $ids` usa el índice GIN.
+    const res = await this.pool.query<ChunkRow>(
+      `SELECT ${RESULT_COLUMNS},
+              ((CASE WHEN doc.external_id = ANY($2::text[]) THEN ${ID_OWN_BONUS} ELSE 0 END)
+               + (SELECT count(*) FROM unnest(c.ref_ids) AS r WHERE r = ANY($2::text[])))::float8 AS score
+         FROM chunks c JOIN documents doc ON doc.project_id = c.project_id AND doc.id = c.document_id
+        WHERE c.project_id = $1 AND doc.status = 'active' AND c.ref_ids && $2::text[]${filters.sql}
+        ORDER BY score DESC, c.id
+        LIMIT $3`,
+      [projectId, [...ids], options.topK, ...filters.params],
+    );
+    return toRetrieved(res.rows, 'id');
   }
 
   async stats(projectId: string): Promise<StoreStats> {
