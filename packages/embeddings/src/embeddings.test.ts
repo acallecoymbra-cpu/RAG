@@ -235,6 +235,38 @@ describe('VoyageEmbedder', () => {
     expect(await embedder.embed([], 'document')).toEqual([]);
   });
 
+  it('ante un 429 respeta Retry-After (segundos y fecha HTTP) antes de reintentar', async () => {
+    const waits: number[] = [];
+    let n = 0;
+    const f = fakeFetch((call) => {
+      n++;
+      if (n === 1)
+        return { status: 429, body: { detail: 'rate limit' }, headers: { 'retry-after': '3' } };
+      if (n === 2) {
+        return {
+          status: 429,
+          body: {},
+          headers: { 'retry-after': new Date(Date.now() + 60_000).toUTCString() },
+        };
+      }
+      return embeddingsReply(call, 8);
+    });
+    const embedder = createVoyageEmbedder({
+      apiKey: 'k',
+      model: 'voyage-4',
+      dimensions: 8,
+      fetch: f.fn,
+      sleep: (ms) => (waits.push(ms), Promise.resolve()),
+      random: () => 0,
+    });
+    expect(await embedder.embed(['a'], 'document')).toHaveLength(1);
+    expect(f.calls).toHaveLength(3);
+    expect(waits[0]).toBe(3000);
+    // Fecha HTTP a ~60 s: se respeta (con el tope de 60 s), sin usar el backoff de 500 ms.
+    expect(waits[1]).toBeGreaterThan(55_000);
+    expect(waits[1]).toBeLessThanOrEqual(60_000);
+  });
+
   it('divide en lotes de como mucho 1.000 textos', async () => {
     const f = fakeFetch((call) => embeddingsReply(call, 8));
     const embedder = createVoyageEmbedder({
