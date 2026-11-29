@@ -1,0 +1,46 @@
+# Mini golden set de recuperación (etapa 6). Consultas con los externalIds que DEBEN aparecer en el
+# resultado (expect), el que debe ir primero (first) y los que NO deben aparecer (absent).
+#
+# Se ejecuta en integración con FakeEmbedder: el vector de FakeEmbedder es un hash sin semántica,
+# así que estas expectativas solo pueden cumplirlas las vías LÉXICA y POR ID. La evaluación completa
+# (recall@k, MRR, nDCG con un embedder real) es de la etapa 9.
+version: 1
+topK: 10
+queries:
+  - id: story-transferencia-terceros
+    # User story completa (US-8): debe traer la regla del límite diario, el bug del doble clic
+    # (relacionado con US-8) y el caso de prueba de la transferencia a terceros (story: US-8).
+    query: >-
+      US-8 Transferencia a terceros. Como cliente quiero transferir dinero a la cuenta de otra
+      persona indicando su IBAN. Se aplica el límite diario de RN-001.
+    expect: [RN-001, BUG-231, TC-45]
+    absent: [RN-001-V1]
+
+  - id: referencia-almohadilla
+    # «#231» es BUG-231 por la forma canónica de demo-bank (ids.patterns).
+    query: '¿Qué pasó con el #231?'
+    first: BUG-231
+    expect: [BUG-231]
+
+  - id: id-test-case
+    query: TC-45
+    first: TC-45
+    expect: [TC-45]
+
+  - id: regla-limite-diario
+    query: límite diario de transferencias
+    expect: [RN-001]
+    absent: [RN-001-V1]
+
+  - id: doble-clic
+    query: doble clic en Transferir duplica la transferencia
+    expect: [BUG-231]
+
+  - id: bloqueo-acceso
+    query: bloqueo por intentos fallidos de acceso
+    expect: [RN-003]
+
+  - id: deprecated-excluida
+    # US-23 está deprecated: no aparece salvo que se pida explícitamente.
+    query: Bizum entre particulares
+    absent: [US-23]

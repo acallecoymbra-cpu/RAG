@@ -11,7 +11,10 @@ import {
   AppError,
   BaseEnvSchema,
   ConfigError,
+  IndexModelMismatchError,
   ProfileSchema,
+  SourceTypeSchema,
+  createIdExtractor,
   assertProjectSecrets,
   missingSecrets,
   externalProviders,
@@ -21,12 +24,21 @@ import {
   type LlmClient,
   type LoadedProject,
   type ProjectConfig,
+  type Reranker,
+  type RetrievedChunk,
   type VectorStore,
 } from '@qakb/core';
 import { FakeLlm } from '@qakb/core/testing';
-import { createEmbedder, embedderModelId } from '@qakb/embeddings';
+import { createEmbedder, createReranker, embedderModelId } from '@qakb/embeddings';
 import { indexProject, ingestProject } from '@qakb/ingest';
 import { createAnthropicLlmClient } from '@qakb/llm';
+import {
+  LlmQueryExpander,
+  formatContext,
+  retrieve,
+  settingsFromConfig,
+  type RetrievalResult,
+} from '@qakb/retrieval';
 import { PgVectorStore, type DatabaseHealth } from '@qakb/store';
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -51,6 +63,11 @@ export interface CliContext {
   llmFactory?: (llm: NonNullable<ProjectConfig['llm']>, env: Env) => LlmClient;
   /** Construye el embedder. Por defecto, `createEmbedder` (Voyage, OpenAI, local o fake). */
   embedderFactory?: (embedder: ProjectConfig['embedder'], env: Env) => Embedder;
+  /** Construye el reranker. Por defecto, `createReranker` (undefined si está desactivado). */
+  rerankerFactory?: (
+    rerank: ProjectConfig['retrieval']['rerank'],
+    env: Env,
+  ) => Reranker | undefined;
   /** Abre el almacén. Por defecto, `PgVectorStore` con la URL de `store.databaseUrlEnv`. */
   openStore?: (databaseUrl: string) => StoreHandle;
   /** Reloj (tests). */
@@ -79,6 +96,10 @@ const USAGE = [
   '                            iba a borrar más de store.maxDeleteRatio de una fuente (salvo --allow-mass-delete)',
   '  ingest --project <id> --dry-run [--contextualize]',
   '                            Lee, normaliza, enmascara y trocea sin escribir nada',
+  '  search --project <id> "<consulta>" [--explain] [--type <tipo>]... [--tag <tag>]...',
+  '         [--module <m>] [--include-deprecated] [--top-k <n>]',
+  '                            Búsqueda híbrida (léxica + vectorial + por ID): imprime el contexto con',
+  '                            citas; --explain añade las puntuaciones de cada vía, la fusión y el rerank',
   '',
   'Opciones comunes: --projects-dir <ruta> (por defecto, ./projects)',
 ].join('\n');
@@ -97,6 +118,8 @@ export async function run(
         return await doctor(rest, env, io, context);
       case 'ingest':
         return await ingest(rest, env, io, context);
+      case 'search':
+        return await search(rest, env, io, context);
       case undefined:
       case '--help':
       case '-h':
@@ -415,4 +438,152 @@ async function ingest(
   }
   contextLine();
   return summary.failures > 0 ? 1 : 0;
+}
+
+const fmt = (n: number | undefined) => (n === undefined ? '-' : n.toFixed(4));
+
+/** Línea de `--explain` de un resultado: vías y puntuación de cada una. */
+function explainLine(r: RetrievedChunk): string {
+  const id = r.document?.externalId ?? r.chunk.documentId;
+  const s = r.scores;
+  return (
+    `  ${String(r.rank).padStart(2)}. ${id.padEnd(14)} ${r.chunk.sourceType.padEnd(14)} ` +
+    `vías ${r.matchedBy.join('+').padEnd(17)} id ${fmt(s.id)} · léxica ${fmt(s.lexical)} · ` +
+    `vectorial ${fmt(s.vector)} · rrf ${fmt(s.fused)} · rerank ${fmt(s.rerank)}`
+  );
+}
+
+function printExplain(io: CliIO, result: RetrievalResult): void {
+  const e = result.explain;
+  io.out('');
+  io.out('--- explain ---');
+  io.out(`IDs de la consulta: ${result.ids.join(', ') || '(ninguno)'}`);
+  io.out(`Términos léxicos: ${result.lexicalTerms.join(' | ') || '(ninguno)'}`);
+  if (result.expansions.length > 0) io.out(`Expansión: ${result.expansions.join(', ')}`);
+  io.out(`Filtros: ${JSON.stringify(e.filters)}`);
+  io.out(
+    `Candidatos: id ${e.candidates.id.length} · léxica ${e.candidates.lexical.length} · ` +
+      `vectorial ${e.candidates.vector.length} → fusionados ${e.fused.length}` +
+      (e.reranked ? ` → rerank ${e.reranked.length}` : ''),
+  );
+  const p = e.postprocess;
+  io.out(
+    `Postproceso: ${p.duplicates} duplicados · ${p.overBudget} fuera de presupuesto · ` +
+      `${p.backfilled} de relleno · ${p.overTokens} por tokens · ${p.tokens} tokens`,
+  );
+  io.out('Resultados:');
+  for (const r of result.results) io.out(explainLine(r));
+}
+
+async function search(
+  args: readonly string[],
+  env: Env,
+  io: CliIO,
+  context: CliContext,
+): Promise<number> {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: [...args],
+      allowPositionals: true,
+      strict: true,
+      options: {
+        project: { type: 'string' },
+        'projects-dir': { type: 'string' },
+        explain: { type: 'boolean' },
+        type: { type: 'string', multiple: true },
+        tag: { type: 'string', multiple: true },
+        module: { type: 'string' },
+        'include-deprecated': { type: 'boolean' },
+        'top-k': { type: 'string' },
+      },
+    });
+  } catch (error) {
+    throw new UsageError(error instanceof Error ? error.message : String(error));
+  }
+  const { values, positionals } = parsed;
+  if (values.project === undefined) throw new UsageError('Falta --project <id>.');
+  const query = positionals.join(' ').trim();
+  if (query === '')
+    throw new UsageError('Falta la consulta: qakb search --project <id> "<texto>".');
+  const types = (values.type ?? []).map((t) => {
+    const r = SourceTypeSchema.safeParse(t);
+    if (!r.success) {
+      throw new UsageError(`Tipo desconocido '${t}' (${SourceTypeSchema.options.join(', ')}).`);
+    }
+    return r.data;
+  });
+  let topK: number | undefined;
+  if (values['top-k'] !== undefined) {
+    topK = Number(values['top-k']);
+    if (!Number.isInteger(topK) || topK < 1 || topK > 100) {
+      throw new UsageError('--top-k debe ser un entero entre 1 y 100.');
+    }
+  }
+
+  const profile = loadEnv(BaseEnvSchema.pick({ QAKB_PROFILE: true }), env).QAKB_PROFILE;
+  const project = loadProject(
+    values.project,
+    profile,
+    env,
+    values['projects-dir'] ?? context.projectsDir,
+  );
+  const { config } = project;
+  assertProjectSecrets(config, env);
+
+  const embedder = (context.embedderFactory ?? createEmbedder)(config.embedder, env);
+  const reranker = (context.rerankerFactory ?? createReranker)(config.retrieval.rerank, env);
+  const expansion = config.retrieval.queryExpansion;
+  const expander =
+    expansion.enabled && config.llm
+      ? new LlmQueryExpander({
+          llm: (context.llmFactory ?? defaultLlm)(config.llm, env),
+          cache: new FileKeyValueCache(join(config.contextualization.cacheDir, config.id, 'query')),
+          ...(config.llm.provider === 'anthropic' ? { model: config.llm.bulkModel } : {}),
+          maxTerms: expansion.maxTerms,
+        })
+      : undefined;
+
+  const handle = (context.openStore ?? defaultOpenStore)(databaseUrl(config, env));
+  try {
+    const meta = await handle.store.getIndexMeta(config.id);
+    if (!meta) {
+      io.err(
+        `✗ El proyecto '${config.id}' no está indexado: ejecuta qakb ingest --project ${config.id}.`,
+      );
+      return 1;
+    }
+    const configured = { embeddingModel: embedder.modelId, dimensions: embedder.dimensions };
+    if (
+      meta.embeddingModel !== configured.embeddingModel ||
+      meta.dimensions !== configured.dimensions
+    ) {
+      throw new IndexModelMismatchError(config.id, meta, configured);
+    }
+    const settings = settingsFromConfig(config);
+    const result = await retrieve(
+      {
+        store: handle.store,
+        embedder,
+        ...(reranker ? { reranker } : {}),
+        ...(expander ? { expander } : {}),
+        ids: createIdExtractor(config.ids.patterns),
+        logger: { warn: (o, msg) => io.err(`⚠ ${msg}: ${JSON.stringify(o)}`) },
+      },
+      {
+        projectId: config.id,
+        query,
+        settings: topK === undefined ? settings : { ...settings, topK },
+        ...(types.length > 0 ? { sourceTypes: types } : {}),
+        ...(values.tag ? { tags: values.tag } : {}),
+        ...(values.module !== undefined ? { module: values.module } : {}),
+        includeDeprecated: values['include-deprecated'] ?? false,
+      },
+    );
+    io.out(formatContext(result));
+    if (values.explain) printExplain(io, result);
+    return 0;
+  } finally {
+    await handle.close();
+  }
 }

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { FakeEmbedder, FakeLlm, InMemoryVectorStore } from '@qakb/core/testing';
+import { FakeEmbedder, FakeLlm, FakeReranker, InMemoryVectorStore } from '@qakb/core/testing';
 import type { DatabaseHealth } from '@qakb/store';
 
 import { describe, expect, it } from 'vitest';
@@ -44,8 +44,8 @@ describe('qakb (otros casos)', () => {
 
   it('un comando desconocido sale con 1', async () => {
     const t = io();
-    expect(await run(['search'], {}, t)).toBe(1);
-    expect(t.errLines[0]).toContain('Comando desconocido: search');
+    expect(await run(['inventado'], {}, t)).toBe(1);
+    expect(t.errLines[0]).toContain('Comando desconocido: inventado');
   });
 
   it('rechaza opciones desconocidas', async () => {
@@ -376,5 +376,55 @@ describe('qakb ingest (escritura, almacén en memoria)', () => {
     expect(t.errLines[0]).toContain(
       'VOYAGE_API_KEY: es obligatoria porque embedder.provider es voyage (embedder.apiKeyEnv)',
     );
+  });
+});
+
+describe('qakb search (almacén en memoria)', () => {
+  const projectsDir = join(import.meta.dirname, '..', '..', '..', 'projects');
+  const env = { DATABASE_URL: 'postgres://u:p@h:5432/d', VOYAGE_API_KEY: 'k' };
+  const fake = () => new FakeEmbedder({ dimensions: 1024, modelId: 'voyage:voyage-4@1024' });
+
+  it('valida los argumentos', async () => {
+    const cases: [string[], string][] = [
+      [['search', 'algo'], 'Falta --project'],
+      [['search', '--project', 'demo-bank'], 'Falta la consulta'],
+      [['search', '--project', 'demo-bank', 'q', '--type', 'epic'], "Tipo desconocido 'epic'"],
+      [['search', '--project', 'demo-bank', 'q', '--top-k', '0'], '--top-k debe ser'],
+      [['search', '--project', 'demo-bank', 'q', '--nada'], "Unknown option '--nada'"],
+    ];
+    for (const [argv, message] of cases) {
+      const t = io();
+      expect(await run(argv, env, t, { projectsDir })).toBe(1);
+      expect(t.errLines.join('\n')).toContain(message);
+    }
+  });
+
+  it('indexa y busca: contexto con citas; --explain; reranker fake; sin índice falla', async () => {
+    const mem = memoryStore();
+    const ctx = {
+      projectsDir,
+      openStore: () => mem.handle,
+      embedderFactory: fake,
+      rerankerFactory: () => new FakeReranker(),
+    };
+    const empty = io();
+    expect(await run(['search', '--project', 'demo-bank', 'q'], env, empty, ctx)).toBe(1);
+    expect(empty.errLines.join('\n')).toContain('no está indexado');
+
+    expect(await run(['ingest', '--project', 'demo-bank'], env, io(), ctx)).toBe(0);
+    const t = io();
+    const code = await run(
+      ['search', '--project', 'demo-bank', '#231', 'doble clic', '--explain', '--top-k', '3'],
+      env,
+      t,
+      ctx,
+    );
+    expect(code).toBe(0);
+    const out = t.outLines.join('\n');
+    expect(out).toMatch(/\[1\] BUG-231 · /);
+    expect(out).toContain('IDs de la consulta: BUG-231');
+    expect(out).toMatch(/→ rerank \d+/);
+    expect(out).toMatch(/ {2}1\. BUG-231 /);
+    expect(mem.isClosed()).toBe(true);
   });
 });
