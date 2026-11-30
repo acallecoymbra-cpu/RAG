@@ -15,15 +15,18 @@
     "dist"
   ],
   "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
     "@qakb/chunking": "workspace:*",
     "@qakb/core": "workspace:*",
     "@qakb/embeddings": "workspace:*",
     "@qakb/ingest": "workspace:*",
     "@qakb/llm": "workspace:*",
+    "@qakb/mcp-knowledge": "workspace:*",
     "@qakb/retrieval": "workspace:*",
     "@qakb/store": "workspace:*"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
     "@testcontainers/postgresql": "12.2.2",
     "@types/pg": "8.23.1",
     "node-pg-migrate": "9.0.0",

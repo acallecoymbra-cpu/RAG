@@ -242,6 +242,9 @@ importers:
 
   apps/cli:
     dependencies:
+      '@modelcontextprotocol/server':
+        specifier: 2.4.0
+        version: 2.4.0
       '@qakb/chunking':
         specifier: workspace:*
         version: link:../../packages/chunking
@@ -257,6 +260,9 @@ importers:
       '@qakb/llm':
         specifier: workspace:*
         version: link:../../packages/llm
+      '@qakb/mcp-knowledge':
+        specifier: workspace:*
+        version: link:../../packages/mcp-knowledge
       '@qakb/retrieval':
         specifier: workspace:*
         version: link:../../packages/retrieval
@@ -264,6 +270,9 @@ importers:
         specifier: workspace:*
         version: link:../../packages/store
     devDependencies:
+      '@modelcontextprotocol/client':
+        specifier: 2.4.0
+        version: 2.4.0
       '@testcontainers/postgresql':
         specifier: 12.2.2
         version: 12.2.2(bare-buffer@3.7.3)

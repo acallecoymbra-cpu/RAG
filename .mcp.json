@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "team-knowledge": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["apps/cli/dist/main.js", "mcp"]
+    }
+  }
+}

@@ -41,6 +41,8 @@ import {
 } from '@qakb/retrieval';
 import { PgVectorStore, type DatabaseHealth } from '@qakb/store';
 
+import { serveMcp, type McpContext } from './mcp.js';
+
 type Env = Readonly<Record<string, string | undefined>>;
 
 export interface CliIO {
@@ -56,7 +58,7 @@ export interface StoreHandle {
 }
 
 /** Dependencias inyectables (tests). Por defecto, los adaptadores reales. */
-export interface CliContext {
+export interface CliContext extends McpContext {
   /** Carpeta de proyectos. Por defecto, `projects` del directorio actual. */
   projectsDir?: string;
   /** Construye el LLM del proyecto. Por defecto, Anthropic o FakeLlm según `llm.provider`. */
@@ -69,7 +71,7 @@ export interface CliContext {
     env: Env,
   ) => Reranker | undefined;
   /** Abre el almacén. Por defecto, `PgVectorStore` con la URL de `store.databaseUrlEnv`. */
-  openStore?: (databaseUrl: string) => StoreHandle;
+  openStore?: (databaseUrl: string, options?: { poolSize?: number }) => StoreHandle;
   /** Reloj (tests). */
   now?: () => Date;
 }
@@ -80,8 +82,8 @@ function defaultLlm(llm: NonNullable<ProjectConfig['llm']>, env: Env): LlmClient
   return llm.provider === 'anthropic' ? createAnthropicLlmClient(llm, env, 'bulk') : new FakeLlm();
 }
 
-function defaultOpenStore(databaseUrl: string): StoreHandle {
-  const store = PgVectorStore.fromUrl(databaseUrl);
+function defaultOpenStore(databaseUrl: string, options: { poolSize?: number } = {}): StoreHandle {
+  const store = PgVectorStore.fromUrl(databaseUrl, options);
   return { store, health: () => store.health(), close: () => store.close() };
 }
 
@@ -100,6 +102,9 @@ const USAGE = [
   '         [--module <m>] [--include-deprecated] [--top-k <n>]',
   '                            Búsqueda híbrida (léxica + vectorial + por ID): imprime el contexto con',
   '                            citas; --explain añade las puntuaciones de cada vía, la fusión y el rerank',
+  '  mcp [--pool-size <n>] [--max-concurrent <n>] [--tool-timeout-ms <ms>]',
+  '                            Servidor MCP de solo lectura team-knowledge por stdio. Proyectos:',
+  '                            QAKB_MCP_PROJECTS (lista permitida) y QAKB_DEFAULT_PROJECT',
   '',
   'Opciones comunes: --projects-dir <ruta> (por defecto, ./projects)',
 ].join('\n');
@@ -120,6 +125,8 @@ export async function run(
         return await ingest(rest, env, io, context);
       case 'search':
         return await search(rest, env, io, context);
+      case 'mcp':
+        return await mcp(rest, env, context);
       case undefined:
       case '--help':
       case '-h':
@@ -473,6 +480,44 @@ function printExplain(io: CliIO, result: RetrievalResult): void {
   );
   io.out('Resultados:');
   for (const r of result.results) io.out(explainLine(r));
+}
+
+/** Entero de una opción dentro de un rango, o el valor por defecto. */
+function intOption(
+  value: string | undefined,
+  name: string,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
+  if (value === undefined) return fallback;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < min || n > max) {
+    throw new UsageError(`--${name} debe ser un entero entre ${min} y ${max}.`);
+  }
+  return n;
+}
+
+/** `qakb mcp`: nada por stdout salvo el protocolo (los errores de arranque van a stderr). */
+async function mcp(args: readonly string[], env: Env, context: CliContext): Promise<number> {
+  const values = parse(args, {
+    'projects-dir': { type: 'string' },
+    'pool-size': { type: 'string' },
+    'max-concurrent': { type: 'string' },
+    'tool-timeout-ms': { type: 'string' },
+  });
+  const projectsDir = values['projects-dir'] ?? context.projectsDir;
+  return serveMcp(
+    env,
+    {
+      ...(projectsDir ? { projectsDir } : {}),
+      poolSize: intOption(values['pool-size'], 'pool-size', 1, 50, 5),
+      maxConcurrent: intOption(values['max-concurrent'], 'max-concurrent', 1, 64, 4),
+      toolTimeoutMs: intOption(values['tool-timeout-ms'], 'tool-timeout-ms', 100, 600_000, 30_000),
+    },
+    { ...context, llmFactory: context.llmFactory ?? defaultLlm },
+    (url, poolSize) => (context.openStore ?? defaultOpenStore)(url, { poolSize }),
+  );
 }
 
 async function search(
