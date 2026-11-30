@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
 
-import { BaseEnvSchema, loadEnv } from './env.js';
+import { BaseEnvSchema, ENV_VARIABLE_NAMES, McpEnvSchema, loadEnv } from './env.js';
 import { ConfigError, ErrorCode } from './errors.js';
 
 const valid = { DATABASE_URL: 'postgres://u:p@localhost:5432/db' };
@@ -70,5 +70,50 @@ describe('loadEnv', () => {
       if (before === undefined) delete process.env['DATABASE_URL'];
       else process.env['DATABASE_URL'] = before;
     }
+  });
+});
+
+describe('McpEnvSchema (qakb mcp)', () => {
+  const issues = (env: Record<string, string>) => {
+    try {
+      loadEnv(McpEnvSchema, { ...valid, ...env });
+      return [];
+    } catch (error) {
+      return (error as ConfigError).issues;
+    }
+  };
+
+  it('lista permitida separada por comas y proyecto por defecto dentro de ella', () => {
+    const env = loadEnv(McpEnvSchema, {
+      ...valid,
+      QAKB_MCP_PROJECTS: ' demo-bank , otro ',
+      QAKB_DEFAULT_PROJECT: 'otro',
+    });
+    expect(env.QAKB_MCP_PROJECTS).toEqual(['demo-bank', 'otro']);
+    expect(env.QAKB_DEFAULT_PROJECT).toBe('otro');
+  });
+
+  it('rechaza: sin variables, lista vacía o repetida, IDs inválidos, defecto fuera de la lista', () => {
+    expect(issues({}).join(' | ')).toMatch(/QAKB_MCP_PROJECTS: es obligatoria/);
+    // Con la lista vacía, el proyecto por defecto tampoco está en ella: se informan los dos.
+    expect(issues({ QAKB_MCP_PROJECTS: ' , ', QAKB_DEFAULT_PROJECT: 'a' })).toEqual([
+      'QAKB_MCP_PROJECTS: debe tener al menos un proyecto',
+      'QAKB_DEFAULT_PROJECT: debe ser uno de los proyectos de QAKB_MCP_PROJECTS',
+    ]);
+    expect(issues({ QAKB_MCP_PROJECTS: 'a,a', QAKB_DEFAULT_PROJECT: 'a' })).toEqual([
+      'QAKB_MCP_PROJECTS: tiene proyectos repetidos',
+    ]);
+    expect(issues({ QAKB_MCP_PROJECTS: 'Bad_Id', QAKB_DEFAULT_PROJECT: 'a' }).join(' | ')).toMatch(
+      /QAKB_MCP_PROJECTS\[0\]: debe ser un slug/,
+    );
+    expect(issues({ QAKB_MCP_PROJECTS: 'a,b', QAKB_DEFAULT_PROJECT: 'c' })).toEqual([
+      'QAKB_DEFAULT_PROJECT: debe ser uno de los proyectos de QAKB_MCP_PROJECTS',
+    ]);
+  });
+
+  it('.env.example documenta las variables base y las del servidor MCP', () => {
+    expect(ENV_VARIABLE_NAMES).toEqual(
+      [...Object.keys(BaseEnvSchema.shape), 'QAKB_DEFAULT_PROJECT', 'QAKB_MCP_PROJECTS'].sort(),
+    );
   });
 });

@@ -17,10 +17,13 @@ export {
 } from './errors.js';
 export {
   BaseEnvSchema,
+  ENV_VARIABLE_NAMES,
   LogLevelSchema,
+  McpEnvSchema,
   ProfileSchema,
   loadEnv,
   type BaseEnv,
+  type McpEnv,
   type Profile,
 } from './env.js';
 export { formatIssuePath, parseOrThrow } from './validation.js';

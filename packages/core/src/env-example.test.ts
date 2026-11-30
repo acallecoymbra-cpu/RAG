@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { BaseEnvSchema } from './env.js';
+import { ENV_VARIABLE_NAMES } from './env.js';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -45,7 +45,7 @@ describe('.env.example', () => {
 
   it('declara exactamente las variables del esquema de entorno', () => {
     const inExample = declaredNames(readFileSync(file, 'utf8'));
-    const inSchema = Object.keys(BaseEnvSchema.shape).sort();
+    const inSchema = [...ENV_VARIABLE_NAMES];
     expect({
       faltanEnExample: inSchema.filter((n) => !inExample.includes(n)),
       sobranEnExample: inExample.filter((n) => !inSchema.includes(n)),

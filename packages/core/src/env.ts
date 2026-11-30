@@ -1,5 +1,6 @@
 import * as z from 'zod';
 
+import { ProjectIdSchema } from './domain/types.js';
 import { parseOrThrow } from './validation.js';
 
 /** Niveles de log admitidos (los de pino). */
@@ -41,6 +42,38 @@ export const BaseEnvSchema = z.object({
 });
 
 export type BaseEnv = z.output<typeof BaseEnvSchema>;
+
+/**
+ * Variables del servidor MCP (`qakb mcp`, etapa 7).
+ * - `QAKB_MCP_PROJECTS`: lista PERMITIDA de proyectos, separados por comas. El servidor no consulta
+ *   ningún otro proyecto, aunque exista en la base de datos o en `projects/`.
+ * - `QAKB_DEFAULT_PROJECT`: proyecto de las llamadas que no indican uno; debe estar en la lista.
+ */
+export const McpEnvSchema = BaseEnvSchema.extend({
+  QAKB_MCP_PROJECTS: z
+    .string({ error: 'es obligatoria para qakb mcp (lista de proyectos separados por comas)' })
+    .transform((v) =>
+      v
+        .split(',')
+        .map((p) => p.trim())
+        .filter((p) => p !== ''),
+    )
+    .pipe(
+      z
+        .array(ProjectIdSchema)
+        .min(1, { error: 'debe tener al menos un proyecto' })
+        .refine((ids) => new Set(ids).size === ids.length, { error: 'tiene proyectos repetidos' }),
+    ),
+  QAKB_DEFAULT_PROJECT: z.string({ error: 'es obligatoria para qakb mcp' }).pipe(ProjectIdSchema),
+}).refine((env) => env.QAKB_MCP_PROJECTS.includes(env.QAKB_DEFAULT_PROJECT), {
+  error: 'debe ser uno de los proyectos de QAKB_MCP_PROJECTS',
+  path: ['QAKB_DEFAULT_PROJECT'],
+});
+
+export type McpEnv = z.output<typeof McpEnvSchema>;
+
+/** Todas las variables de entorno que documenta `.env.example` (base + servidor MCP). */
+export const ENV_VARIABLE_NAMES: readonly string[] = Object.keys(McpEnvSchema.shape).sort();
 
 /**
  * Valida variables de entorno contra un esquema zod.
