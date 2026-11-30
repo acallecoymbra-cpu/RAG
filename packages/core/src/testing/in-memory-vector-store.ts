@@ -13,7 +13,9 @@ import { lexicalTerms, lexicalTokens } from '../domain/lexical.js';
 import { DimensionMismatchError, IndexLockedError, InvalidArgumentError } from '../errors.js';
 import type {
   DeletedDocumentMode,
+  GetDocumentOptions,
   IndexedDocumentState,
+  StoredDocument,
   IndexMeta,
   ReplaceDocumentOptions,
   IndexRunRecord,
@@ -304,6 +306,35 @@ export class InMemoryVectorStore implements VectorStore {
       }
     }
     return hashes;
+  }
+
+  async getDocument(
+    projectId: string,
+    externalId: string,
+    options: GetDocumentOptions = {},
+  ): Promise<StoredDocument[]> {
+    const p = this.project(projectId);
+    const out: StoredDocument[] = [];
+    for (const { document, status } of p.documents.values()) {
+      if (status !== 'active' || document.externalId !== externalId) continue;
+      if (options.sourceType !== undefined && document.sourceType !== options.sourceType) continue;
+      const chunks = [...p.chunks.values()]
+        .map((c) => c.chunk)
+        .filter((c) => c.documentId === document.id)
+        .sort((a, b) => a.index - b.index);
+      out.push({
+        id: document.id,
+        projectId,
+        sourceType: document.sourceType,
+        externalId: document.externalId,
+        title: document.title,
+        ...(document.uri !== undefined ? { uri: document.uri } : {}),
+        metadata: document.metadata,
+        contentHash: document.contentHash,
+        chunks,
+      });
+    }
+    return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
 
   async stats(projectId: string): Promise<StoreStats> {

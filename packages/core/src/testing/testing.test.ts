@@ -112,6 +112,24 @@ describe('InMemoryVectorStore', () => {
     expect(none).toEqual([]);
   });
 
+  it('getDocument: documento activo y sus fragmentos en orden; filtra por tipo y proyecto', async () => {
+    const store = new InMemoryVectorStore();
+    const embed = (d: typeof doc) =>
+      chunker.chunk(d).map((chunk) => ({ chunk, embedding: [1, 0, 0], embeddingModel: 'fake' }));
+    await store.initIndex('demo-bank', { embeddingModel: 'fake', dimensions: 3 });
+    await store.replaceDocument('demo-bank', doc, embed(doc));
+    await store.replaceDocument('demo-bank', other, embed(other));
+    const [found, ...rest] = await store.getDocument('demo-bank', 'US-7');
+    expect(rest).toEqual([]);
+    expect(found).toMatchObject({ id: doc.id, externalId: 'US-7', sourceType: doc.sourceType });
+    expect(found?.chunks.map((c) => c.index)).toEqual([0, 1]);
+    expect(await store.getDocument('demo-bank', 'US-7', { sourceType: 'bug' })).toEqual([]);
+    expect(await store.getDocument('otro', 'US-7')).toEqual([]);
+    expect(await store.getDocument('demo-bank', 'NO-1')).toEqual([]);
+    await store.removeDocument('demo-bank', other.id, 'tombstone');
+    expect(await store.getDocument('demo-bank', 'BUG-1')).toEqual([]);
+  });
+
   it('busca léxicamente sin distinguir tildes ni mayúsculas', async () => {
     const store = await seeded();
     const results = await store.searchLexical('demo-bank', 'LÍMITE diario', { topK: 5 });

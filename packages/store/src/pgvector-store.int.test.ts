@@ -180,6 +180,27 @@ describe('PgVectorStore (Postgres + pgvector real)', () => {
     expect(hit?.document).toEqual({ externalId: 'BUG-231', title: 'Doble clic' });
   });
 
+  it('getDocument: solo lo indexado y activo, con sus fragmentos en orden, aislado por proyecto', async () => {
+    const [found, ...rest] = await store.getDocument('p1', 'BUG-231');
+    expect(rest).toEqual([]);
+    expect(found).toMatchObject({
+      id: docA.id,
+      projectId: 'p1',
+      sourceType: 'bug',
+      externalId: 'BUG-231',
+      title: 'Doble clic',
+      contentHash: docA.contentHash,
+      metadata: { severity: 'critical' },
+    });
+    expect(found?.indexedAt).toBeInstanceOf(Date);
+    expect(found?.chunks.map((c) => [c.index, c.text])).toEqual(
+      new FakeChunker().chunk(docA).map((c) => [c.index, c.text]),
+    );
+    expect(await store.getDocument('p1', 'BUG-231', { sourceType: 'user_story' })).toEqual([]);
+    expect(await store.getDocument('otro-proyecto', 'BUG-231')).toEqual([]);
+    expect(await store.getDocument('p1', 'NO-EXISTE')).toEqual([]);
+  });
+
   it('removeDocument: tombstone conserva la fila marcada; delete la borra', async () => {
     await store.removeDocument('p1', docB.id, 'tombstone');
     expect((await store.getDocumentHashes('p1')).has(docB.id)).toBe(false);
@@ -188,6 +209,7 @@ describe('PgVectorStore (Postgres + pgvector real)', () => {
       [docB.id],
     );
     expect(row.rows[0]).toEqual({ status: 'deleted' });
+    expect(await store.getDocument('p1', 'US-8')).toEqual([]);
     expect(await store.searchLexical('p1', 'contraseña', { topK: 5 })).toEqual([]);
     await store.removeDocument('p1', docB.id, 'delete');
     expect((await pool.query('SELECT 1 FROM documents WHERE id = $1', [docB.id])).rowCount).toBe(0);

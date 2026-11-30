@@ -10,6 +10,7 @@ import {
   type Chunk,
   type DeletedDocumentMode,
   type EmbeddedChunk,
+  type GetDocumentOptions,
   type IndexMeta,
   type IndexRunRecord,
   type IndexedDocumentState,
@@ -21,6 +22,7 @@ import {
   type SourceDocument,
   type SourceType,
   type StoreStats,
+  type StoredDocument,
   type VectorStore,
 } from '@qakb/core';
 import pg from 'pg';
@@ -163,9 +165,9 @@ export class PgVectorStore implements VectorStore {
     this.pool = pool;
   }
 
-  /** Crea un store con su propio pool a partir de una URL de conexión. */
-  static fromUrl(connectionString: string): PgVectorStore {
-    return new PgVectorStore(new pg.Pool({ connectionString, max: 5 }));
+  /** Crea un store con su propio pool (por defecto, **5** conexiones) a partir de una URL. */
+  static fromUrl(connectionString: string, options: { poolSize?: number } = {}): PgVectorStore {
+    return new PgVectorStore(new pg.Pool({ connectionString, max: options.poolSize ?? 5 }));
   }
 
   async close(): Promise<void> {
@@ -527,6 +529,50 @@ export class PgVectorStore implements VectorStore {
       [projectId, [...ids], options.topK, ...filters.params],
     );
     return toRetrieved(res.rows, 'id');
+  }
+
+  async getDocument(
+    projectId: string,
+    externalId: string,
+    options: GetDocumentOptions = {},
+  ): Promise<StoredDocument[]> {
+    const docs = await this.pool.query<{
+      id: string;
+      source_type: SourceType;
+      external_id: string;
+      title: string;
+      uri: string | null;
+      metadata: Metadata;
+      content_hash: string;
+      indexed_at: Date;
+    }>(
+      `SELECT id, source_type, external_id, title, uri, metadata, content_hash, indexed_at
+         FROM documents
+        WHERE project_id = $1 AND external_id = $2 AND status = 'active'
+          AND ($3::text IS NULL OR source_type = $3)
+        ORDER BY id`,
+      [projectId, externalId, options.sourceType ?? null],
+    );
+    if (docs.rows.length === 0) return [];
+    const chunks = await this.pool.query<ChunkRow>(
+      `SELECT ${RESULT_COLUMNS}, 0 AS score
+         FROM chunks c JOIN documents doc ON doc.project_id = c.project_id AND doc.id = c.document_id
+        WHERE c.project_id = $1 AND c.document_id = ANY($2::text[])
+        ORDER BY c.document_id, c.idx`,
+      [projectId, docs.rows.map((d) => d.id)],
+    );
+    return docs.rows.map((d) => ({
+      id: d.id,
+      projectId,
+      sourceType: d.source_type,
+      externalId: d.external_id,
+      title: d.title,
+      ...(d.uri !== null ? { uri: d.uri } : {}),
+      metadata: d.metadata,
+      contentHash: d.content_hash.trim(),
+      indexedAt: d.indexed_at,
+      chunks: chunks.rows.filter((c) => c.document_id === d.id).map(rowToChunk),
+    }));
   }
 
   async stats(projectId: string): Promise<StoreStats> {

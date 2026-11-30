@@ -148,6 +148,29 @@ export interface SearchOptions extends CallOptions {
   readonly filters?: QueryFilters;
 }
 
+/** Opciones de `getDocument`. */
+export interface GetDocumentOptions extends CallOptions {
+  /** Solo documentos de este tipo (un mismo externalId puede existir en dos tipos). */
+  readonly sourceType?: SourceType;
+}
+
+/**
+ * Un documento ACTIVO tal como está en el índice (ya normalizado y enmascarado) y sus fragmentos en
+ * orden. Es lo único que puede devolver el servidor MCP: nunca se relee la fuente.
+ */
+export interface StoredDocument {
+  readonly id: string;
+  readonly projectId: string;
+  readonly sourceType: SourceType;
+  readonly externalId: string;
+  readonly title: string;
+  readonly uri?: string;
+  readonly metadata: Readonly<Record<string, unknown>>;
+  readonly contentHash: string;
+  readonly indexedAt?: Date;
+  readonly chunks: readonly Chunk[];
+}
+
 /** Estadísticas de un proyecto en el store. */
 export interface StoreStats {
   /** Documentos activos (sin contar los marcados como borrados). */
@@ -244,6 +267,15 @@ export interface VectorStore {
     options?: CallOptions,
   ): Promise<Map<string, IndexedDocumentState>>;
   stats(projectId: string, options?: CallOptions): Promise<StoreStats>;
+  /**
+   * Documentos ACTIVOS con ese `externalId` (uno por tipo como mucho) y sus fragmentos ordenados.
+   * Lista vacía si no existe. Solo lee el índice.
+   */
+  getDocument(
+    projectId: string,
+    externalId: string,
+    options?: GetDocumentOptions,
+  ): Promise<StoredDocument[]>;
 
   /**
    * Sustituye un documento y todos sus chunks en UNA transacción: o queda la versión nueva
