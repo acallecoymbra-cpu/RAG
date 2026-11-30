@@ -69,6 +69,8 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm db:migrate down 1
       - run: pnpm db:migrate
+      # El test del servidor MCP lanza el binario COMPILADO (apps/cli/dist/main.js) por stdio.
+      - run: pnpm build
       # Unitarios + integración (testcontainers) con cobertura COMBINADA y umbral por paquete
       # (CLAUDE.md §5, ADR 0008).
       - run: pnpm test:coverage
