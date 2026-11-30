@@ -88,6 +88,24 @@ flowchart LR
   RR --> OUT["RetrievedChunk[]<br/>contenido NO confiable"]
 ```
 
+## Servidor MCP `team-knowledge` (etapa 7, ADR 0010)
+
+```mermaid
+flowchart LR
+  C["Cliente MCP<br/>(Claude Code, agentes de Playwright)"] -->|stdio, JSON-RPC| S["serveStdio<br/>2025-11-25 · 2026-07-28"]
+  S --> T["Herramientas de solo lectura<br/>search_knowledge · get_document · project_summary"]
+  T --> K["KnowledgeService<br/>proyectos permitidos · concurrencia · timeout · auditoría"]
+  K -->|consulta| M["PiiMasker<br/>(antes de todo)"]
+  M --> R["retrieve()<br/>léxica + vectorial + ID, RRF"]
+  K -->|get_document| V["VectorStore.getDocument<br/>solo el índice"]
+  R --> V2["VectorStore (un pool)"]
+  K -.->|stderr| L["log de auditoría (pino)<br/>consulta enmascarada + hash + longitud"]
+```
+
+- `packages/mcp-knowledge` solo depende de los puertos de `core` y de `@qakb/retrieval`; los
+  adaptadores reales los conecta `qakb mcp` (`apps/cli/src/mcp.ts`).
+- stdout lleva solo el protocolo; el log va a stderr.
+
 ## Reglas que lo garantizan
 
 - **Límites de importación:** `qakb/import-boundaries` (ADR 0003). Un paquete solo importa lo que declara y las subrutas publicadas en `exports`.

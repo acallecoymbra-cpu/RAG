@@ -6,7 +6,7 @@ Plataforma multiproyecto que indexa el conocimiento de un equipo de QA (user sto
 - Estado de avance: [`PROGRESS.md`](PROGRESS.md)
 - Decisiones de arquitectura: [`docs/adr/`](docs/adr)
 
-> Estado: **etapa 5**, indexación incremental en Postgres + pgvector: embeddings (Voyage, OpenAI o local), almacén con búsqueda vectorial y léxica, sin mezclar modelos, reanudable y con bloqueo por proyecto. La recuperación híbrida llega en la etapa 6.
+> Estado: **etapa 7**, servidor MCP de solo lectura `team-knowledge` (stdio) sobre la recuperación híbrida de la etapa 6: búsqueda con citas, documento completo y resumen del proyecto, con proyectos permitidos, consulta enmascarada y modo degradado sin claves.
 
 - Arquitectura (puertos y adaptadores): [`docs/architecture.md`](docs/architecture.md)
 
@@ -135,6 +135,24 @@ pnpm qakb search --project demo-bank "límite" --type business_rule --include-de
 - **Salida:** el contexto va delimitado como DATOS NO CONFIABLES (nonce aleatorio), con citas (externalId, título, tipo y URL) y un resumen de los tipos encontrados y los que faltan.
 - **Si el embedder o el reranker fallan,** la búsqueda sigue con las demás vías y lo indica («Búsqueda PARCIAL»).
 - **Reranker opcional:** `retrieval.rerank` admite `voyage` (`rerank-2.5`) o `tei` (local). Embedder real local: `docs/runbooks/embedder-local.md`.
+- **La consulta se enmascara** (PII) antes de llegar al embedder, al reranker, al LLM o al log.
+
+### Servidor MCP `team-knowledge` (etapa 7)
+
+```bash
+pnpm build                                   # el cliente lanza el servidor compilado
+node apps/cli/dist/main.js mcp               # stdio; lo normal es que lo lance el cliente MCP
+```
+
+- **Solo lectura**, tres herramientas: `search_knowledge` (contexto con citas), `get_document`
+  (documento completo desde el índice) y `project_summary` (qué hay indexado y si va degradado).
+- **Proyectos:** solo los de `QAKB_MCP_PROJECTS`; `QAKB_DEFAULT_PROJECT` es el de por defecto. Un
+  proyecto fuera de la lista recibe `Proyecto no disponible.`, exista o no.
+- **Sin claves** arranca degradado (vías léxica y por ID) y lo dice en `project_summary`.
+- Opciones: `--pool-size` (**5**), `--max-concurrent` (**4**), `--tool-timeout-ms` (**30000**).
+- `.mcp.json` (raíz) lo configura para Claude Code y otros clientes con `node` + `dist` (sin
+  `pnpm`/`npx`, que en Windows son shims `.cmd`).
+- Inspector, prueba manual en Claude Code y problemas frecuentes: `docs/runbooks/mcp-team-knowledge.md`.
 
 ## Estructura
 
