@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Etapa 7 · QA Knowledge Agent</title>
+    <style>
+      :root {
+        --bg: #f7f7f5;
+        --surface: #ffffff;
+        --text: #1d1d1f;
+        --muted: #5b5b60;
+        --line: #e3e3e0;
+        --accent: #2f5fd0;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --todo: #6b4fbb;
+        --code-bg: #f0f0ec;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #141416;
+          --surface: #1d1d21;
+          --text: #ececef;
+          --muted: #a2a2aa;
+          --line: #303036;
+          --accent: #8eaaff;
+          --ok: #6fd3a0;
+          --warn: #f0b860;
+          --todo: #b9a4ff;
+          --code-bg: #26262b;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #141416;
+        --surface: #1d1d21;
+        --text: #ececef;
+        --muted: #a2a2aa;
+        --line: #303036;
+        --accent: #8eaaff;
+        --ok: #6fd3a0;
+        --warn: #f0b860;
+        --todo: #b9a4ff;
+        --code-bg: #26262b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 40px 16px 80px;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 20px;
+        margin-bottom: 28px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+        margin: 6px 0 10px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 40px 0 12px;
+      }
+      h3 {
+        font-size: 17px;
+        margin: 22px 0 8px;
+      }
+      p {
+        margin: 8px 0;
+      }
+      .lead {
+        color: var(--muted);
+        font-size: 17px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 12px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin: 24px 0 8px;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .stat b {
+        display: block;
+        font-size: 24px;
+        line-height: 1.2;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin: 12px 0;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        margin: 12px 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 13px;
+        background: var(--code-bg);
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      code {
+        font:
+          13.5px/1.4 ui-monospace,
+          'Cascadia Code',
+          Consolas,
+          monospace;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        background: var(--code-bg);
+        border-radius: 8px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-size: 13.5px;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .todo {
+        color: var(--todo);
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin: 4px 0;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 12px;
+      }
+      figure {
+        margin: 16px 0;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      svg text {
+        font-family: system-ui, sans-serif;
+      }
+      footer {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 48px;
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+      }
+      .theme-toggle {
+        float: right;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 10px;
+        cursor: pointer;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <button class="theme-toggle" type="button" id="theme">Cambiar tema</button>
+        <div class="eyebrow">QA Knowledge Agent · Etapa 7</div>
+        <h1>
+          Servidor MCP <code>team-knowledge</code>: solo lectura, stdio y consulta enmascarada
+        </h1>
+        <p class="lead">
+          La recuperación híbrida de la etapa 6 ya está disponible para cualquier cliente MCP
+          (Claude Code, los agentes de Playwright): tres herramientas de solo lectura que devuelven
+          contexto con citas, solo de los proyectos permitidos, sin que la PII de la consulta llegue
+          a proveedores ni logs, y que siguen funcionando sin claves.
+        </p>
+        <div class="meta">
+          <span>Cerrada el <b>2026-11-30</b></span>
+          <span>Repositorio: <code>acallecoymbra-cpu/RAG</code></span>
+          <span>Commits <code>7778a1e</code> … <code>9b28a1a</code> (<b>7</b>) + cierre</span>
+          <span>CI run <code>46496967744</code> en verde</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>395</b><span>tests unitarios en verde (38 archivos)</span></div>
+          <div class="stat"><b>46 / 46</b><span>tests de integración (Postgres real)</span></div>
+          <div class="stat"><b>98,08 %</b><span>cobertura combinada de líneas (CI)</span></div>
+          <div class="stat"><b>3</b><span>herramientas de solo lectura</span></div>
+          <div class="stat"><b>2</b><span>versiones del protocolo probadas</span></div>
+        </div>
+      </header>
+
+      <h2>1. Criterios de aceptación</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Estado</th>
+              <th>Criterio</th>
+              <th>Evidencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Herramientas con el SDK v2 verificado, <code>readOnlyHint: true</code> y
+                <code>openWorldHint: false</code>; texto con nonce y citas +
+                <code>structuredContent</code> (citas, IDs, tipos, vías, degradación)
+              </td>
+              <td>
+                SDK <code>@modelcontextprotocol/server</code> <b>2.4.0</b> (tipos
+                <code>.d.mts</code> leídos); <code>server.test.ts</code>: «contrato: tools/list» y
+                «negocia … y search_knowledge devuelve contexto con nonce y citas»; el servidor
+                valida cada <code>structuredContent</code> contra su <code>outputSchema</code>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Transporte solo stdio; HTTP anotado como pendiente</td>
+              <td>
+                <code>serveStdio</code> en <code>apps/cli/src/mcp.ts</code>; ADR 0010 §7; PROGRESS
+                (pendiente)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Consulta enmascarada antes del embedder, la expansión, el reranker y los logs;
+                también en <code>qakb search</code>, con test
+              </td>
+              <td>
+                <code>retrieval.test.ts</code> («enmascara la consulta ANTES del embedder, la
+                expansión, el reranker, el store y el log»); <code>run.test.ts</code> («enmascara la
+                consulta… (regresión, etapa 7)»), que <b>falla</b> si se quita el enmascarado
+                (comprobado)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Auditoría con la consulta enmascarada, su longitud y un hash; nunca la original
+              </td>
+              <td>
+                <code>server.test.ts</code> («…auditoría con hash y longitud»): comprueba
+                <code>queryHash = sha256(enmascarada)</code>, <code>queryLength</code> y que ni el
+                email ni el hash de la original aparecen en logs ni en la respuesta
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td><code>get_document</code> solo devuelve lo que está en el store</td>
+              <td>
+                <code>VectorStore.getDocument</code> (<code>pgvector-store.int.test.ts</code> y
+                <code>testing.test.ts</code>); el servicio no tiene acceso a conectores ni a disco
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Aislamiento: <code>QAKB_MCP_PROJECTS</code> como lista permitida,
+                <code>QAKB_DEFAULT_PROJECT</code> dentro; un proyecto fuera recibe un error que no
+                revela si existe
+              </td>
+              <td>
+                <code>env.test.ts</code> (McpEnvSchema); <code>server.test.ts</code> y
+                <code>mcp.test.ts</code> («secreto» existe en disco y en el índice; su respuesta es
+                <b>idéntica</b> a la de un proyecto inexistente)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Un pool por servidor; cierre por fin de stdin, SIGINT y SIGTERM; límite de
+                concurrencia y timeout; arranque sin claves en modo degradado, visible en
+                <code>project_summary</code>
+              </td>
+              <td>
+                <code>mcp.test.ts</code> (pool de <b>3</b>, cierre del pool, SIGTERM);
+                <code>mcp.int.test.ts</code> (fin de stdin en Windows → salida <b>0</b>);
+                <code>limits.test.ts</code>; «timeout por herramienta»; «sin claves arranca
+                degradado»
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Snapshot de <code>tools/list</code>; descripciones que dicen cuándo usar cada
+                herramienta, que el resultado es no confiable y que hay que citar el
+                <code>externalId</code>
+              </td>
+              <td><code>packages/mcp-knowledge/src/__snapshots__/server.test.ts.snap</code></td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Cliente oficial en proceso contra fakes, y el servidor compilado como proceso hijo:
+                <code>initialize</code> → <code>tools/list</code> → <code>search_knowledge</code>
+                con stdout solo de protocolo
+              </td>
+              <td>
+                <code>server.test.ts</code> (<b>11</b> tests); <code>mcp.int.test.ts</code>: exige
+                exactamente <b>3</b> líneas JSON-RPC en stdout y el log en stderr; con
+                <code>StdioClientTransport</code> negocia <b>2026-07-28</b>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>
+                Configuración versionada con <code>node</code> + ruta a <code>dist</code>; runbook
+                con inspector y prueba manual
+              </td>
+              <td>
+                <code>.mcp.json</code> y su test; <code>docs/runbooks/mcp-team-knowledge.md</code>
+                (flags del inspector 2.15.0 comprobados en su CLI)
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge warn">⏳ Pendiente (humano)</span></td>
+              <td>
+                Prueba manual en Claude Code: la story de transferencia con la llamada a
+                <code>search_knowledge</code> visible y sus citas
+              </td>
+              <td>
+                Arranca el servidor en la raíz del repo, que carga tu <code>.env</code> (<code
+                  >CLAUDE.md</code
+                >
+                §6.4): la haces tú con el runbook §4. Lo que debe verse: RN-001, BUG-231 y TC-45
+                citados
+              </td>
+            </tr>
+            <tr>
+              <td><span class="badge ok">✔ Cumple</span></td>
+              <td>Guía de estudio e informe de la etapa 7</td>
+              <td>Este documento y <code>etapa-7-guia-de-estudio.html</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>2. Decisiones pedidas al humano</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Lo que se preguntó</th>
+              <th>Respuesta</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>0</td>
+              <td>
+                TC-45 quedaba fuera del top 10 con el embedder real: ¿cuota por tipo u otra opción?
+              </td>
+              <td>
+                Opción A: presupuesto <code>{ min, max }</code>. TC-45 entró 10.º sin tocar la
+                aserción
+              </td>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>
+                ¿El servidor en <code>packages/mcp-knowledge</code> (solo puertos) y los adaptadores
+                conectados en la CLI (<code>qakb mcp</code>)?
+              </td>
+              <td>Aprobado</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>¿Hash del log sobre la consulta <b>enmascarada</b> + longitud de la original?</td>
+              <td>Aprobado</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>
+                ¿<code>QAKB_MCP_PROJECTS</code> y <code>QAKB_DEFAULT_PROJECT</code> en el esquema de
+                entorno (las añades tú a <code>.env.example</code>) y pool, concurrencia y timeout
+                como opciones de <code>qakb mcp</code>?
+              </td>
+              <td>Aprobado; añadiste las dos líneas («ya lo puse»)</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>¿Apruebas el plan de la etapa 7?</td>
+              <td>
+                Aprobado, con una petición: documentar al cierre de cada etapa las decisiones que se
+                te piden (esta sección)
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>3. Qué se construyó</h2>
+      <div class="grid2">
+        <div class="card">
+          <b><code>@qakb/mcp-knowledge</code></b>
+          <ul>
+            <li>
+              <code>KnowledgeService</code>: lógica sin transporte (proyectos, límites, auditoría)
+            </li>
+            <li><code>createKnowledgeServer</code>: registro de las 3 herramientas con zod</li>
+            <li><code>Semaphore</code> + <code>runLimited</code>: cola FIFO y timeout</li>
+          </ul>
+        </div>
+        <div class="card">
+          <b><code>qakb mcp</code></b>
+          <ul>
+            <li>Valida el entorno y carga solo los proyectos permitidos</li>
+            <li>Un pool; sin clave, ese paso se desactiva con su motivo</li>
+            <li><code>serveStdio</code>; log de pino a stderr</li>
+          </ul>
+        </div>
+        <div class="card">
+          <b>Correcciones a etapas anteriores</b>
+          <ul>
+            <li><code>qakb search</code> no enmascaraba la consulta: ahora sí, con test</li>
+            <li><code>VectorStore.getDocument</code> y <code>poolSize</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <b>Clientes y documentación</b>
+          <ul>
+            <li><code>.mcp.json</code> con <code>node</code> + <code>dist</code></li>
+            <li>ADR 0010 y runbook del servidor</li>
+            <li><code>pnpm build</code> en el job de integración</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>4. Problemas encontrados</h2>
+      <ul>
+        <li>
+          <b>El servidor rechazaba propiedades de parámetro</b> (<code>constructor(readonly x)</code
+          >): <code>erasableSyntaxOnly</code> no las permite. Se pasaron a campos explícitos.
+        </li>
+        <li>
+          <b>Dos expectativas de test eran erróneas</b> y se corrigieron explicando por qué: la
+          búsqueda deduplica por documento (el fragmento con el cierre falso solo aparece en
+          <code>get_document</code>), y el escape convierte <code>&gt;&gt;&gt;</code> en
+          <code>›&gt;&gt;</code>.
+        </li>
+        <li>
+          <b>Con la lista vacía, zod informa dos errores</b> (lista vacía y proyecto por defecto
+          fuera): es lo correcto; el test los espera los dos.
+        </li>
+        <li>
+          <b><code>pnpm verify</code> quedó en rojo</b> hasta que se añadieron las variables a
+          <code>.env.example</code>; no se hizo commit en ese estado.
+        </li>
+      </ul>
+
+      <h2>5. Riesgos, deuda y pendientes</h2>
+      <ul>
+        <li><span class="warn">⚠</span> Prueba manual en Claude Code pendiente (humano).</li>
+        <li>
+          <span class="warn">⚠</span> Transporte HTTP pendiente (autenticación y control de origen).
+        </li>
+        <li>
+          <span class="warn">⚠</span> Un timeout no cancela una consulta SQL en curso: ocupa una
+          conexión del pool hasta que termina.
+        </li>
+        <li>
+          <span class="warn">⚠</span> El cliente necesita <code>pnpm build</code> antes de lanzar el
+          servidor.
+        </li>
+      </ul>
+
+      <h2>6. Siguiente etapa</h2>
+      <div class="card">
+        <b>Etapa 8: app demo, Playwright y Test Agents</b>
+        <p>
+          Los agentes planner, generator y healer consultarán <code>team-knowledge</code> por MCP.
+          Antes hay que verificar la versión actual de Playwright Test Agents y registrarla en un
+          ADR.
+        </p>
+      </div>
+
+      <footer>
+        Generado al cierre de la etapa 7 (2026-11-30). Fuentes: <code>PROGRESS.md</code>,
+        <code>docs/adr/0010</code>, <code>git log a1b6ef0..9b28a1a</code>, salidas reales de
+        <code>pnpm verify</code>, <code>pnpm test:integration</code> y CI run
+        <code>46496967744</code>.
+      </footer>
+    </main>
+    <script>
+      (function () {
+        var root = document.documentElement,
+          btn = document.getElementById('theme');
+        try {
+          var saved = localStorage.getItem('qakb-theme');
+          if (saved) root.setAttribute('data-theme', saved);
+        } catch (e) {}
+        btn.addEventListener('click', function () {
+          var dark =
+            root.getAttribute('data-theme') === 'dark' ||
+            (!root.getAttribute('data-theme') &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var next = dark ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try {
+            localStorage.setItem('qakb-theme', next);
+          } catch (e) {}
+        });
+      })();
+    </script>
+  </body>
+</html>

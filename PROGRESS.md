@@ -1,6 +1,6 @@
 # PROGRESS — QA Knowledge Agent
 
-**Etapa actual:** 6 cerrada (recuperación híbrida, RRF, reranking y contexto con citas). A la espera del plan de la etapa 7.
+**Etapa actual:** 7 cerrada (servidor MCP `team-knowledge` de solo lectura por stdio). Falta la prueba manual en Claude Code, que hace el humano (runbook §4). A la espera del plan de la etapa 8.
 **Última actualización:** 2026-11-30
 
 ## Hecho
@@ -155,7 +155,37 @@
 - **Embedder real (Ollama `bge-m3`):** la story de transferencia sin IDs recupera RN-001 (2.º), BUG-231 (3.º) y TC-45 (10.º, por la cuota de `test_case`). Test en vivo en verde **sin cambiar su aserción**.
 - **Documentación:** ADR 0008 y 0009, informe de cierre y guía de estudio.
 
+### Etapa 7 — Servidor MCP `team-knowledge`
+
+- **Consulta enmascarada (corrige un defecto de la etapa 6):** `retrieve()` aplica el `PiiMasker` del proyecto antes de extraer IDs y de llamar al embedder, la expansión, el reranker y el log. `qakb search` también (`queryMaskerFor`: todos los detectores, IDs protegidos). Test de regresión que falla sin el enmascarado.
+- **Store:** `VectorStore.getDocument` (documento activo y sus fragmentos, solo del índice) en pgvector y en memoria; `PgVectorStore.fromUrl(url, { poolSize })`.
+- **`@qakb/mcp-knowledge`** (SDK `@modelcontextprotocol/server` **2.4.0**, fijado):
+  - `search_knowledge`, `get_document` y `project_summary`, con `readOnlyHint: true` y `openWorldHint: false`;
+  - texto con nonce y citas + `structuredContent` validado por `outputSchema` (el texto de los fragmentos solo va en el bloque delimitado);
+  - lista de proyectos permitidos con un error único (`Proyecto no disponible.`);
+  - auditoría a stderr con la consulta enmascarada, su hash y la longitud de la original;
+  - límite de concurrencia (cola FIFO) y timeout por herramienta; errores internos saneados;
+  - modo degradado sin claves (léxica + ID), visible en `project_summary` y en «Búsqueda PARCIAL».
+- **Entorno:** `McpEnvSchema` con `QAKB_MCP_PROJECTS` y `QAKB_DEFAULT_PROJECT` (en `.env.example`).
+- **CLI:** `qakb mcp [--pool-size 5] [--max-concurrent 4] [--tool-timeout-ms 30000]`; un pool por servidor (todos los proyectos en la misma base); cierre limpio por fin de stdin, SIGINT y SIGTERM.
+- **Tests:**
+  - cliente oficial en memoria en **2025-11-25** y **2026-07-28**, snapshot de `tools/list`;
+  - servidor compilado como proceso hijo contra Postgres real: `initialize` → `tools/list` → `search_knowledge`, stdout solo JSON-RPC, salida **0** al cerrar stdin (Windows);
+  - el job de integración del CI ejecuta `pnpm build`.
+- **Clientes:** `.mcp.json` con `node apps/cli/dist/main.js mcp` (sin `pnpm`/`npx`); runbook `docs/runbooks/mcp-team-knowledge.md` (inspector **2.15.0** y prueba en Claude Code).
+- **Cifras:** **395** unitarios y **46** de integración en verde; cobertura combinada **98,08 %** (CI run `46496967744`).
+- **Decisiones pedidas al humano** (todas respondidas el 2026-11-30):
+  1. TC-45 fuera del top 10 con el embedder real: opción A (presupuesto `{ min, max }`).
+  2. Dónde vive el código: servidor en `packages/mcp-knowledge`, adaptadores en `qakb mcp` — aprobado.
+  3. Hash del log: sha256 de la consulta enmascarada + longitud de la original — aprobado.
+  4. Variables `QAKB_MCP_PROJECTS`/`QAKB_DEFAULT_PROJECT` en el esquema y pool/concurrencia/timeout como opciones de `qakb mcp` — aprobado; el humano añadió las dos líneas a `.env.example`.
+  5. Plan de la etapa — aprobado, con la petición de documentar estas decisiones al cerrar cada etapa.
+- **Documentación:** ADR 0010, runbook, README, `CLAUDE.md` §7, `docs/architecture.md`, informe de cierre y guía de estudio.
+
 ## Pendiente
+
+- Etapa 7: prueba manual del servidor desde Claude Code (la hace el humano; runbook §4).
+- Transporte HTTP del servidor MCP (autenticación y control de origen); por ahora, solo stdio.
 
 - Etapa 9: evaluación completa (recall@k, MRR, nDCG) con embedder real; reranker TEI local medido contra Voyage.
 
@@ -173,6 +203,9 @@
 - Límites de peticiones por minuto de Voyage y OpenAI sin verificar (ADR 0007); `requestsPerMinute` no tiene valor por defecto.
 - El prompt de contextualización repite el documento en cada chunk; prompt caching pendiente si se usa a escala.
 
+- Una consulta SQL en curso no se cancela por timeout del servidor MCP: la respuesta llega a tiempo, pero la consulta ocupa una conexión del pool hasta terminar (ADR 0010).
+- El cliente MCP necesita `pnpm build` antes de lanzar el servidor (`.mcp.json` apunta a `dist`).
+
 ## Riesgos abiertos
 
 - `nvm use` cambia la versión de Node **global** en la máquina: otros proyectos ahora usan la 24.
@@ -189,7 +222,7 @@
 | 4   | Chunking y contextualización ✅              | 3                              | Coste del LLM; determinismo del caché                                    |
 | 5   | Embeddings, pgvector, ingesta incremental ✅ | 2, 4                           | Convergencia tras un fallo; bloqueo por advisory lock; mezcla de modelos |
 | 6   | Recuperación híbrida y citas ✅              | 5                              | Calidad léxica con contenido mixto español/inglés; presupuesto por tipo  |
-| 7   | Servidor MCP `team-knowledge`                | 6                              | Cambios del SDK v2 y de la especificación 2026-07-28                     |
+| 7   | Servidor MCP `team-knowledge` ✅             | 6                              | Cambios del SDK v2 y de la especificación 2026-07-28                     |
 | 8   | App demo, Playwright y Test Agents           | 7                              | Herramienta joven; el healer no debe relajar aserciones                  |
 | 9   | Evaluación continua                          | 6 (8 para los tests generados) | Tamaño del golden set; coste del embedder real                           |
 | 10  | Trackers, CI, OTel                           | 5, 9                           | APIs y permisos externos; escritura solo como borrador                   |

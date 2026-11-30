@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guía etapa 7 · QA Knowledge Agent</title>
+    <style>
+      :root {
+        --bg: #f7f7f5;
+        --surface: #ffffff;
+        --text: #1d1d1f;
+        --muted: #5b5b60;
+        --line: #e3e3e0;
+        --accent: #2f5fd0;
+        --ok: #1f7a4d;
+        --warn: #9a5b00;
+        --todo: #6b4fbb;
+        --code-bg: #f0f0ec;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #141416;
+          --surface: #1d1d21;
+          --text: #ececef;
+          --muted: #a2a2aa;
+          --line: #303036;
+          --accent: #8eaaff;
+          --ok: #6fd3a0;
+          --warn: #f0b860;
+          --todo: #b9a4ff;
+          --code-bg: #26262b;
+        }
+      }
+      :root[data-theme='dark'] {
+        --bg: #141416;
+        --surface: #1d1d21;
+        --text: #ececef;
+        --muted: #a2a2aa;
+        --line: #303036;
+        --accent: #8eaaff;
+        --ok: #6fd3a0;
+        --warn: #f0b860;
+        --todo: #b9a4ff;
+        --code-bg: #26262b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.65 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+      nav.toc {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        max-height: 100vh;
+        overflow-y: auto;
+        padding: 32px 16px 32px 20px;
+        border-right: 1px solid var(--line);
+        font-size: 14px;
+      }
+      nav.toc ol {
+        padding-left: 18px;
+        margin: 8px 0;
+      }
+      nav.toc li {
+        margin: 4px 0;
+      }
+      nav.toc a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+      nav.toc a:hover {
+        color: var(--accent);
+      }
+      main {
+        padding: 40px 32px 96px;
+        min-width: 0;
+      }
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        nav.toc {
+          position: static;
+          max-height: none;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+          padding: 24px 16px;
+        }
+        main {
+          padding: 28px 16px 72px;
+        }
+      }
+      .eyebrow {
+        color: var(--accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-size: 13px;
+      }
+      h1 {
+        font-size: 32px;
+        line-height: 1.2;
+        margin: 6px 0 12px;
+      }
+      h2 {
+        font-size: 24px;
+        margin: 56px 0 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 19px;
+        margin: 32px 0 8px;
+      }
+      h4 {
+        font-size: 16px;
+        margin: 22px 0 6px;
+      }
+      p,
+      li {
+        max-width: 78ch;
+      }
+      a {
+        color: var(--accent);
+      }
+      code {
+        font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+        font-size: 0.9em;
+        background: var(--code-bg);
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      pre {
+        background: var(--code-bg);
+        padding: 14px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 13.5px;
+        line-height: 1.5;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 12px 0 20px;
+        font-size: 14.5px;
+        display: block;
+        overflow-x: auto;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 7px 10px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--surface);
+      }
+      .lead {
+        font-size: 18px;
+        color: var(--muted);
+      }
+      .box {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--accent);
+        border-radius: 8px;
+        padding: 12px 16px;
+        margin: 16px 0;
+      }
+      .box.ok {
+        border-left-color: var(--ok);
+      }
+      .box.warn {
+        border-left-color: var(--warn);
+      }
+      .box.todo {
+        border-left-color: var(--todo);
+      }
+      .box > :first-child {
+        margin-top: 0;
+      }
+      .box > :last-child {
+        margin-bottom: 0;
+      }
+      .label {
+        font-weight: 700;
+      }
+      details {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        margin: 10px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 14px;
+      }
+      .card h4 {
+        margin-top: 0;
+      }
+      .muted {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <nav class="toc" aria-label="Índice">
+        <div class="eyebrow">Índice</div>
+        <ol>
+          <li><a href="#intro">Cómo usar esta guía</a></li>
+          <li><a href="#mapa">El mapa: qué se construyó</a></li>
+          <li><a href="#conceptos">Conceptos desde cero: MCP</a></li>
+          <li><a href="#flujo">El flujo de una llamada</a></li>
+          <li><a href="#sdk">El SDK v2 y las dos eras del protocolo</a></li>
+          <li><a href="#herramientas">Las tres herramientas</a></li>
+          <li><a href="#consulta">La consulta también es no confiable</a></li>
+          <li><a href="#auditoria">Auditoría sin guardar la consulta</a></li>
+          <li><a href="#aislamiento">Aislamiento entre proyectos</a></li>
+          <li><a href="#limites">Concurrencia y timeout</a></li>
+          <li><a href="#ciclo">Ciclo de vida y stdio</a></li>
+          <li><a href="#degradado">Modo degradado</a></li>
+          <li><a href="#composicion">Raíz de composición: qakb mcp</a></li>
+          <li><a href="#clientes">Clientes: .mcp.json e inspector</a></li>
+          <li><a href="#tests">Los tests</a></li>
+          <li><a href="#decisiones">Decisiones pedidas al humano</a></li>
+          <li><a href="#problemas">Problemas reales</a></li>
+          <li><a href="#laboratorio">Laboratorio</a></li>
+          <li><a href="#autoevaluacion">Autoevaluación</a></li>
+          <li><a href="#glosario">Glosario</a></li>
+          <li><a href="#referencias">Referencias</a></li>
+        </ol>
+      </nav>
+      <main>
+        <header>
+          <div class="eyebrow">QA Knowledge Agent · Guía de estudio</div>
+          <h1>Etapa 7: el servidor MCP <code>team-knowledge</code></h1>
+          <p class="lead">
+            Cómo se convierte una función de búsqueda en un servicio que un modelo de lenguaje puede
+            usar con seguridad: un protocolo estándar, herramientas de solo lectura, entradas y
+            salidas validadas, y defensas contra lo que puede ir mal cuando quien llama es un
+            agente.
+          </p>
+          <p class="muted">
+            Estado: commit <code>9b28a1a</code> · 2026-11-30 · ADR 0010 · CI en verde (run
+            <code>46496967744</code>).
+          </p>
+        </header>
+
+        <!-- ===================================================== -->
+        <h2 id="intro">1. Cómo usar esta guía</h2>
+        <ol>
+          <li>
+            <strong>Primera pasada (45 min):</strong> secciones 2, 3, 4 y 6. Qué es MCP, qué
+            herramientas hay y qué recorre una llamada.
+          </li>
+          <li>
+            <strong>Segunda pasada (2-3 horas):</strong> secciones 5 y 7 a 13 con
+            <code>packages/mcp-knowledge/src</code> y <code>apps/cli/src/mcp.ts</code> abiertos.
+          </li>
+          <li>
+            <strong>Tercera pasada (práctica):</strong> secciones 18 y 19: el inspector, Claude Code
+            y los experimentos para romper cosas a propósito.
+          </li>
+        </ol>
+        <div class="box">
+          <p>
+            <span class="label">Idea central.</span> En las etapas anteriores, quien llamaba a la
+            búsqueda era una persona con la CLI. Ahora es un <em>modelo</em>. Un modelo puede enviar
+            cualquier cosa (datos personales, proyectos que no le tocan, mil llamadas a la vez) y se
+            cree lo que lee. Casi todo lo que se construyó en esta etapa es una respuesta a esa
+            diferencia.
+          </p>
+        </div>
+
+        <!-- ===================================================== -->
+        <h2 id="mapa">2. El mapa: qué se construyó</h2>
+        <h3>2.1 Las piezas</h3>
+        <div class="grid2">
+          <div class="card">
+            <b><code>packages/mcp-knowledge</code></b>
+            <p>
+              <code>service.ts</code> (lógica sin protocolo), <code>server.ts</code> (registro de
+              herramientas con zod) y <code>limits.ts</code> (semáforo y timeout). Solo depende de
+              los puertos de <code>core</code> y de <code>@qakb/retrieval</code>.
+            </p>
+          </div>
+          <div class="card">
+            <b><code>apps/cli/src/mcp.ts</code></b>
+            <p>
+              <code>qakb mcp</code>: valida el entorno, construye los adaptadores reales de cada
+              proyecto permitido, abre un pool y sirve por stdio hasta que el cliente cierra.
+            </p>
+          </div>
+          <div class="card">
+            <b>Cambios en etapas anteriores</b>
+            <p>
+              <code>retrieve()</code> enmascara la consulta (defecto corregido de la etapa 6);
+              <code>VectorStore.getDocument</code>; <code>poolSize</code> en
+              <code>PgVectorStore.fromUrl</code>; <code>McpEnvSchema</code> en <code>core</code>.
+            </p>
+          </div>
+          <div class="card">
+            <b>Para clientes</b>
+            <p>
+              <code>.mcp.json</code> (raíz), runbook
+              <code>docs/runbooks/mcp-team-knowledge.md</code>
+              y ADR 0010.
+            </p>
+          </div>
+        </div>
+        <h3>2.2 Los commits, en orden</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Commit</th>
+                <th>Qué hace</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>7778a1e</code></td>
+                <td>
+                  Enmascara la consulta en <code>retrieve()</code> y en <code>qakb search</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>6fa2aca</code></td>
+                <td><code>getDocument</code> en el store y tamaño de pool configurable</td>
+              </tr>
+              <tr>
+                <td><code>45926de</code></td>
+                <td>El paquete del servidor con sus tests en memoria</td>
+              </tr>
+              <tr>
+                <td><code>8a33756</code></td>
+                <td><code>McpEnvSchema</code> y <code>.env.example</code></td>
+              </tr>
+              <tr>
+                <td><code>427bb12</code></td>
+                <td><code>qakb mcp</code> y <code>.mcp.json</code></td>
+              </tr>
+              <tr>
+                <td><code>4455dd8</code></td>
+                <td>Test del binario compilado por stdio; <code>pnpm build</code> en CI</td>
+              </tr>
+              <tr>
+                <td><code>9b28a1a</code></td>
+                <td>ADR 0010, runbook y documentación</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ===================================================== -->
+        <h2 id="conceptos">3. Conceptos desde cero: MCP</h2>
+        <h3>3.1 El problema que resuelve</h3>
+        <p>
+          Un modelo de lenguaje solo produce texto. Para que consulte una base de datos alguien
+          tiene que decirle qué funciones existen, con qué parámetros, y ejecutar la llamada por él.
+          Cada aplicación lo hacía a su manera. El <strong>Model Context Protocol</strong> (MCP)
+          estandariza esa conversación: un <em>servidor</em> anuncia herramientas y un
+          <em>cliente</em> (Claude Code, un IDE, un agente) las descubre y las llama.
+        </p>
+        <h3>3.2 Las piezas del protocolo</h3>
+        <ul>
+          <li>
+            <strong>JSON-RPC 2.0:</strong> cada mensaje es un objeto JSON con <code>jsonrpc</code>,
+            <code>id</code> (si espera respuesta) y <code>method</code>.
+          </li>
+          <li>
+            <strong>Apertura:</strong> el cliente envía <code>initialize</code> con la versión del
+            protocolo que quiere; el servidor responde con la que acepta, su nombre y sus
+            capacidades.
+          </li>
+          <li>
+            <strong><code>tools/list</code>:</strong> nombre, descripción y esquema JSON de cada
+            herramienta.
+          </li>
+          <li>
+            <strong><code>tools/call</code>:</strong> ejecuta una herramienta con unos argumentos.
+          </li>
+          <li>
+            <strong>Transporte:</strong> por dónde viajan los mensajes. Aquí,
+            <strong>stdio</strong>: el cliente lanza el servidor como proceso hijo y le escribe por
+            stdin; el servidor responde por stdout, un mensaje por línea.
+          </li>
+        </ul>
+        <div class="box warn">
+          <p>
+            <span class="label">Consecuencia de stdio.</span> stdout es <em>del protocolo</em>. Un
+            simple <code>console.log</code> del servidor mete una línea que no es JSON-RPC y el
+            cliente se rompe. Por eso todo el log va a stderr, y un test lo comprueba.
+          </p>
+        </div>
+        <h3>3.3 Descripción y anotaciones: el modelo lee</h3>
+        <p>
+          El modelo decide qué herramienta usar leyendo su <em>descripción</em>. Por eso las
+          descripciones empiezan por «Úsala…» y dicen cuándo. Las
+          <strong>anotaciones</strong> (<code>readOnlyHint</code>, <code>destructiveHint</code>,
+          <code>idempotentHint</code>, <code>openWorldHint</code>) son pistas para el cliente: una
+          herramienta de solo lectura que no sale del sistema puede ejecutarse sin pedir
+          confirmación.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="flujo">4. El flujo de una llamada</h2>
+        <pre><code>Cliente MCP ──stdin──▶ serveStdio (elige la era: 2025-11-25 o 2026-07-28)
+   ▲                       │
+   │                       ▼
+   │              tools/call search_knowledge  → zod valida los argumentos
+   │                       │
+   │                       ▼
+   │              KnowledgeService.search
+   │                 1. proyecto permitido?  ── no ─▶ «Proyecto no disponible.»
+   │                 2. plaza en el semáforo + reloj del timeout
+   │                 3. enmascarar la consulta (PII)
+   │                 4. ¿indexado? ¿mismo modelo de embeddings?
+   │                 5. retrieve(): léxica + vectorial + ID, RRF, postproceso
+   │                 6. formatContext: bloques con nonce + citas
+   │                 7. auditoría (stderr): consulta enmascarada, hash, longitud
+   │                       │
+   └──────stdout─── { content: [texto], structuredContent: {...} }  (validado con outputSchema)</code></pre>
+
+        <!-- ===================================================== -->
+        <h2 id="sdk">5. El SDK v2 y las dos eras del protocolo</h2>
+        <p>
+          El SDK oficial de TypeScript cambió de API en la versión 2: los paquetes se separaron en
+          <code>@modelcontextprotocol/server</code>, <code>/client</code> y <code>/core</code>, que
+          deben ir en la misma versión (<b>2.4.0</b>, fijada exacta). Antes de escribir código se
+          leyeron sus tipos (<code>.d.mts</code>), no ejemplos de memoria.
+        </p>
+        <pre><code>server.registerTool('search_knowledge', {
+  title, description,
+  inputSchema: SearchInputSchema,     // z.strictObject: campos desconocidos = error
+  outputSchema: SearchOutputSchema,   // el SDK valida structuredContent contra esto
+  annotations: { readOnlyHint: true, openWorldHint: false, ... },
+}, async (args, ctx) =&gt; toCallToolResult(await service.search(args, ctx.mcpReq.signal)));</code></pre>
+        <p>
+          Hay dos «eras» del protocolo: la de <code>initialize</code> (2025-11-25, la que usan los
+          clientes hoy) y la 2026-07-28, que se negocia de otra forma.
+          <code>serveStdio(factory)</code> decide por conexión cuál usar y crea
+          <em>una</em> instancia del servidor para ella. Por eso el servidor se construye en una
+          función fábrica.
+        </p>
+        <div class="box ok">
+          <p>
+            <span class="label">Comprobado, no supuesto.</span> El plan marcaba como riesgo que la
+            negociación 2026-07-28 funcionara. Los tests conectan el cliente oficial en los dos
+            modos (<code>legacy</code> y <code>auto</code>) y comprueban la versión negociada, en
+            memoria y por stdio con el binario compilado.
+          </p>
+        </div>
+
+        <!-- ===================================================== -->
+        <h2 id="herramientas">6. Las tres herramientas</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Herramienta</th>
+                <th>Entrada</th>
+                <th>Devuelve</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>search_knowledge</code></td>
+                <td>
+                  <code>query</code> (1-4000), <code>project?</code>, <code>types?</code>,
+                  <code>tags?</code>, <code>module?</code>, <code>includeDeprecated?</code>,
+                  <code>topK?</code> (1-50)
+                </td>
+                <td>
+                  Contexto delimitado con citas; en <code>structuredContent</code>: consulta
+                  enmascarada, IDs, resultados (externalId, tipo, vías, puntuaciones), tipos
+                  encontrados y que faltan, <code>degraded</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>get_document</code></td>
+                <td><code>externalId</code>, <code>project?</code>, <code>type?</code></td>
+                <td>Todos los fragmentos del documento (máx. <b>50</b>) desde el índice</td>
+              </tr>
+              <tr>
+                <td><code>project_summary</code></td>
+                <td><code>project?</code></td>
+                <td>
+                  Proyectos disponibles, conteos por tipo, modelo, última indexación, estado de cada
+                  vía y si está degradado
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>6.1 Dos salidas para dos lectores</h3>
+        <p>
+          El <strong>texto</strong> es para el modelo: los mismos bloques
+          <code>&lt;&lt;&lt;DATOS_NO_CONFIABLES nonce=…&gt;&gt;&gt;</code> de la etapa 6, más «Cita
+          el externalId…». El <strong><code>structuredContent</code></strong> es para programas: el
+          cliente puede leer IDs y vías sin analizar texto.
+        </p>
+        <div class="box warn">
+          <p>
+            <span class="label">Detalle de seguridad.</span> El texto de los fragmentos va
+            <em>solo</em> en el bloque delimitado. Si también fuera en
+            <code>structuredContent</code>, habría una copia del contenido no confiable sin
+            delimitadores, y algunos clientes se la pasan al modelo.
+          </p>
+        </div>
+        <h3>6.2 El contrato congelado</h3>
+        <p>
+          Un snapshot guarda la salida de <code>tools/list</code>: nombres, descripciones, esquemas
+          y anotaciones. Cambiar una descripción o un campo sin querer rompe el test. Si el cambio
+          es intencionado, se actualiza el snapshot y se revisa el diff.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="consulta">7. La consulta también es no confiable</h2>
+        <p>
+          La etapa 6 trataba como no confiable el <em>contenido recuperado</em>. Pero la
+          <em>consulta</em> también viene de fuera: un agente puede pegar una story con el email o
+          el IBAN de un cliente. Antes, esa consulta llegaba tal cual a Voyage (embedder y
+          reranker), al LLM de expansión y al log.
+        </p>
+        <pre><code>// retrieve(): lo primero, antes de cualquier otra cosa
+const { query, queryPii } = await maskQuery(deps.masker, request.query);
+// a partir de aquí solo existe la consulta enmascarada</code></pre>
+        <ul>
+          <li>
+            <code>queryMaskerFor(config)</code> usa <strong>todos</strong> los detectores (la
+            consulta no pertenece a ninguna fuente) y protege los IDs de <code>ids.patterns</code>.
+          </li>
+          <li>
+            Ejemplo: «transferencia de ana.perez@example.com a ES91 2100 … TC-45» llega al embedder
+            como «transferencia de &lt;EMAIL_1&gt; a &lt;ACCOUNT_1&gt; TC-45». El ID sigue
+            funcionando.
+          </li>
+          <li>
+            <code>qakb search</code> no enmascaraba: era un defecto de la etapa 6. Se corrigió con
+            un test de regresión, y se comprobó que ese test <strong>falla</strong> si se quita el
+            enmascarado.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="auditoria">8. Auditoría sin guardar la consulta</h2>
+        <p>Cada llamada deja una línea JSON en stderr:</p>
+        <pre><code>{"tool":"search_knowledge","project":"demo-bank","outcome":"ok",
+ "query":"Transferencia de [EMAIL] que supera el límite diario",
+ "queryLength":63,"queryHash":"&lt;sha256 de la enmascarada&gt;",
+ "queryPii":{"email":1},"results":10,"degraded":[],"durationMs":42, ...}</code></pre>
+        <div class="box">
+          <p>
+            <span class="label">¿Por qué no el hash de la original?</span> Un hash parece anónimo,
+            pero si el dato tiene pocas posibilidades (un DNI, un teléfono) basta con calcular el
+            hash de todas y comparar: fuerza bruta. Es la misma razón del ADR 0005. El hash de la
+            enmascarada permite correlacionar consultas repetidas sin ese riesgo, y la longitud de
+            la original ayuda a diagnosticar sin revelar nada.
+          </p>
+        </div>
+
+        <!-- ===================================================== -->
+        <h2 id="aislamiento">9. Aislamiento entre proyectos</h2>
+        <ul>
+          <li>
+            <code>QAKB_MCP_PROJECTS</code>: lista <strong>permitida</strong>. Solo esos proyectos se
+            cargan.
+          </li>
+          <li>
+            <code>QAKB_DEFAULT_PROJECT</code>: debe estar en la lista; si no, el servidor no
+            arranca.
+          </li>
+          <li>
+            Pedir un proyecto fuera de la lista devuelve <code>Proyecto no disponible.</code>: el
+            <em>mismo</em> texto si existe que si no. Si los mensajes fueran distintos, un cliente
+            podría descubrir qué proyectos hay probando nombres (enumeración).
+          </li>
+        </ul>
+        <p>
+          El test lo demuestra con un proyecto «secreto» que existe en disco y en el índice: su
+          respuesta es <strong>idéntica</strong> (<code>toEqual</code>) a la de un proyecto
+          inexistente.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="limites">10. Concurrencia y timeout</h2>
+        <h3>10.1 El semáforo</h3>
+        <p>
+          Un agente puede lanzar muchas llamadas a la vez. <code>Semaphore</code> deja pasar como
+          máximo <code>--max-concurrent</code> (<b>4</b>); el resto espera en una cola FIFO. Se
+          prefirió esperar a rechazar: con ráfagas cortas, rechazar daría errores sin necesidad.
+        </p>
+        <h3>10.2 El timeout</h3>
+        <pre><code>runLimited(semaphore, timeoutMs, clientSignal, (signal) =&gt; work(signal))</code></pre>
+        <ul>
+          <li>El reloj empieza al <em>llegar</em> la llamada: la espera en la cola cuenta.</li>
+          <li>Se aborta por timeout o porque el cliente cancela (señal del SDK).</li>
+          <li>
+            La promesa se rechaza a tiempo aunque el trabajo ignore la señal. Una consulta SQL en
+            curso no se puede interrumpir desde aquí: termina en segundo plano (deuda anotada en el
+            ADR 0010).
+          </li>
+        </ul>
+        <h3>10.3 Errores saneados</h3>
+        <p>
+          Un error que lanza una herramienta llega al modelo como texto. Un mensaje interno
+          («connect ECONNREFUSED postgres://u:clave@db») filtraría datos. El servicio devuelve
+          <code>Error interno (INTERNAL, llamada &lt;id&gt;)</code> y deja el detalle en el log,
+          donde el <code>id</code> permite encontrarlo.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="ciclo">11. Ciclo de vida y stdio</h2>
+        <ul>
+          <li>
+            <strong>Un pool por servidor</strong> (<code>--pool-size</code>, <b>5</b>). Todos los
+            proyectos permitidos deben usar la misma base; si no, error al arrancar.
+          </li>
+          <li>
+            <strong>Cierre:</strong> cuando el cliente cierra stdin (fin de archivo), el transporte
+            del SDK se cierra y <code>server.onclose</code> avisa. También con SIGINT y SIGTERM.
+            Después se cierran la conexión y el pool, y el proceso sale con <b>0</b>.
+          </li>
+          <li>
+            <strong>Windows:</strong> no tiene SIGTERM real (matar un proceso es inmediato). La
+            señal fiable es el fin de stdin, y es la que prueba el test del binario compilado.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="degradado">12. Modo degradado</h2>
+        <p>
+          Sin <code>VOYAGE_API_KEY</code>, el servidor no se niega a arrancar: desactiva la vía
+          vectorial con su motivo («falta VOYAGE_API_KEY») y busca con léxica + ID. Lo dice en tres
+          sitios:
+        </p>
+        <ul>
+          <li>el log de arranque (<code>unavailable</code>);</li>
+          <li>cada búsqueda («Búsqueda PARCIAL» y <code>degraded</code>);</li>
+          <li>
+            <code>project_summary</code> (<code>degraded: true</code> y el estado de cada vía).
+          </li>
+        </ul>
+        <p>
+          Igual con el reranker o el LLM de expansión, y si el índice se creó con otro modelo de
+          embeddings. Los motivos de fallos <em>durante</em> la búsqueda (mensajes de proveedores)
+          solo van al log; al cliente le llega «falló durante esta búsqueda».
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="composicion">13. Raíz de composición: <code>qakb mcp</code></h2>
+        <p>
+          Arquitectura hexagonal: el paquete del servidor solo conoce puertos. Alguien tiene que
+          elegir los adaptadores reales (<code>PgVectorStore</code>, Voyage,
+          <code>RuleBasedPiiMasker</code>) y conectarlos. Ese sitio es la
+          <em>raíz de composición</em>, aquí <code>apps/cli/src/mcp.ts</code>:
+        </p>
+        <ol>
+          <li>valida el entorno con <code>McpEnvSchema</code>;</li>
+          <li>carga cada proyecto permitido y comprueba que comparten base;</li>
+          <li>
+            por proyecto: <code>missingSecrets</code> → qué vías quedan fuera; construye el resto;
+          </li>
+          <li>crea el <code>KnowledgeService</code> y llama a <code>serveStdio</code>;</li>
+          <li>espera el cierre y libera todo.</li>
+        </ol>
+        <p>
+          Para los tests, el transporte, el destino del log, las señales y el store se inyectan
+          (<code>CliContext</code>): el mismo código corre en memoria y por stdio.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="clientes">14. Clientes: <code>.mcp.json</code> e inspector</h2>
+        <pre><code>{ "mcpServers": { "team-knowledge": {
+    "type": "stdio", "command": "node", "args": ["apps/cli/dist/main.js", "mcp"] } } }</code></pre>
+        <ul>
+          <li>
+            <strong><code>node</code>, no <code>pnpm</code> ni <code>npx</code>:</strong> en Windows
+            son scripts <code>.cmd</code> que un cliente sin shell no puede ejecutar.
+          </li>
+          <li>
+            <strong>Sin secretos:</strong> salen del entorno o del <code>.env</code> del directorio
+            de trabajo. Un test lo comprueba.
+          </li>
+          <li>
+            <strong>Inspector 2.15.0:</strong> interfaz web o <code>--cli --method tools/list</code>
+            para probar el servidor sin un modelo (runbook §2-3).
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="tests">15. Los tests</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Archivo</th>
+                <th>Qué demuestra</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>mcp-knowledge/src/server.test.ts</code> (11)</td>
+                <td>
+                  Cliente oficial en memoria: contrato, dos eras, enmascarado y auditoría,
+                  aislamiento, get_document con cierre falso neutralizado, degradado, timeout, error
+                  saneado, validación
+                </td>
+              </tr>
+              <tr>
+                <td><code>mcp-knowledge/src/limits.test.ts</code> (7)</td>
+                <td>
+                  FIFO, máximo respetado, cancelación, timeout aunque el trabajo ignore la señal
+                </td>
+              </tr>
+              <tr>
+                <td><code>apps/cli/src/mcp.test.ts</code> (7)</td>
+                <td>
+                  Raíz de composición: degradado sin clave, pool, SIGTERM, errores de arranque,
+                  <code>.mcp.json</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>apps/cli/src/mcp.int.test.ts</code> (2)</td>
+                <td>
+                  Binario compilado por stdio contra Postgres: stdout solo JSON-RPC, fin de stdin →
+                  0, 2026-07-28
+                </td>
+              </tr>
+              <tr>
+                <td><code>retrieval.test.ts</code>, <code>run.test.ts</code></td>
+                <td>
+                  Consulta enmascarada antes de cualquier proveedor y en <code>qakb search</code>
+                </td>
+              </tr>
+              <tr>
+                <td><code>env.test.ts</code></td>
+                <td><code>McpEnvSchema</code>: lista, repetidos, slugs, defecto en la lista</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Totales: <b>395</b> unitarios y <b>46</b> de integración; cobertura combinada
+          <b>98,08 %</b>; <code>mcp-knowledge</code> <b>96,6 %</b> solo con unitarios.
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="decisiones">16. Decisiones pedidas al humano</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Pregunta</th>
+                <th>Respuesta</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>0</td>
+                <td>TC-45 fuera del top 10 con el embedder real</td>
+                <td>Opción A: presupuesto <code>{ min, max }</code></td>
+              </tr>
+              <tr>
+                <td>1</td>
+                <td>
+                  Servidor en <code>packages/mcp-knowledge</code>, adaptadores en
+                  <code>qakb mcp</code>
+                </td>
+                <td>Aprobado</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>Hash de la consulta enmascarada + longitud de la original</td>
+                <td>Aprobado</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>
+                  Variables <code>QAKB_*</code> en el esquema; pool, concurrencia y timeout como
+                  opciones
+                </td>
+                <td>Aprobado; el humano añadió las líneas a <code>.env.example</code></td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td>Aprobar el plan</td>
+                <td>Aprobado, con la petición de documentar estas decisiones en cada cierre</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Alternativas descartadas (con sus razones): ADR 0010, tabla «Alternativas consideradas».
+        </p>
+
+        <!-- ===================================================== -->
+        <h2 id="problemas">17. Problemas reales</h2>
+        <ul>
+          <li>
+            <strong><code>erasableSyntaxOnly</code></strong> prohíbe
+            <code>constructor(readonly x)</code>: TypeScript generaría código para ello. Se usan
+            campos explícitos.
+          </li>
+          <li>
+            <strong>Un test esperaba ver el fragmento con el cierre falso en la búsqueda</strong>,
+            pero la búsqueda deja un fragmento por documento. La comprobación se movió a
+            <code>get_document</code>, que devuelve todos.
+          </li>
+          <li>
+            <strong>El escape real</strong> convierte <code>&gt;&gt;&gt;</code> en
+            <code>›&gt;&gt;</code> (el primer <code>&gt;</code> seguido de otros dos); la
+            expectativa estaba mal escrita.
+          </li>
+          <li>
+            <strong><code>verify</code> en rojo</strong> hasta que el humano añadió las variables a
+            <code>.env.example</code>: no se hizo commit en ese estado.
+          </li>
+        </ul>
+
+        <!-- ===================================================== -->
+        <h2 id="laboratorio">18. Laboratorio</h2>
+        <ol>
+          <li>
+            <code>pnpm build</code> y lanza el inspector (runbook §2). Llama a
+            <code>project_summary</code> con y sin <code>VOYAGE_API_KEY</code> y compara
+            <code>vias</code>.
+          </li>
+          <li>
+            Busca «límite diario, cliente ana@example.com». Mira el log en stderr: ¿aparece el
+            email?
+          </li>
+          <li>
+            Pide <code>project: "otro"</code> y <code>project: "no-existe"</code>: compara las
+            respuestas.
+          </li>
+          <li>
+            Arranca con <code>--tool-timeout-ms 100</code> y la base parada. ¿Qué recibe el cliente?
+            ¿Y el log?
+          </li>
+          <li>
+            Añade un <code>console.log</code> en <code>serveMcp</code>, recompila y ejecuta
+            <code>mcp.int.test.ts</code>. ¿Qué test falla y por qué? (Quítalo después.)
+          </li>
+          <li>
+            Haz la prueba manual en Claude Code (runbook §4) y fíjate en la llamada a
+            <code>search_knowledge</code> y en las citas.
+          </li>
+        </ol>
+
+        <!-- ===================================================== -->
+        <h2 id="autoevaluacion">19. Autoevaluación</h2>
+        <ol>
+          <li>¿Por qué el servidor no puede escribir nada en stdout salvo el protocolo?</li>
+          <li>
+            ¿Qué ganaría un atacante si «proyecto inexistente» y «proyecto no permitido» dieran
+            mensajes distintos?
+          </li>
+          <li>¿Por qué no se guarda el hash de la consulta original?</li>
+          <li>¿Por qué el texto de los fragmentos no va en <code>structuredContent</code>?</li>
+          <li>¿Qué pasa con una consulta SQL lenta cuando vence el timeout?</li>
+          <li>
+            ¿Por qué <code>.mcp.json</code> usa <code>node</code> y no <code>pnpm qakb mcp</code>?
+          </li>
+          <li>¿Qué papel tiene la raíz de composición en la arquitectura hexagonal?</li>
+          <li>¿Por qué en Windows se prueba el cierre con el fin de stdin y no con SIGTERM?</li>
+        </ol>
+        <details>
+          <summary>Respuestas</summary>
+          <ol>
+            <li>stdout es el canal JSON-RPC; una línea ajena rompe el análisis del cliente.</li>
+            <li>Podría enumerar qué proyectos existen probando nombres.</li>
+            <li>Con datos de baja entropía, el hash se revierte por fuerza bruta.</li>
+            <li>Sería una copia sin delimitar del contenido no confiable.</li>
+            <li>
+              El cliente recibe el error a tiempo; la consulta termina en segundo plano y ocupa una
+              conexión.
+            </li>
+            <li>
+              En Windows <code>pnpm</code> es un shim <code>.cmd</code>; <code>node</code> funciona
+              igual en todos los sistemas y arranca antes.
+            </li>
+            <li>
+              Elige y conecta los adaptadores reales; el resto del código solo conoce puertos.
+            </li>
+            <li>Windows no entrega SIGTERM a un proceso: lo mata. El fin de stdin sí llega.</li>
+          </ol>
+        </details>
+
+        <!-- ===================================================== -->
+        <h2 id="glosario">20. Glosario</h2>
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr>
+                <td><b>MCP</b></td>
+                <td>
+                  Model Context Protocol: protocolo estándar entre clientes de modelos y servidores
+                  de herramientas
+                </td>
+              </tr>
+              <tr>
+                <td><b>JSON-RPC</b></td>
+                <td>Formato de petición/respuesta en JSON que usa MCP</td>
+              </tr>
+              <tr>
+                <td><b>stdio</b></td>
+                <td>Transporte por entrada y salida estándar de un proceso hijo</td>
+              </tr>
+              <tr>
+                <td><b>Anotaciones</b></td>
+                <td>
+                  Pistas sobre una herramienta (solo lectura, destructiva, idempotente, mundo
+                  abierto)
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <b><code>structuredContent</code></b>
+                </td>
+                <td>
+                  Resultado de una herramienta como objeto, validado por su
+                  <code>outputSchema</code>
+                </td>
+              </tr>
+              <tr>
+                <td><b>Lista permitida</b></td>
+                <td>Solo lo que está en la lista se acepta; todo lo demás, no</td>
+              </tr>
+              <tr>
+                <td><b>Enumeración</b></td>
+                <td>Descubrir qué existe a partir de respuestas distintas</td>
+              </tr>
+              <tr>
+                <td><b>Semáforo</b></td>
+                <td>Contador que limita cuántas tareas corren a la vez</td>
+              </tr>
+              <tr>
+                <td><b>Raíz de composición</b></td>
+                <td>El único lugar donde se eligen y conectan los adaptadores concretos</td>
+              </tr>
+              <tr>
+                <td><b>Modo degradado</b></td>
+                <td>Funcionar con menos capacidades, diciéndolo, en vez de fallar</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ===================================================== -->
+        <h2 id="referencias">21. Referencias</h2>
+        <ul>
+          <li><code>docs/adr/0010-servidor-mcp-team-knowledge.md</code></li>
+          <li><code>docs/runbooks/mcp-team-knowledge.md</code></li>
+          <li><code>packages/mcp-knowledge/src/</code> y <code>apps/cli/src/mcp.ts</code></li>
+          <li>
+            Tipos del SDK:
+            <code>node_modules/@modelcontextprotocol/server/dist/*.d.mts</code> (2.4.0)
+          </li>
+          <li>Especificación MCP: modelcontextprotocol.io</li>
+        </ul>
+      </main>
+    </div>
+  </body>
+</html>
