@@ -5,6 +5,8 @@ import {
   type Budget,
   type Embedder,
   type IdExtractor,
+  type PiiKind,
+  type PiiMasker,
   type ProjectConfig,
   type QueryFilters,
   type Reranker,
@@ -39,6 +41,12 @@ export interface RetrieverDeps {
   readonly expander?: QueryExpander;
   /** Extractor de IDs del proyecto (`ids.patterns`): el mismo que se usó al indexar. */
   readonly ids: IdExtractor;
+  /**
+   * Enmascarador de PII para la CONSULTA (entrada no confiable, etapa 7). Se aplica antes de
+   * extraer IDs y antes de cualquier proveedor (embedder, expansión, reranker) o log. Los IDs del
+   * proyecto están protegidos, así que siguen funcionando. Sin él, la consulta se usa tal cual.
+   */
+  readonly masker?: PiiMasker;
   readonly logger?: RetrievalLogger;
 }
 
@@ -69,7 +77,10 @@ export interface RetrieveRequest {
 
 export interface RetrievalResult {
   readonly projectId: string;
+  /** La consulta ENMASCARADA (nunca la original si hay `masker`). */
   readonly query: string;
+  /** Cuántos datos personales se enmascararon en la consulta, por tipo (sin valores). */
+  readonly queryPii: Readonly<Partial<Record<PiiKind, number>>>;
   readonly results: RetrievedChunk[];
   /** Vías o pasos que fallaron (la búsqueda siguió con el resto). */
   readonly degraded: Degradation[];
@@ -116,6 +127,16 @@ export function buildFilters(request: RetrieveRequest): QueryFilters {
   };
 }
 
+/** Enmascara la consulta con el enmascarador del proyecto (si lo hay). */
+export async function maskQuery(
+  masker: PiiMasker | undefined,
+  query: string,
+): Promise<{ query: string; queryPii: Partial<Record<PiiKind, number>> }> {
+  if (!masker) return { query, queryPii: {} };
+  const { texts, findings } = await masker.mask({ texts: [query] });
+  return { query: texts[0] ?? '', queryPii: { ...findings } };
+}
+
 const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
@@ -139,7 +160,9 @@ export async function retrieve(
   request: RetrieveRequest,
 ): Promise<RetrievalResult> {
   const { store, embedder, reranker, expander, logger } = deps;
-  const { projectId, query, settings } = request;
+  const { projectId, settings } = request;
+  // Primero el enmascarado: a partir de aquí solo existe la consulta enmascarada.
+  const { query, queryPii } = await maskQuery(deps.masker, request.query);
   const signal = request.signal ? { signal: request.signal } : {};
   const filters = buildFilters(request);
   const degraded: Degradation[] = [];
@@ -224,6 +247,7 @@ export async function retrieve(
   return {
     projectId,
     query,
+    queryPii,
     results,
     degraded,
     ids,

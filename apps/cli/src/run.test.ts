@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { Embedder } from '@qakb/core';
 import { FakeEmbedder, FakeLlm, FakeReranker, InMemoryVectorStore } from '@qakb/core/testing';
 import type { DatabaseHealth } from '@qakb/store';
 
@@ -426,5 +427,44 @@ describe('qakb search (almacén en memoria)', () => {
     expect(out).toMatch(/→ rerank \d+/);
     expect(out).toMatch(/ {2}1\. BUG-231 /);
     expect(mem.isClosed()).toBe(true);
+  });
+
+  it('enmascara la consulta antes del embedder y de la salida (regresión, etapa 7)', async () => {
+    const mem = memoryStore();
+    const queries: string[] = [];
+    const embedder = fake();
+    const spy: Embedder = {
+      modelId: embedder.modelId,
+      dimensions: embedder.dimensions,
+      embed: (texts, kind, options) => {
+        if (kind === 'query') queries.push(...texts);
+        return embedder.embed(texts, kind, options);
+      },
+    };
+    const ctx = { projectsDir, openStore: () => mem.handle, embedderFactory: () => spy };
+    expect(await run(['ingest', '--project', 'demo-bank'], env, io(), ctx)).toBe(0);
+    const email = 'ana.perez@example.com';
+    const iban = 'ES91 2100 0418 4502 0005 1332';
+    const t = io();
+    const code = await run(
+      [
+        'search',
+        '--project',
+        'demo-bank',
+        `transferencia de ${email} a ${iban} TC-45`,
+        '--explain',
+      ],
+      env,
+      t,
+      ctx,
+    );
+    expect(code).toBe(0);
+    expect(queries).toHaveLength(1);
+    const everything = [...queries, ...t.outLines, ...t.errLines].join(' | ');
+    for (const secret of [email, 'example.com', iban, '0418 4502']) {
+      expect(everything).not.toContain(secret);
+    }
+    expect(queries[0]).toMatch(/^transferencia de <EMAIL_1> a <ACCOUNT_1> TC-45$/);
+    expect(t.outLines).toContain('IDs de la consulta: TC-45');
   });
 });

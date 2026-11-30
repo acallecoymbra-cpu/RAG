@@ -30,7 +30,7 @@ import {
 } from '@qakb/core';
 import { FakeLlm } from '@qakb/core/testing';
 import { createEmbedder, createReranker, embedderModelId } from '@qakb/embeddings';
-import { indexProject, ingestProject } from '@qakb/ingest';
+import { indexProject, ingestProject, queryMaskerFor } from '@qakb/ingest';
 import { createAnthropicLlmClient } from '@qakb/llm';
 import {
   LlmQueryExpander,
@@ -568,6 +568,7 @@ async function search(
         ...(reranker ? { reranker } : {}),
         ...(expander ? { expander } : {}),
         ids: createIdExtractor(config.ids.patterns),
+        masker: queryMaskerFor(config),
         logger: { warn: (o, msg) => io.err(`⚠ ${msg}: ${JSON.stringify(o)}`) },
       },
       {

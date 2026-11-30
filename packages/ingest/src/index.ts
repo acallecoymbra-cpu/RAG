@@ -26,6 +26,7 @@ export {
   connectorFor,
   defaultMaskerFor,
   ingestProject,
+  queryMaskerFor,
   type IngestFailure,
   type IngestOptions,
   type IngestReport,

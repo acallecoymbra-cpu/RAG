@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 
 import {
   ConfigError,
+  PiiKindSchema,
   SourceDocumentSchema,
   documentHash,
   documentId,
@@ -90,6 +91,19 @@ export function connectorFor(source: SourceConfig, projectDir: string): SourceCo
 export function defaultMaskerFor(source: SourceConfig, config: ProjectConfig): PiiMasker {
   return new RuleBasedPiiMasker({
     detectors: source.pii.detectors,
+    protectedPatterns: maskerProtectedPatterns(config),
+    personLabels: config.pii.personLabels,
+  });
+}
+
+/**
+ * Enmascarador de las CONSULTAS (etapa 7): la consulta es entrada no confiable y puede traer datos
+ * personales. Usa TODOS los detectores (no depende de una fuente) y protege los mismos IDs que la
+ * ingesta, para que «TC-45» o «#231» sigan funcionando. No se desactiva con `pii.enabled`.
+ */
+export function queryMaskerFor(config: ProjectConfig): PiiMasker {
+  return new RuleBasedPiiMasker({
+    detectors: PiiKindSchema.options,
     protectedPatterns: maskerProtectedPatterns(config),
     personLabels: config.pii.personLabels,
   });

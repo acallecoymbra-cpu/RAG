@@ -40,6 +40,7 @@ export {
 } from './postprocess.js';
 export {
   buildFilters,
+  maskQuery,
   retrieve,
   settingsFromConfig,
   type DegradableStep,

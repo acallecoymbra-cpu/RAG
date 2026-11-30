@@ -10,6 +10,7 @@ import {
   FakeChunker,
   FakeEmbedder,
   FakeLlm,
+  FakePiiMasker,
   FakeReranker,
   InMemoryKeyValueCache,
   InMemoryVectorStore,
@@ -430,6 +431,77 @@ describe('retrieve', () => {
     expect(ext(result)).toContain('RN-001');
     expect(result.degraded).toEqual([{ via: 'vector', reason: 'embedder caído' }]);
     expect(warnings).toEqual([{ projectId: 'p', via: 'vector', reason: 'embedder caído' }]);
+  });
+
+  it('enmascara la consulta ANTES del embedder, la expansión, el reranker, el store y el log (etapa 7)', async () => {
+    const { store, embedder } = await seeded();
+    const email = 'ana.perez@example.com';
+    const phone = '+34 612 345 678';
+    const seen: string[] = [];
+    const spyEmbedder: Embedder = {
+      modelId: embedder.modelId,
+      dimensions: embedder.dimensions,
+      embed: (texts, kind, options) => {
+        seen.push(...texts);
+        return embedder.embed(texts, kind, options);
+      },
+    };
+    const spyStore = Object.assign(Object.create(store) as InMemoryVectorStore, {
+      searchLexical: (projectId: string, text: string, options: never) => {
+        seen.push(text);
+        return store.searchLexical(projectId, text, options);
+      },
+    });
+    const reranker = new FakeReranker();
+    const spyReranker = {
+      rerank: (query: string, chunks: RetrievedChunk[], topK: number) => {
+        seen.push(query);
+        return reranker.rerank(query, chunks, topK);
+      },
+    };
+    const expander = {
+      expand: (query: string) => {
+        seen.push(query);
+        return Promise.reject(new Error('expansión caída'));
+      },
+    };
+    const logs: string[] = [];
+    const result = await retrieve(
+      deps({
+        store: spyStore,
+        embedder: spyEmbedder,
+        reranker: spyReranker,
+        expander,
+        masker: new FakePiiMasker(),
+        logger: { warn: (o, msg) => logs.push(msg + JSON.stringify(o)) },
+      }),
+      {
+        projectId: 'p',
+        query: `Transferencia de ${email} (tel. ${phone}) que supera el límite diario, ver TC-45`,
+        settings,
+      },
+    );
+    // Llegaron a todos los proveedores, pero enmascaradas.
+    expect(seen.length).toBeGreaterThanOrEqual(4);
+    const everything = [...seen, ...logs, result.query, JSON.stringify(result)].join(' | ');
+    for (const secret of [email, 'ana.perez', 'example.com', phone, '612 345 678']) {
+      expect(everything).not.toContain(secret);
+    }
+    expect(result.query).toBe(
+      'Transferencia de [EMAIL] (tel. [PHONE]) que supera el límite diario, ver TC-45',
+    );
+    expect(result.queryPii).toEqual({ email: 1, phone: 1 });
+    // Los IDs del proyecto siguen funcionando tras el enmascarado.
+    expect(result.ids).toEqual(['TC-45']);
+    expect(ext(result)[0]).toBe('TC-45');
+    expect(result.degraded).toEqual([{ via: 'expansion', reason: 'expansión caída' }]);
+  });
+
+  it('sin enmascarador, la consulta se usa tal cual y queryPii queda vacío', async () => {
+    const { store } = await seeded();
+    const result = await retrieve(deps({ store }), { projectId: 'p', query: 'límite', settings });
+    expect(result.query).toBe('límite');
+    expect(result.queryPii).toEqual({});
   });
 
   it('si fallan todas las vías, falla con RETRIEVAL_FAILED', async () => {
