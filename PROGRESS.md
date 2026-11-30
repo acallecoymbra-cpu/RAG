@@ -1,7 +1,7 @@
 # PROGRESS — QA Knowledge Agent
 
-**Etapa actual:** 6 cerrada con un criterio parcial (recuperación híbrida, RRF, reranking y contexto con citas). Con el embedder real (Ollama bge-m3), la story de transferencia sin IDs recupera RN-001 y BUG-231 pero no TC-45 (fusión 12.º): decisión pendiente del humano.
-**Última actualización:** 2026-11-29
+**Etapa actual:** 6 cerrada (recuperación híbrida, RRF, reranking y contexto con citas). A la espera del plan de la etapa 7.
+**Última actualización:** 2026-11-30
 
 ## Hecho
 
@@ -151,12 +151,12 @@
 - **CLI:** `qakb search --project <id> "…" [--explain] [--type] [--tag] [--module] [--include-deprecated] [--top-k]`.
 - **Mini golden set:** `projects/demo-bank/golden/mini.yaml`, **7** consultas en integración con FakeEmbedder (vías léxica y por ID).
 - **Embedder real local:** test en vivo con Ollama `bge-m3`, runbook `docs/runbooks/embedder-local.md` y workflow `live-retrieval.yml` (manual, semanal y en PR de retrieval/embeddings/store).
-- **Documentación:** ADR 0008 y 0009.
+- **Presupuesto por tipo `{ min, max }`** (cuota reservada + tope; un número suelto es `max`), con el orden de ranking conservado. demo-bank reserva plazas para reglas, bugs y casos (ADR 0009).
+- **Embedder real (Ollama `bge-m3`):** la story de transferencia sin IDs recupera RN-001 (2.º), BUG-231 (3.º) y TC-45 (10.º, por la cuota de `test_case`). Test en vivo en verde **sin cambiar su aserción**.
+- **Documentación:** ADR 0008 y 0009, informe de cierre y guía de estudio.
 
 ## Pendiente
 
-- **Etapa 6, decisión pendiente:** con `bge-m3`, TC-45 queda 12.º en la fusión (vectorial 14.º, léxica 25.º) y fuera del top 10. Opciones: ampliar `topK` o el presupuesto por tipo, activar un reranker, o medirlo como objetivo de calidad en la etapa 9. El test en vivo sigue exigiendo los tres.
-- Push de los commits de la etapa 6: el `git push` se quedó colgado (sin error) al final de la sesión; reintentar.
 - Etapa 9: evaluación completa (recall@k, MRR, nDCG) con embedder real; reranker TEI local medido contra Voyage.
 
 ## Deuda técnica

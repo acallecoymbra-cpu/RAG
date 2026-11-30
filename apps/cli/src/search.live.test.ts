@@ -126,6 +126,16 @@ describe.skipIf(!ollamaUrl)(
             `[live] ${id}: vectorial ${pos(c.vector)} · léxica ${pos(c.lexical)} · fusión ${pos(result.explain.fused)}`,
           );
         }
+        // Salida real de `qakb search --explain` (para el informe; no cambia las aserciones).
+        const t = io();
+        await run(
+          ['search', '--project', 'live-demo', STORY, '--explain'],
+          { DATABASE_URL: url },
+          t,
+          { projectsDir: dir },
+        );
+        const explain = t.lines.join('\n').split('--- explain ---')[1] ?? '';
+        console.info(`[live] --explain${explain}`);
         expect(result.ids).toEqual([]);
         expect(result.degraded).toEqual([]);
         expect(result.explain.candidates.vector.length).toBeGreaterThan(0);

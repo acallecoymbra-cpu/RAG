@@ -309,6 +309,54 @@ describe('pii del proyecto y clasificación', () => {
   });
 });
 
+describe('retrieval.budget { min, max }', () => {
+  it('un número suelto se lee como max (compatibilidad); el objeto admite min y max', () => {
+    const config = ProjectConfigSchema.parse({
+      ...minimal(),
+      retrieval: { budget: { bug: 4, test_case: { min: 2, max: 4 }, business_rule: { min: 2 } } },
+    });
+    expect(config.retrieval.budget).toEqual({
+      bug: { max: 4 },
+      test_case: { min: 2, max: 4 },
+      business_rule: { min: 2 },
+    });
+  });
+
+  it('rechaza min > max y una suma de min mayor que topK', () => {
+    const error = configError(() =>
+      parseOrThrow(
+        ProjectConfigSchema,
+        {
+          ...minimal(),
+          retrieval: { topK: 3, budget: { bug: { min: 3, max: 1 } } },
+        },
+        'x',
+      ),
+    );
+    expect(error.issues).toContain('retrieval.budget.bug: min no puede ser mayor que max');
+    const sum = configError(() =>
+      parseOrThrow(
+        ProjectConfigSchema,
+        {
+          ...minimal(),
+          retrieval: { topK: 3, budget: { bug: { min: 2 }, test_case: { min: 2 } } },
+        },
+        'x',
+      ),
+    );
+    expect(sum.issues).toEqual(['retrieval.budget: la suma de los min (4) supera topK (3)']);
+  });
+
+  it('la suma de min igual a topK es válida', () => {
+    expect(() =>
+      ProjectConfigSchema.parse({
+        ...minimal(),
+        retrieval: { topK: 4, budget: { bug: { min: 2 }, test_case: { min: 2 } } },
+      }),
+    ).not.toThrow();
+  });
+});
+
 describe('reglas entre campos y por perfil', () => {
   const withVoyage = (overrides: Partial<ProjectConfigInput> = {}): ProjectConfigInput => ({
     ...minimal(),

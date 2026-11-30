@@ -47,7 +47,13 @@ embedder:
 retrieval:
   topK: 10
   candidates: 50
-  budget: { bug: 4, test_case: 4 }
+  # El contexto de una story debe traer los tres tipos de evidencia: la regla que se valida, los bugs
+  # conocidos y los casos de prueba existentes (ADR 0009). min reserva plazas; max evita que un tipo
+  # muy numeroso (bugs, casos) acapare el contexto. Suma de min: 6 de 10.
+  budget:
+    business_rule: { min: 2 }
+    bug: { min: 2, max: 4 }
+    test_case: { min: 2, max: 4 }
 
 e2e:
   baseUrl: http://localhost:4173

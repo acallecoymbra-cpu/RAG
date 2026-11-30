@@ -41,8 +41,26 @@ Las fuerzas en juego son estas:
    - Las tres vías van en paralelo y se fusionan con RRF (k = 60). Todos los empates se resuelven
      por `chunkId`, sin `localeCompare`.
    - Los fragmentos del documento cuyo ID se pidió van primero, también después del rerank.
-   - Después del rerank se aplican la deduplicación por documento, el presupuesto por tipo con
-     relleno y el límite de tokens.
+   - Después del rerank se aplican la deduplicación por documento, el presupuesto por tipo y el
+     límite de tokens.
+   - **Presupuesto por tipo `{ min, max }`** (ajuste del 2026-11-30). Un número suelto equivale a
+     `{ max }`, por compatibilidad. Funciona en dos fases y el resultado conserva el orden del
+     ranking:
+     1. Recorriendo el ranking se reservan hasta `min` fragmentos de cada tipo con candidatos. Si un
+        tipo no tiene suficientes, sus plazas pasan a la fase siguiente.
+     2. Se completa `topK` con los mejores restantes sin superar ningún `max`.
+   - El esquema exige `min ≤ max` y que la suma de los `min` no supere `topK`.
+   - **demo-bank** usa `business_rule { min: 2 }`, `bug { min: 2, max: 4 }` y
+     `test_case { min: 2, max: 4 }`, **por diseño**. El contexto de una story debe traer los tres
+     tipos de evidencia que necesita quien diseña o revisa pruebas:
+     - la regla de negocio que se valida;
+     - los bugs conocidos de esa funcionalidad;
+     - los casos de prueba que ya existen.
+
+     Sin cuota, un tipo numeroso (stories, especificaciones de API) puede desplazar a otro tipo
+     igual de necesario por unas centésimas de puntuación RRF. El tope de **4** evita que bugs o
+     casos acaparen el contexto. La suma de los mínimos (**6**) deja **4** plazas de **10** al
+     ranking libre.
 6. **Degradación:**
    - Si falla una vía, la expansión o el reranker, se devuelve lo demás. El fallo se registra en
      `degraded` y en el log, y el contexto dice «Búsqueda PARCIAL».

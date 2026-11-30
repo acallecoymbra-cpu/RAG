@@ -400,7 +400,7 @@
               </td>
             </tr>
             <tr>
-              <td><span class="badge warn">❌ parcial: 2 de 3</span></td>
+              <td><span class="badge ok">✅ 3 de 3</span></td>
               <td>
                 Recuperación con un embedder real (Ollama <code>bge-m3</code>, sin IDs en la
                 consulta)
@@ -517,31 +517,26 @@
           vectoriales &gt; 0 y RN-001, BUG-231 y TC-45 en el resultado.
         </p>
         <p>
-          Ejecución local el <strong>2026-11-29</strong> con Ollama <code>0.40.17</code> y
-          <code>bge-m3</code> (<strong>1,2 GB</strong>). Duración: <strong>78 s</strong>, casi todo
-          en la indexación en CPU.
+          <strong>Primera ejecución (2026-11-29):</strong> Ollama <code>0.40.17</code> y
+          <code>bge-m3</code> (<strong>1,2 GB</strong>). La dimensión real fue <strong>1024</strong>
+          y la indexación terminó sin errores. Recuperó RN-001 (2.º) y BUG-231 (3.º), pero
+          <strong>TC-45 quedó fuera</strong>: vectorial 14.º, léxica 25.º, fusión 12.º.
         </p>
-        <ul>
-          <li>✅ La dimensión real es <strong>1024</strong>, la configurada.</li>
-          <li>✅ La indexación de demo-bank con el modelo real termina sin errores.</li>
-          <li>
-            ❌ La story de transferencia SIN IDs recupera en su top <strong>10</strong>: US-8,
-            <strong>RN-001</strong> (2.º), <strong>BUG-231</strong> (3.º), API-TRANSFERS, RN-002,
-            US-7, RN-009, US-12, TC-10 y BUG-241. <strong>TC-45 no entra.</strong>
-          </li>
-        </ul>
-        <p>Diagnóstico por vía (posición de cada documento):</p>
-        <ul>
-          <li><strong>RN-001:</strong> vectorial 3 · léxica 4 · fusión 2.</li>
-          <li><strong>BUG-231:</strong> vectorial 11 · léxica 3 · fusión 3.</li>
-          <li><strong>TC-45:</strong> vectorial 14 · léxica 25 · fusión <strong>12</strong>.</li>
-        </ul>
-        <p>El test no se ha relajado. Queda como decisión del responsable:</p>
-        <ul>
-          <li>ampliar <code>topK</code> o el presupuesto por tipo;</li>
-          <li>activar un reranker;</li>
-          <li>o tratarlo como objetivo de calidad medido en la etapa 9.</li>
-        </ul>
+        <p>
+          <strong>Causa:</strong> el presupuesto por tipo era solo un tope. El prompt de la etapa
+          pedía una <em>cuota</em> («2 test_case…, rellenando con los mejores restantes»). Se amplió
+          a <code>{ min, max }</code> (ADR 0009). demo-bank reserva por diseño plazas para reglas,
+          bugs y casos de prueba.
+        </p>
+        <p>
+          <strong>Segunda ejecución (2026-11-30), sin cambiar la aserción del test:</strong> top
+          <strong>10</strong> = US-8, <strong>RN-001</strong>, <strong>BUG-231</strong>,
+          API-TRANSFERS, RN-002, US-7, RN-009, TC-10, BUG-241, <strong>TC-45</strong> (10.º).
+          <code>--explain</code>: candidatos léxica <strong>50</strong> · vectorial
+          <strong>50</strong> → fusionados <strong>68</strong>; <strong>6</strong> por cuota mínima;
+          <strong>3</strong> duplicados; <strong>1846</strong> tokens. <strong>3/3</strong> tests en
+          verde en <strong>143 s</strong>.
+        </p>
       </figure>
 
       <h2>4. Qué se construyó</h2>

@@ -102,20 +102,70 @@ describe('postprocess', () => {
   ];
   const base = { topK: 10, maxChunksPerDocument: 1, maxContextTokens: 10_000 };
 
-  it('presupuesto por tipo: limita bug a 1 y rellena con los apartados si faltan resultados', () => {
-    const strict = postprocess(ranked, { ...base, topK: 2, budget: { bug: 1 } });
-    expect(strict.results.map((r) => r.chunk.sourceType)).toEqual(['bug', 'test_case']);
-    expect(strict.report).toMatchObject({ overBudget: 2, backfilled: 0 });
+  const names = (r: { results: RetrievedChunk[] }) =>
+    r.results.map((x) => x.chunk.id.split(':')[2]?.split('#')[0]);
+  /** Ranking mixto: 5 bugs arriba, después reglas y casos de prueba. */
+  const mixed = [
+    hit('b1', 20, 'lexical', { type: 'bug' }),
+    hit('b2', 19, 'lexical', { type: 'bug' }),
+    hit('b3', 18, 'lexical', { type: 'bug' }),
+    hit('b4', 17, 'lexical', { type: 'bug' }),
+    hit('b5', 16, 'lexical', { type: 'bug' }),
+    hit('r1', 15, 'lexical', { type: 'business_rule' }),
+    hit('t1', 14, 'lexical', { type: 'test_case' }),
+    hit('t2', 13, 'lexical', { type: 'test_case' }),
+    hit('t3', 12, 'lexical', { type: 'test_case' }),
+  ];
 
-    const backfill = postprocess(ranked, { ...base, topK: 3, budget: { bug: 1 } });
-    // Faltaba uno para llegar a 3: entra b2 (el mejor apartado), en su posición del ranking.
-    expect(backfill.results.map((r) => r.chunk.id.split(':')[2]?.split('#')[0])).toEqual([
-      'b1',
-      'b2',
-      't1',
-    ]);
-    expect(backfill.results.map((r) => r.rank)).toEqual([1, 2, 3]);
-    expect(backfill.report).toMatchObject({ backfilled: 1, overBudget: 1 });
+  it('max es un tope: un número suelto equivale a { max }', () => {
+    const capped = postprocess(ranked, { ...base, topK: 3, budget: { bug: { max: 1 } } });
+    expect(names(capped)).toEqual(['b1', 't1']);
+    expect(capped.report).toMatchObject({ overBudget: 2, reserved: 0 });
+  });
+
+  it('cuota cumplida: min reserva plazas aunque el tipo puntúe peor, sin pasar de topK', () => {
+    const out = postprocess(mixed, {
+      ...base,
+      topK: 4,
+      budget: { test_case: { min: 2 }, business_rule: { min: 1 } },
+    });
+    // Sin cuotas serían b1..b4. Con ellas: 1 regla + 2 casos reservados y 1 plaza para el mejor bug.
+    expect(names(out)).toEqual(['b1', 'r1', 't1', 't2']);
+    expect(out.report).toMatchObject({ reserved: 3 });
+  });
+
+  it('el orden final es el del ranking, no el de las fases', () => {
+    const out = postprocess(mixed, { ...base, topK: 5, budget: { test_case: { min: 1 } } });
+    expect(names(out)).toEqual(['b1', 'b2', 'b3', 'b4', 't1']);
+    expect(out.results.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('tipo sin candidatos: sus plazas se rellenan con los mejores restantes', () => {
+    const out = postprocess(mixed, {
+      ...base,
+      topK: 4,
+      budget: { user_story: { min: 2 }, test_case: { min: 1 } },
+    });
+    expect(names(out)).toEqual(['b1', 'b2', 'b3', 't1']);
+  });
+
+  it('suma de min igual a topK: el resultado son exactamente las cuotas', () => {
+    const out = postprocess(mixed, {
+      ...base,
+      topK: 4,
+      budget: { bug: { min: 2, max: 4 }, test_case: { min: 2 } },
+    });
+    expect(names(out)).toEqual(['b1', 'b2', 't1', 't2']);
+  });
+
+  it('min y max juntos: la cuota no supera el tope y el tope se respeta al completar', () => {
+    const out = postprocess(mixed, {
+      ...base,
+      topK: 6,
+      budget: { bug: { min: 2, max: 3 }, test_case: { min: 2 } },
+    });
+    expect(names(out)).toEqual(['b1', 'b2', 'b3', 'r1', 't1', 't2']);
+    expect(out.report.overBudget).toBe(2);
   });
 
   it('deduplica por documento', () => {
@@ -470,7 +520,7 @@ describe('retrieve', () => {
       candidates: 50,
       rrfK: 60,
       rerankCandidates: 30,
-      budget: { bug: 2 },
+      budget: { bug: { max: 2 } }, // el número suelto (compatibilidad) se lee como max
       maxContextTokens: 6000,
       maxChunksPerDocument: 1,
     });

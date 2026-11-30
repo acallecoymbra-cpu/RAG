@@ -2,6 +2,7 @@ import {
   MAX_QUERY_IDS,
   RetrievalFailedError,
   lexicalTerms,
+  type Budget,
   type Embedder,
   type IdExtractor,
   type ProjectConfig,
@@ -48,7 +49,7 @@ export interface RetrievalSettings {
   readonly rrfK: number;
   /** Candidatos fusionados que se envían al reranker. */
   readonly rerankCandidates: number;
-  readonly budget: Readonly<Partial<Record<SourceType, number>>>;
+  readonly budget: Readonly<Budget>;
   readonly maxContextTokens: number;
   readonly maxChunksPerDocument: number;
 }

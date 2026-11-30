@@ -148,14 +148,45 @@ export const QueryFiltersSchema = z.strictObject({
 });
 export type QueryFilters = z.output<typeof QueryFiltersSchema>;
 
+/**
+ * Presupuesto de un tipo de fuente en el resultado de una búsqueda (etapa 6, ADR 0009):
+ * - `min`: cuota reservada. Si hay candidatos de ese tipo, el resultado trae al menos `min`.
+ * - `max`: tope. Nunca más de `max` fragmentos de ese tipo.
+ * Un número suelto equivale a `{ max: n }` (compatibilidad con la forma anterior).
+ */
+export const TypeBudgetSchema = z.union([
+  z
+    .int()
+    .nonnegative()
+    .transform((max): { min?: number; max?: number } => ({ max })),
+  z
+    .strictObject({
+      min: z.int().nonnegative().optional(),
+      max: z.int().nonnegative().optional(),
+    })
+    .refine((b) => b.min === undefined || b.max === undefined || b.min <= b.max, {
+      error: 'min no puede ser mayor que max',
+    }),
+]);
+export type TypeBudget = z.output<typeof TypeBudgetSchema>;
+
+/** Presupuesto por tipo de fuente. */
+export const BudgetSchema = z.partialRecord(SourceTypeSchema, TypeBudgetSchema);
+export type Budget = z.output<typeof BudgetSchema>;
+
+/** Suma de las cuotas mínimas de un presupuesto. */
+export function budgetMinSum(budget: Budget): number {
+  return Object.values(budget).reduce((n, b) => n + (b?.min ?? 0), 0);
+}
+
 /** Consulta de recuperación. */
 export const QuerySchema = z.strictObject({
   projectId: ProjectIdSchema,
   text: z.string().trim().min(1, { error: 'la consulta no puede estar vacía' }),
   topK: z.int().min(1).max(100).default(10),
   filters: QueryFiltersSchema.optional(),
-  /** Máximo de fragmentos por tipo de fuente en el resultado (presupuesto por tipo). */
-  budget: z.partialRecord(SourceTypeSchema, z.int().nonnegative()).optional(),
+  /** Presupuesto por tipo de fuente en el resultado (cuota mínima y tope). */
+  budget: BudgetSchema.optional(),
 });
 export type Query = z.output<typeof QuerySchema>;
 export type QueryInput = z.input<typeof QuerySchema>;

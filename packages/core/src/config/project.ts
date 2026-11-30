@@ -1,6 +1,12 @@
 import * as z from 'zod';
 
-import { ClassificationSchema, ProjectIdSchema, SourceTypeSchema } from '../domain/types.js';
+import {
+  BudgetSchema,
+  ClassificationSchema,
+  ProjectIdSchema,
+  SourceTypeSchema,
+  budgetMinSum,
+} from '../domain/types.js';
 import type { IdPattern } from '../domain/ref-ids.js';
 import type { Profile } from '../env.js';
 import { ConfigError } from '../errors.js';
@@ -308,56 +314,72 @@ const LlmSchema = z.discriminatedUnion('provider', [
   z.strictObject({ provider: z.literal('fake') }),
 ]);
 
-const RetrievalSchema = z.strictObject({
-  topK: z.int().min(1).max(100).default(10),
-  candidates: z
-    .int()
-    .min(1)
-    .max(500)
-    .default(50)
-    .meta({ description: 'Candidatos por búsqueda (vectorial y léxica) antes de fusionar.' }),
-  rrfK: z.int().min(1).default(60).meta({ description: 'Constante k de Reciprocal Rank Fusion.' }),
-  rerank: z
-    .strictObject({
-      enabled: z.boolean().default(false),
-      provider: z.enum(['voyage', 'tei', 'fake']).default('voyage').meta({
-        description:
-          'voyage: API de Voyage (proveedor externo). tei: servidor local Text Embeddings Inference (/rerank). fake: determinista, para tests.',
-      }),
-      model: z.string().min(1).optional().meta({
-        description: 'Modelo de rerank. Voyage: rerank-2.5 por defecto (multilingüe documentado).',
-      }),
-      baseUrl: HttpUrlSchema.optional().meta({
-        description: 'Solo tei: URL del servidor TEI con un modelo de rerank cargado.',
-      }),
-      apiKeyEnv: EnvVarNameSchema.optional().meta({
-        description: 'Variable con la clave (voyage: VOYAGE_API_KEY por defecto).',
-      }),
-      candidates: z.int().min(1).max(1000).default(30).meta({
-        description: 'Cuántos candidatos fusionados se envían al reranker.',
-      }),
-    })
-    .default({ enabled: false, provider: 'voyage', candidates: 30 }),
-  queryExpansion: z
-    .strictObject({
-      enabled: z.boolean().default(false).meta({
-        description:
-          'Ampliar la consulta léxica con términos del LLM (sinónimos, términos de dominio). Tiene coste; se cachea.',
-      }),
-      maxTerms: z.int().min(1).max(20).default(8),
-    })
-    .default({ enabled: false, maxTerms: 8 }),
-  maxContextTokens: z.int().min(100).max(200_000).default(6000).meta({
-    description: 'Tokens máximos (estimados) del contexto devuelto.',
-  }),
-  maxChunksPerDocument: z.int().min(1).max(20).default(1).meta({
-    description: 'Fragmentos máximos de un mismo documento en el resultado (deduplicación).',
-  }),
-  budget: z
-    .partialRecord(SourceTypeSchema, z.int().nonnegative())
-    .default({})
-    .meta({ description: 'Máximo de fragmentos por tipo de fuente en el resultado.' }),
-});
+const RetrievalSchema = z
+  .strictObject({
+    topK: z.int().min(1).max(100).default(10),
+    candidates: z
+      .int()
+      .min(1)
+      .max(500)
+      .default(50)
+      .meta({ description: 'Candidatos por búsqueda (vectorial y léxica) antes de fusionar.' }),
+    rrfK: z
+      .int()
+      .min(1)
+      .default(60)
+      .meta({ description: 'Constante k de Reciprocal Rank Fusion.' }),
+    rerank: z
+      .strictObject({
+        enabled: z.boolean().default(false),
+        provider: z.enum(['voyage', 'tei', 'fake']).default('voyage').meta({
+          description:
+            'voyage: API de Voyage (proveedor externo). tei: servidor local Text Embeddings Inference (/rerank). fake: determinista, para tests.',
+        }),
+        model: z.string().min(1).optional().meta({
+          description:
+            'Modelo de rerank. Voyage: rerank-2.5 por defecto (multilingüe documentado).',
+        }),
+        baseUrl: HttpUrlSchema.optional().meta({
+          description: 'Solo tei: URL del servidor TEI con un modelo de rerank cargado.',
+        }),
+        apiKeyEnv: EnvVarNameSchema.optional().meta({
+          description: 'Variable con la clave (voyage: VOYAGE_API_KEY por defecto).',
+        }),
+        candidates: z.int().min(1).max(1000).default(30).meta({
+          description: 'Cuántos candidatos fusionados se envían al reranker.',
+        }),
+      })
+      .default({ enabled: false, provider: 'voyage', candidates: 30 }),
+    queryExpansion: z
+      .strictObject({
+        enabled: z.boolean().default(false).meta({
+          description:
+            'Ampliar la consulta léxica con términos del LLM (sinónimos, términos de dominio). Tiene coste; se cachea.',
+        }),
+        maxTerms: z.int().min(1).max(20).default(8),
+      })
+      .default({ enabled: false, maxTerms: 8 }),
+    maxContextTokens: z.int().min(100).max(200_000).default(6000).meta({
+      description: 'Tokens máximos (estimados) del contexto devuelto.',
+    }),
+    maxChunksPerDocument: z.int().min(1).max(20).default(1).meta({
+      description: 'Fragmentos máximos de un mismo documento en el resultado (deduplicación).',
+    }),
+    budget: BudgetSchema.default({}).meta({
+      description:
+        'Presupuesto por tipo de fuente: { min, max }. min reserva plazas para ese tipo si tiene candidatos; max es un tope. Un número suelto equivale a { max: n }. La suma de los min no puede superar topK.',
+    }),
+  })
+  .superRefine((r, ctx) => {
+    const sum = budgetMinSum(r.budget);
+    if (sum > r.topK) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['budget'],
+        message: `la suma de los min (${sum}) supera topK (${r.topK})`,
+      });
+    }
+  });
 
 const E2eSchema = z.strictObject({
   baseUrl: HttpUrlSchema,

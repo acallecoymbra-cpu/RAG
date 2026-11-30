@@ -469,7 +469,7 @@ function printExplain(io: CliIO, result: RetrievalResult): void {
   const p = e.postprocess;
   io.out(
     `Postproceso: ${p.duplicates} duplicados · ${p.overBudget} fuera de presupuesto · ` +
-      `${p.backfilled} de relleno · ${p.overTokens} por tokens · ${p.tokens} tokens`,
+      `${p.reserved} por cuota mínima · ${p.overTokens} por tokens · ${p.tokens} tokens`,
   );
   io.out('Resultados:');
   for (const r of result.results) io.out(explainLine(r));
